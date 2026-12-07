@@ -21,20 +21,46 @@ document.addEventListener('wheel', function(e) {
 // Migrations, the blank-note sweep, the reminder top-up, aesthetic and handedness — shared with the
 // cloud-pull and backup-import paths so the three cannot drift apart. See adoptState() in
 // src/app-state.js.
-adoptState();
+// Every step below is guarded for the same reason adoptState() guards its own: a throw here used to
+// abort the rest of this file, auto-updater included, so the one build that could fix it never
+// arrived. Whatever fails is shown on screen by showBootErrors().
+function bootStep(name, fn) {
+  try { fn(); } catch (e) { reportBootError(name, e); }
+}
+// Header icons first: they depend on nothing in STATE, and without them Settings is unreachable.
+bootStep('icons', () => {
+  document.getElementById('settingsBtn').innerHTML = icon('settings');
+  document.getElementById('homeBtn').innerHTML = icon('home');
+  document.getElementById('homeEditBtn').innerHTML = icon('pencil');
+  document.getElementById('debugClockBtn').innerHTML = icon('timer');
+  document.getElementById('backBtn').innerHTML = icon('back');
+  document.getElementById('forwardBtn').innerHTML = icon('forward');
+  document.getElementById('restTimerFab').innerHTML = icon('timer');
+});
+bootStep('adoptState', adoptState);
 // Booting straight into Notes (Settings > Default Page) has to land on the same new blank note that
 // arriving via switchTab() does. NAV.currentTab was set by initialTab() during script evaluation,
 // so this branch is the only place that path passes through. Boot-only: it is about ARRIVING, not
 // about adopting the state, which is why it is not in adoptState().
-if (NAV.currentTab === 'notes') openBlankEntry();
-document.getElementById('settingsBtn').innerHTML = icon('settings');
-document.getElementById('homeBtn').innerHTML = icon('home');
-document.getElementById('homeEditBtn').innerHTML = icon('pencil');
-document.getElementById('debugClockBtn').innerHTML = icon('timer');
-document.getElementById('backBtn').innerHTML = icon('back');
-document.getElementById('forwardBtn').innerHTML = icon('forward');
-document.getElementById('restTimerFab').innerHTML = icon('timer');
-render();
+bootStep('openBlankEntry', () => { if (NAV.currentTab === 'notes') openBlankEntry(); });
+bootStep('render', render);
+
+// A red, dismissable banner listing anything that failed during startup. Inline styles on purpose:
+// it has to be legible even when the failure is the stylesheet/aesthetic itself.
+function showBootErrors() {
+  const errs = window._lmBootErrors || [];
+  if (!errs.length || document.getElementById('bootErrorBar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'bootErrorBar';
+  bar.setAttribute('role', 'alert');
+  bar.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:9999;' +
+    'background:#b00020;color:#fff;font:12px/1.4 monospace;padding:10px 12px;border-radius:8px;' +
+    'max-height:40vh;overflow:auto;white-space:pre-wrap;word-break:break-word;box-shadow:0 4px 16px rgba(0,0,0,.5);';
+  bar.textContent = 'STARTUP ERROR — screenshot this. Tap to dismiss.\n\n' + errs.join('\n');
+  bar.onclick = () => bar.remove();
+  document.body.appendChild(bar);
+}
+showBootErrors();
 
 // One-time "you're now on the latest build" confirmation, shown after an auto-update reload
 // (see the auto-update block below) so the refresh doesn't look like a random flash.

@@ -22,6 +22,8 @@ interface Window {
   claude?: { use(name: string): Promise<any> };
   /** auto-update: force an immediate build check (console hook + used by test_auto_update.js) */
   _lmCheckForUpdate?: () => Promise<void>;
+  /** Startup failures, filled by the inline catcher in index.html and reportBootError(). */
+  _lmBootErrors?: string[];
 }
 
 interface Navigator {

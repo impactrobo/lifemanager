@@ -23,12 +23,30 @@ let STATE = loadState();
 //
 // NOT included, because they are about arriving rather than adopting: which tab you land on, and
 // Notes' blank landing note. Those stay in app-boot.js.
+// Each step is isolated: one that throws on some unforeseen shape of saved data is reported (see
+// reportBootError) and the rest still run. Before this, a throw in migrateState() skipped
+// applyAesthetic() and, at boot, everything after adoptState() too -- header icons, render(), even
+// the auto-updater that would have delivered the fix. It looked like the app reverting to its
+// original styling, with nothing on screen saying why.
 function adoptState() {
-  migrateState();                        // backfills for anything written by an older build
-  purgeEmptyEntries();                   // a blank note left by a hard close on any device
-  ensureRecurringReminderOccurrences();  // tops up every recurring series to the horizon
-  applyAesthetic();                      // also applies the accent — see applyAesthetic()
-  applyHandedness();                     // stamps data-handed on <body>
+  const steps = [
+    migrateState,                        // backfills for anything written by an older build
+    purgeEmptyEntries,                   // a blank note left by a hard close on any device
+    ensureRecurringReminderOccurrences,  // tops up every recurring series to the horizon
+    applyAesthetic,                      // also applies the accent — see applyAesthetic()
+    applyHandedness,                     // stamps data-handed on <body>
+  ];
+  steps.forEach(step => {
+    try { step(); } catch (e) { reportBootError(step.name, e); }
+  });
+}
+// Records a caught startup failure where showBootErrors() (src/app-boot.js) will put it on screen.
+function reportBootError(where, e) {
+  const frame = ((e && e.stack) || '').split('\n').find(l => /app-[\w-]+\.js/.test(l)) || '';
+  const at = (frame.match(/(app-[\w-]+\.js:\d+)/) || [])[1];
+  const msg = `${where}: ${(e && e.message) || e}${at ? ` (${at})` : ''}`;
+  (window._lmBootErrors = window._lmBootErrors || []).push(msg);
+  console.error('[boot]', msg, e);
 }
 
 // NOTE: neither `STATE` nor `loadState()`'s return is annotated `AppState` yet — `loadState()`

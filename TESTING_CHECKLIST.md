@@ -1095,4 +1095,14 @@ Urine colour and stool are one chip and one sheet now, on the PM strip where Sto
 - [ ] Clear the box and tap away: the slot empties, the same as before.
 - [ ] **Enter** on the keyboard picks the top result. Handy, or does it fire by accident?
 
+## Startup survives a bad save (2026-12-06)
+Reported: the installed app came up in the original styling with no clock or gear icon. A startup
+step was throwing on the saved data and taking the rest of boot (aesthetic, icons, auto-update) with it.
+- [ ] Force-quit the installed app and reopen it: your chosen aesthetic is back, and the clock and gear
+      are in the top right.
+- [ ] If a red **STARTUP ERROR** box appears at the bottom, screenshot it — it names the step and file
+      that failed, which is what's needed to fix the underlying data problem. Tap it to dismiss.
+- [ ] Next launch after a later deploy shows "Updated to the latest version" (the auto-updater was
+      among the things the crash skipped).
+
 ## Add future items below as new features ship
