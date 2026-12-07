@@ -636,6 +636,17 @@ function migrateState() {
     if (w.programTag === undefined) w.programTag = null;
     if (w.programSlotIdx === undefined) w.programSlotIdx = null;
     if (w.type === 'cardio' && w.nameCustomized === undefined) w.nameCustomized = false;
+    // Repair for updateTierAssign()'s stale `categoryId` check (fixed 2026-12-06): every T1/T2 lift
+    // picked in the builder since dc295d2 was saved disabled. A slot that is still SHOWN in the
+    // builder and names a lift is one the person set up, so it is on. Hidden slots are left alone --
+    // the remove buttons used to clear `categoryId` rather than `liftId`, so a removed slot can still
+    // carry a stale lift and must not come back. Idempotent, so it simply runs every load.
+    if (w.t1) {
+      if (w.t1.liftId && (w.t1Revealed ?? 1) >= 1) w.t1.enabled = true;
+      ['t2a', 't2b', 't2c'].forEach((k, i) => {
+        if (w[k] && w[k].liftId && i < (w.t2Revealed ?? 1)) w[k].enabled = true;
+      });
+    }
   });
 
   // Categories are normalised only enough for migrateCategoriesToLiftMaxes() to read them at the

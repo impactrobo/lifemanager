@@ -125,11 +125,64 @@ function renderTMSetup() {
       <div class="subtle-label" style="margin-bottom:0;">TRAINING MAXES</div>
       <button class="btn btn-sm" onclick="openLiftMaxPicker()">+ ADD A MAX</button>
     </div>
+    ${renderMissingMaxesAlert()}
     ${UI.liftMaxPickerOpen ? renderLiftMaxPicker() : ''}
     ${tested.length
       ? renderLiftMaxControls(tested) + renderLiftMaxGroups()
       : emptyState('No training maxes yet. Add one to record what you tested — T1 and T2 slots in the Workout Builder then read it.')}
     ${renderMyExercises()}`;
+}
+
+// ---- Lifts a workout needs a max for (2026-12-06) ----
+//
+// A T1/T2 slot prescribes its weight off the lift's training max, so a lift sitting in one with no
+// max of that scheme logs with no target at all -- and nothing said so. Every enabled T1/T2 slot
+// across every workout is checked against the SCHEME it reads (T1 -> the lift's t1 max; T2a/b/c ->
+// its t2), so a lift tested only as a T2 is still flagged when a workout uses it as a T1.
+// One row per (lift, scheme), naming the workouts that use it.
+function liftsMissingMaxes() {
+  const found = new Map();
+  (STATE.workouts || []).forEach(w => {
+    if (!w.t1) return;
+    ['t1', 't2a', 't2b', 't2c'].forEach(tk => {
+      const slot = w[tk];
+      if (!slot || !slot.enabled || !slot.liftId || !liftById(slot.liftId)) return;
+      const scheme = liftSchemeOf(tk);
+      if (liftMax(slot.liftId, scheme)) return;
+      const key = slot.liftId + ':' + scheme;
+      if (!found.has(key)) found.set(key, { liftId: slot.liftId, scheme, workouts: [] });
+      const row = found.get(key);
+      if (!row.workouts.includes(w.name)) row.workouts.push(w.name);
+    });
+  });
+  return [...found.values()];
+}
+function renderMissingMaxesAlert() {
+  const missing = liftsMissingMaxes();
+  if (!missing.length) return '';
+  return `<div class="tm-missing" role="alert">
+    <div class="tm-missing-head">The following exercises require training maxes:</div>
+    ${missing.map(m => `
+      <div class="tm-missing-row">
+        <div class="tm-missing-name">${escapeHtml(liftLabel(m.liftId))} <span class="mono">${m.scheme.toUpperCase()}</span>
+          <div class="tm-missing-used">in ${escapeHtml(m.workouts.join(', '))}</div>
+        </div>
+        <button class="btn btn-sm" onclick="addMissingLiftMax('${m.liftId}','${m.scheme}')">+ ADD MAX</button>
+      </div>`).join('')}
+  </div>`;
+}
+// Creates the max and takes you to it, since the card it lands on is somewhere down a long list.
+// A group filter that would hide that card is cleared first.
+function addMissingLiftMax(liftId, scheme) {
+  ensureLiftMax(liftId, scheme);
+  VIEW.tmFilter = null;
+  UI.liftMaxPickerOpen = false;
+  saveState();
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const card = document.getElementById('liftmax-' + liftId);
+    if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }));
 }
 
 // ---- Creating an exercise HERE (2026-10-18) ----
@@ -372,7 +425,7 @@ function removeLiftMaxScheme(liftId, tierKey) {
 function renderLiftMaxCard(lift) {
   const lu = muscleLU(lift.muscle);
   const entry = liftMaxes()[lift.id] || {};
-  return `<div class="panel">
+  return `<div class="panel" id="liftmax-${lift.id}">
     <div class="row" style="margin-bottom:10px;">
       <div style="display:flex; align-items:center; gap:8px; min-width:0;">
         ${lift.muscle ? `<div style="width:12px; height:12px; border-radius:50%; background:${muscleColor(lift.muscle)}; border:1px solid rgba(0,0,0,0.2); flex-shrink:0;"></div>` : ''}
@@ -562,6 +615,19 @@ function finishNewWorkout(style) {
 function cancelNewWorkout() {
   UI.builderStylePickerOpen = false;
   render();
+}
+// The labelled NAME box every workout editor opens with. Cardio had one; the others had a borderless
+// heading-styled input that didn't read as editable (asked for 2026-12-06: "only the Cardio workouts
+// have the distinct callout input for name"). Cardio keeps its own panel for the program-tag note.
+function renderWorkoutNamePanel(w, updateFn) {
+  const kind = w.type === 'weights' ? `Style: ${escapeHtml(w.style || '')}` : escapeHtml(WORKOUT_TYPE_LABELS[w.type] || '');
+  return `<div class="panel">
+      <label class="field">
+        <span class="lbl">Name</span>
+        <input type="text" value="${escapeHtml(w.name)}" onchange="${updateFn}('${w.id}','name',this.value)">
+      </label>
+      <div style="font-size:11px; color:var(--text-faint);">${kind}</div>
+    </div>`;
 }
 function updateCardioWorkoutName(id, val) {
   const c = getCardioWorkout(id);
@@ -1007,8 +1073,7 @@ function renderWeightWorkoutEditor(w) {
   const visibleT3 = w.t3.slice(0, w.t3Revealed);
 
   return `
-    <input type="text" value="${escapeHtml(w.name)}" style="font-family:var(--font-head); font-size:18px; font-weight:700; border:none; background:none; padding:0; margin-bottom:12px; width:100%;"
-      onchange="updateWorkoutField('${w.id}','name',this.value)">
+    ${renderWorkoutNamePanel(w, 'updateWorkoutField')}
 
     <div class="panel">
       <div class="subtle-label" style="font-size:13px; margin-bottom:10px;">TIER 1 (STRENGTH)</div>
@@ -1130,8 +1195,7 @@ function renderRpWorkoutEditor(w) {
     </div>`).join('');
 
   return `
-    <input type="text" value="${escapeHtml(w.name)}" style="font-family:var(--font-head); font-size:18px; font-weight:700; border:none; background:none; padding:0; margin-bottom:12px; width:100%;"
-      onchange="updateRpWorkoutField('${w.id}','name',this.value)">
+    ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${exRows}
     <div style="display:flex; gap:8px;">
       ${w.exercises.length < MAX_RP_EXERCISES ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>` : ''}
@@ -1472,7 +1536,7 @@ function addT1Exercise(id) {
 }
 function removeT1Exercise(id) {
   const w = getWorkout(id);
-  w.t1.categoryId = null;
+  w.t1.liftId = null;
   w.t1.enabled = false;
   w.t1Revealed = 0;
   saveState(); render();
@@ -1486,7 +1550,7 @@ function removeT2Exercise(id) {
   const w = getWorkout(id);
   if (w.t2Revealed > 0) {
     const tierKey = ['t2a','t2b','t2c'][w.t2Revealed - 1];
-    w[tierKey].categoryId = null;
+    w[tierKey].liftId = null;
     w[tierKey].enabled = false;
     w.t2Revealed--;
     saveState(); render();
@@ -1517,7 +1581,10 @@ function updateWorkoutField(id, field, val) {
 function updateTierAssign(id, tierKey, field, val) {
   const w = getWorkout(id);
   w[tierKey][field] = val;
-  w[tierKey].enabled = !!w[tierKey].categoryId;
+  // A slot is on exactly when it names a lift. This read `categoryId` until 2026-12-06 -- a field
+  // that stopped existing when categories dissolved into lifts (dc295d2) -- so every lift picked
+  // here since then saved as disabled, and the workout logged without it.
+  w[tierKey].enabled = !!w[tierKey].liftId;
   saveState(); render();
 }
 function updateT3Name(id, idx, val) {

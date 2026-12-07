@@ -1108,4 +1108,18 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
       (`workout.t1.enabled`, app-train-log.js:60) — fixed in build 2026.12.06-2. After that update:
       **no red box at all**, and every workout you'd built is still in BUILDER → WORKOUTS.
 
+## Missing training maxes alert, tier fix, Name box (2026-12-06)
+- [ ] **BUILDER → WORKOUT → EXERCISES**: if any workout has a T1/T2 lift with no max of that kind, a red
+      box under **TRAINING MAXES** lists them ("…require training maxes:"), each with the workout(s)
+      using it and **+ ADD MAX**.
+- [ ] A lift tested only as T2 but used as a T1 somewhere shows up as **T1** in the list.
+- [ ] Tap **+ ADD MAX**: the screen scrolls to that lift's card with the new max row, and the line
+      leaves the red box. Enter the tested weight there.
+- [ ] Bug fixed alongside: picking a T1/T2 lift in the builder used to save the slot **switched off**,
+      so it never appeared when logging. Open **DAILY** on a P-Zero day — do T1/T2 lifts you picked
+      recently now show up?
+- [ ] **− REMOVE LAST EXERCISE** on a T1/T2 slot, then add it back: it comes back empty, not with the old lift.
+- [ ] Every workout type in the builder (Weights, Hypertrophy, Mobility, Warmup) now opens with a
+      labelled **Name** box like Cardio's. Renaming there updates the dropdown above.
+
 ## Add future items below as new features ship
