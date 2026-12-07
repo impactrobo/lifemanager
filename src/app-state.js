@@ -591,15 +591,26 @@ function migrateState() {
     // The old `workouts` array always pre-allocated 12 GZCL-shaped slots regardless of use —
     // only ones actually assigned to a category/T3 movement represent something the person
     // built; the rest are untouched capacity from the old fixed-slot model, not real content.
-    STATE.workouts = STATE.workouts.filter(w => enabledTierKeys(w).length > 0).map(w => Object.assign(w, {
-      type: 'weights', style: 'P-Zero (GZCL)', programTag: null, programSlotIdx: null,
-    }));
-    (STATE.mesoWorkouts || []).filter(w => w.exercises && w.exercises.length > 0).forEach(w => {
+    //
+    // ONLY legacy slots are subject to that cull. The flag is not in defaultState(), so a save can
+    // reach here already holding new-model workouts (seen 2026-12-06 on the installed PWA): those
+    // carry a `type`, or have no GZCL tiers at all, and are the person's real work. This used to run
+    // enabledTierKeys() on every entry -- it threw on the first tierless one, on every launch, and
+    // had it not thrown it would have deleted them.
+    const isLegacySlot = w => !w.type && !!w.t1;
+    STATE.workouts = STATE.workouts.filter(w => !isLegacySlot(w) || enabledTierKeys(w).length > 0)
+      .map(w => isLegacySlot(w) ? Object.assign(w, {
+        type: 'weights', style: 'P-Zero (GZCL)', programTag: null, programSlotIdx: null,
+      }) : w);
+    // Never fold the same workout in twice (a save that somehow still has these arrays populated).
+    const alreadyIn = w => STATE.workouts.some(x => x.id === w.id);
+    (STATE.mesoWorkouts || []).filter(w => w.exercises && w.exercises.length > 0 && !alreadyIn(w)).forEach(w => {
       STATE.workouts.push(Object.assign(w, { type: 'weights', style: 'Hypertrophy (RP Strength)', programTag: null, programSlotIdx: null }));
     });
-    const legacyCardioStyle = STATE.program.cardioProgramStyle;
+    const legacyCardioStyle = (STATE.program || {}).cardioProgramStyle;
     const taggedProgram = (legacyCardioStyle === 'C25K' || legacyCardioStyle === 'C2Triathlon') ? legacyCardioStyle : null;
     (STATE.cardioWorkouts || []).forEach((c, i) => {
+      if (alreadyIn(c)) return;
       STATE.workouts.push(Object.assign(c, {
         type: 'cardio', style: 'Time/Dist/Cal',
         programTag: taggedProgram, programSlotIdx: taggedProgram ? i : null,

@@ -56,12 +56,14 @@ function workoutCompletion(cycle, workout) {
   return 'partial';
 }
 function enabledTierKeys(workout) {
+  // Tolerates a missing tier: a tierless workout reaching here once threw at boot on every launch
+  // (see the unified-model migration in migrateState()). A missing tier is simply not enabled.
   const keys = [];
-  if (workout.t1.enabled && workout.t1.liftId) keys.push('t1');
-  if (workout.t2a.enabled && workout.t2a.liftId) keys.push('t2a');
-  if (workout.t2b.enabled && workout.t2b.liftId) keys.push('t2b');
-  if (workout.t2c.enabled && workout.t2c.liftId) keys.push('t2c');
-  workout.t3.forEach((t, i) => { if (t.enabled && t.name) keys.push('t3_' + i); });
+  ['t1', 't2a', 't2b', 't2c'].forEach(k => {
+    const t = workout[k];
+    if (t && t.enabled && t.liftId) keys.push(k);
+  });
+  (workout.t3 || []).forEach((t, i) => { if (t && t.enabled && t.name) keys.push('t3_' + i); });
   return keys;
 }
 // ---- exercises[]-shaped workouts (Hypertrophy/Free Entry/Mobility/Warmup) equivalents of

@@ -1104,5 +1104,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
       that failed, which is what's needed to fix the underlying data problem. Tap it to dismiss.
 - [ ] Next launch after a later deploy shows "Updated to the latest version" (the auto-updater was
       among the things the crash skipped).
+- [ ] The error it showed was the one-time workout-model migration choking on a newer workout
+      (`workout.t1.enabled`, app-train-log.js:60) — fixed in build 2026.12.06-2. After that update:
+      **no red box at all**, and every workout you'd built is still in BUILDER → WORKOUTS.
 
 ## Add future items below as new features ship

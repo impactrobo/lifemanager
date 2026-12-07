@@ -55,6 +55,37 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
   if (await page.$('#bootErrorBar')) fail.push('banner shown on a clean boot');
 
+  // The actual on-device failure (2026-12-06): a save WITHOUT settings.workoutModelMigrated that
+  // already holds new-model workouts. The one-time migration ran enabledTierKeys() on a tierless
+  // workout and threw "undefined is not an object (evaluating 'workout.t1.enabled')" every launch.
+  // It must now keep every real workout, cull only the empty legacy slot, and set the flag.
+  await page.evaluate(() => {
+    const gz = (liftId) => ({ enabled: !!liftId, liftId: liftId || null });
+    localStorage.setItem('ironlog_state_v1', JSON.stringify({
+      settings: { aesthetic: 'brutalist' },
+      workouts: [
+        { id: 'hyp1', name: 'Push', type: 'weights', style: 'Hypertrophy (RP Strength)', exercises: [{ id: 'e1', name: 'Bench', muscle: 'chest' }] },
+        { id: 'run1', name: 'Run', type: 'cardio', style: 'Time/Dist/Cal', targetMinutes: 30 },
+        { id: 'pz1', name: 'P-Zero new', type: 'weights', style: 'P-Zero (GZCL)', t1: gz(), t2a: gz(), t2b: gz(), t2c: gz(), t3: [] },
+        { id: 'w1', name: 'Legacy used', t1: gz('squat'), t2a: gz(), t2b: gz(), t2c: gz(), t3: [] },
+        { id: 'w2', name: 'Legacy empty', t1: gz(), t2a: gz(), t2b: gz(), t2c: gz(), t3: [] },
+      ],
+    }));
+  });
+  await page.reload();
+  await settle(page);
+  const m = await page.evaluate(() => ({
+    banner: (document.getElementById('bootErrorBar') || {}).textContent || '',
+    ids: STATE.workouts.map(w => w.id).sort().join(','),
+    legacyType: (STATE.workouts.find(w => w.id === 'w1') || {}).style,
+    flag: STATE.settings.workoutModelMigrated,
+  }));
+  console.log('migration on a mixed save:', JSON.stringify(m));
+  if (m.banner) fail.push('mixed save still fails at boot: ' + m.banner);
+  if (m.ids !== 'hyp1,pz1,run1,w1') fail.push(`workouts after migration: expected hyp1,pz1,run1,w1, got ${m.ids}`);
+  if (m.legacyType !== 'P-Zero (GZCL)') fail.push('legacy slot not given its P-Zero style');
+  if (m.flag !== true) fail.push('workoutModelMigrated not set');
+
   await browser.close();
   if (fail.length) { console.error('FAIL:\n  ' + fail.join('\n  ')); process.exit(1); }
   console.log('PASS: a throwing startup step is reported and boot continues');
