@@ -56,6 +56,13 @@ These are **not** requested features — they're natural extensions given the cu
 app, logged here so they're not lost, not so they get built unprompted. Confirm with the person
 before starting any of these.
 
+- **Training program arc — raised 2026-12-13, scoped in
+  [`docs/TRAINING_PROGRAM_SPEC.md`](TRAINING_PROGRAM_SPEC.md).** *"I know we have a timer function
+  but it is not automated. That's something I think we should build for HIIT."* Bodyweight skill
+  ladders, richer set logging (holds, tempo, negatives), an automated interval timer with
+  text-to-speech cues, cues dropdowns, mobility / grip / plyo presets, week flags (retest, diet
+  break, reverse steps), morning / evening slots, a check-in rules engine, retests and milestones.
+  Build order is in the spec; the interval timer goes first.
 - **A count vocabulary with per-ingredient sizes — raised 2026-09-27, scoped in
   [`docs/COUNT_UNITS.md`](COUNT_UNITS.md).** *"There are some conversions for 'stick of butter' and
   'small / medium / large onion' for example that may allow for conversion to weight based on an
