@@ -344,6 +344,7 @@ function renderCardioLog(cardioId) {
       <div class="subtle-label">SESSION ${cycle} &middot; ${escapeHtml(cardio.style || 'Cardio')}${cardio.programTag ? ' &middot; ' + cardio.programTag : ''}</div>
       ${prescriptionHtml}
       ${targetHtml}
+      ${isInterval && cardio.rounds ? renderIntervalStartPanel(cardioId) : ''}
       <label class="field">
         <span class="lbl">Date</span>
         <input type="date" value="${clog.date || ''}" onchange="updateCardioLogDate('${cardioId}', this.value)">

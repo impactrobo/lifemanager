@@ -928,7 +928,7 @@ function defaultState() {
     updatedAt: null,
     settings: {
       accentByAesthetic: {}, noteTagNames: {}, customNoteTags: [], noteTagsMigrated: false, productivityTile: true, aesthetic: 'cyberpunk',
-      restTimer: defaultRestTimerSettings(), mealUnitSystem: 'metric', defaultPage: 'home',
+      restTimer: defaultRestTimerSettings(), intervalVoice: defaultIntervalVoiceSettings(), mealUnitSystem: 'metric', defaultPage: 'home',
       // 'right' | 'left' — which side of the HEADER the buttons sit on. Right is the default, and
       // the unstamped state, so nobody who never opens the setting sees a change. See
       // applyHandedness() in app-shell.js; a fuller version would reach further than the header.

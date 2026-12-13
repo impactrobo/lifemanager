@@ -383,6 +383,28 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Interval timer with voice cues (2026-12-13).** *"I know we have a timer function but it is not
+  automated. That's something I think we should build for HIIT."* and *"if the HIIT workout is
+  exercise based (ie jog to high knees to jumping jacks before a rest) it would tell you the name
+  'jumping jacks in. 3… 2… 1'."* Section 3 of [`TRAINING_PROGRAM_SPEC.md`](TRAINING_PROGRAM_SPEC.md);
+  `src/app-interval-timer.js`, `tests/test_interval_timer.js`.
+  - Interval cardio gets a START TIMER panel on its log screen and a full-screen timer: segment
+    name, big clock, round x of y, time left, next segment, back / pause / skip / stop.
+  - The editor gains warm-up and cool-down seconds, five presets (1:1 ×8, 1:1 ×10, Norwegian 4x4,
+    sprints 30/180 ×6, Tabata) and an optional circuit: one exercise per line, an optional trailing
+    number for its own seconds. Each round runs the list, then rests.
+  - Voice is the browser's own Web Speech API — no dependency. "<next> in" then "3", "2", "1" as
+    separate utterances at their own seconds, "Go" / "Rest" / "Last round. Go" at each start,
+    "Halfway" on 1-min+ segments. Beeps and vibration follow the rest timer's Sound / Vibration
+    settings. A Screen Wake Lock is held while running, where supported.
+  - The position is DERIVED from start time and paused time, never counted, so a locked phone comes
+    back on the right segment; cues more than 1.2 s late are dropped rather than replayed.
+  - Finishing (or stopping after at least one round) writes Rounds Completed and minutes to the log.
+  - Deliberate departures from the spec: the run lives in module state, not STATE (a few minutes
+    long, one device; a reload ends it), and cardio logs did not gain `startedAt` / `segmentsDone`.
+    `defaultIntervalVoiceSettings()` sits in `app-state.js`, because `defaultState()` runs while that
+    file is still being evaluated.
+
 - **T3 and accessory slots are a search; the LIFT link is hidden (2026-10-18).** *"For accessory (and
   T3 for the P-Zero) exercises, I think the custom entry can become a search bar for finding an
   exercise like with the maxes. Then we can just remove the LIFT LINK functionality since the choice

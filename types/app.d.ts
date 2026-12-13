@@ -55,6 +55,18 @@ type NoteTag = 'idea' | 'todo' | 'win' | 'issue' | 'reflect' | 'general';
 /** Sun=0 .. Sat=6, matching Date.getDay(). Used for meal / exercise / schedule day maps. */
 type DayOfWeekMap<T> = { 0: T[]; 1: T[]; 2: T[]; 3: T[]; 4: T[]; 5: T[]; 6: T[] };
 
+/** Voice cues for the interval timer (app-interval-timer.js). Beeps and vibration reuse RestTimerSettings. */
+interface IntervalVoiceSettings {
+  enabled: boolean;
+  /** SpeechSynthesisVoice.voiceURI, or null for the device default. */
+  voiceURI: string | null;
+  rate: number;
+  /** Seconds counted down before each segment change; 0 turns the count off. */
+  countdownFrom: number;
+  halfwayCall: boolean;
+  [k: string]: unknown;
+}
+
 interface RestTimerSettings {
   sound: boolean;
   vibrate: boolean;
@@ -75,6 +87,7 @@ interface AppSettings {
   customNoteTags: Array<{ key: string; label: string; color?: string }>;
   noteTagsMigrated: boolean;
   restTimer: RestTimerSettings;
+  intervalVoice: IntervalVoiceSettings;
   mealUnitSystem: 'metric' | 'imperial';
   defaultPage: string;
   /** 'HH:MM'. The only place this is used is an auto-created reminder that needs SOME time to be

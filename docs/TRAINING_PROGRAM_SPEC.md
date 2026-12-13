@@ -5,7 +5,7 @@ training content: the shared Claude Docs **"6-Month Cut & Health Plan — LIFEMa
 **"Gymnastics Progressions Blueprint — LIFEMan Bodyweight"** (main tab + Mobility workouts tab).
 Re-export this file if those docs change.
 
-**Build status: not started.** Where the code and this document disagree once building starts,
+**Build status: section 3 (interval timer + voice cues) shipped 2026-12-13; the rest not started.** Where the code and this document disagree once building starts,
 the code wins and the divergence is recorded in `docs/ROADMAP.md`, as with NOTES_SPEC.md.
 
 ## Overview

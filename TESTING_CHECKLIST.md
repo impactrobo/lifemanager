@@ -1123,3 +1123,17 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
       labelled **Name** box like Cardio's. Renaming there updates the dropdown above.
 
 ## Add future items below as new features ship
+
+## Interval timer + voice cues (2026-12-13)
+- [ ] Installed iOS Home Screen app: voice speaks after tapping START TIMER and keeps speaking
+      through every segment of a full session (iOS only allows speech that starts from a tap)
+- [ ] iOS: the screen stays awake for a whole 25-30 min HIIT (Screen Wake Lock; note the iOS
+      version — Home Screen apps only got full support in iOS 18.4)
+- [ ] Android Chrome: voice, vibration and screen-awake all work
+- [ ] Lock the phone mid-interval, unlock: the timer shows the right segment and time, and no
+      burst of stale "3… 2… 1… Go" plays
+- [ ] Phone on silent / voice cues off: vibration still marks each change (Android; iPhone has no
+      web vibration)
+- [ ] The Voice dropdown lists the device's voices (it fills in a moment after the timer opens)
+- [ ] "Jumping jacks in… 3… 2… 1… Go" lands on the segment change, within about half a second
+- [ ] Bluetooth headphones: speech and beeps come through them, over music from another app

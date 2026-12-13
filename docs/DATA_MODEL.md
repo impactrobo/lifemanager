@@ -23,6 +23,14 @@ STATE = {
       sound: true, vibrate: true, autoStart: false,
       defaultSeconds: 90, lastUsedSeconds: null,
     },
+    // Interval timer voice cues (app-interval-timer.js, 2026-12-13). Read through
+    // intervalVoiceSettings(), which merges over defaultIntervalVoiceSettings(), so older saves
+    // need no migration. Beeps / vibration reuse restTimer.sound / restTimer.vibrate.
+    intervalVoice: {
+      enabled: true, voiceURI: null,   // SpeechSynthesisVoice.voiceURI, null = device default
+      rate: 1, countdownFrom: 3,       // 0 turns the 3-2-1 off
+      halfwayCall: true,
+    },
   },
 
   // ---------------- EXERCISE ----------------
@@ -68,6 +76,11 @@ STATE = {
                            //   entries: { [entryKey]: { sets: [{weight,reps}...], applied, appliedDeltaLb, appliedAdjustmentId } } }
   mesoLogs: {},            // key `${cycle}_${mesoWorkoutId}` -> same shape, for MESO1 program logs
   cardioWorkouts: [],      // dynamic slots, parallel structure to `workouts` but for cardio
+                           // (now folded into `workouts` with type 'cardio'). An Interval-style cardio
+                           // workout carries rounds / workSeconds / restSeconds and, since 2026-12-13,
+                           // optional warmupSeconds / cooldownSeconds (null = none) and exercisesText
+                           // ('' = plain work/rest; one exercise per line, optional trailing seconds).
+                           // Absent on older saves, which buildIntervalSegments() treats as none.
   cardioLogs: {},          // key `${cycle}_${cardioWorkoutId}` -> { date, notes }
   muscleLandmarks: { ... },// MESO1 volume landmarks (MEV/MAV/MRV/frequency) per muscle group, user-editable
   currentCycle: 1,
