@@ -17,6 +17,7 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
     './src/app-state.js',
     './src/app-shell.js',
     './src/app-train-log.js',
+    './src/app-interval-timer.js',
     './src/app-schedule-setup.js',
     './src/app-diet.js',
     './src/app-sync.js',

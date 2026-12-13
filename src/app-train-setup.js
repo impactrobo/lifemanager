@@ -652,7 +652,7 @@ function renderCardioWorkoutEditor(c) {
           <label class="field"><span class="lbl">Rounds</span><input type="number" min="1" step="1" value="${c.rounds ?? ''}" onchange="updateCardioField('${c.id}','rounds',this.value)"></label>
           <label class="field"><span class="lbl">Work (sec)</span><input type="number" min="1" step="1" value="${c.workSeconds ?? ''}" onchange="updateCardioField('${c.id}','workSeconds',this.value)"></label>
           <label class="field"><span class="lbl">Rest (sec)</span><input type="number" min="0" step="1" value="${c.restSeconds ?? ''}" onchange="updateCardioField('${c.id}','restSeconds',this.value)"></label>
-        </div>` : `
+        </div>${renderIntervalEditorExtras(c)}` : `
         <div class="field-row">
           <label class="field"><span class="lbl">Minutes</span><input type="number" min="0" step="1" value="${c.targetMinutes ?? ''}" onchange="updateCardioField('${c.id}','targetMinutes',this.value)"></label>
           <label class="field"><span class="lbl">Distance</span><input type="number" min="0" step="0.1" value="${c.targetDistance ?? ''}" onchange="updateCardioField('${c.id}','targetDistance',this.value)"></label>

@@ -133,6 +133,11 @@ function defaultRestTimerSettings() {
   // wants rest to start itself the instant a set (or a full superset round) is logged.
   return { sound: true, vibrate: true, autoStart: false, defaultSeconds: 90, lastUsedSeconds: null };
 }
+// The interval timer's voice cues (app-interval-timer.js). Here, not there, because defaultState()
+// runs while this file is being evaluated -- a later file's functions don't exist yet.
+function defaultIntervalVoiceSettings() {
+  return { enabled: true, voiceURI: null, rate: 1, countdownFrom: 3, halfwayCall: true };
+}
 function restTimerSettings() {
   return (STATE.settings && STATE.settings.restTimer) || defaultRestTimerSettings();
 }
@@ -844,7 +849,7 @@ function createWorkout(type, style) {
     w.exercises = [];
   } else if (type === 'cardio') {
     w.nameCustomized = false;
-    if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90 });
+    if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90, warmupSeconds: null, cooldownSeconds: null, exercisesText: '' });
     else Object.assign(w, { targetMinutes: null, targetDistance: null, targetDistanceUnit: 'mi', targetCalories: null });
   }
   STATE.workouts.push(w);
