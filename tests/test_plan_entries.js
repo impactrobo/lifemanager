@@ -11,7 +11,7 @@
 // §2 covers both, and §3 covers the fact that it runs on every load and must therefore be a no-op
 // the second time.
 const { chromium } = require('playwright');
-const { settle, appSource } = require('./helpers');
+const { settle, appSource, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -47,16 +48,20 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // the entry conversion has to reach every phase rather than just the one in effect.
   const migrated = await page.evaluate(() => {
     const old = e => ({ id: e.id, workoutId: e.workoutId });
+    STATE.phases = STATE.phases || [];
     STATE.goals = [{ id: 'goal1', kind: 'exercise', name: 'Block goal', startDate: '2026-01-01',
                      targetDate: '2026-06-01', archived: false, createdAt: 1 }];
     STATE.phases = [
-      { id: 'ph1', goalId: 'goal1', kind: 'exercise', label: 'Block A', weeks: 4, createdAt: 1,
+      { id: 'ph1', deloadTrailing: false, goalId: 'goal1', kind: 'exercise', label: 'Block A', weeks: 4, createdAt: 1,
         exercisePlan: { 0: [], 1: [old({ id: 'p1', workoutId: 'wB' }), old({ id: 'p2', workoutId: null })],
                         2: [], 3: [], 4: [], 5: [], 6: [] } },
-      { id: 'ph2', goalId: 'goal1', kind: 'exercise', label: 'Block B', weeks: 4, createdAt: 2,
+      { id: 'ph2', deloadTrailing: false, goalId: 'goal1', kind: 'exercise', label: 'Block B', weeks: 4, createdAt: 2,
         exercisePlan: { 0: [], 1: [], 2: [old({ id: 'p3', workoutId: 'wC' })], 3: [], 4: [], 5: [], 6: [] } },
     ];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    // An unconverted save: no programs yet, so loading runs the old migrations and then converts.
+    const raw = JSON.parse(JSON.stringify(STATE));
+    delete raw.programs; delete raw.programsMigrated; delete raw.legacyPhaseBackup;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
     return true;
   });
   await page.reload();
@@ -69,9 +74,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     };
     return {
       // Every phase there is, so the assertion can't miss one by naming them individually.
-      perPhase: (STATE.phases || []).map(p => read(p.exercisePlan)),
+      // Each old phase became a training block holding its plan.
+      perPhase: activeProgram().training.blocks.filter(b => b.exercisePlan).map(b => read(b.exercisePlan)),
       goalsGone: STATE.goals === undefined,
-      kindGone: (STATE.phases || []).every(p => p.kind === undefined && p.goalId === undefined),
+      kindGone: (STATE.legacyPhaseBackup.phases || []).every(p => p.kind === undefined && p.goalId === undefined),
     };
   });
   console.log('migrated:', JSON.stringify(after));
@@ -124,7 +130,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const consumers = await page.evaluate(() => {
     // Back to one perpetual phase -- an empty STATE.phases is no longer a state the app can be in,
     // since every plan belongs to a phase and ensurePerpetualPhase() guarantees one exists.
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     // Its own workout rather than whatever happens to be in STATE: the tests share a file:// origin,
     // so borrowing one makes this depend on what ran before it.
     if (!Array.isArray(STATE.workouts)) STATE.workouts = [];
@@ -166,13 +172,13 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const planWith = () => { const p = EMPTY_WEEK_PLAN(); p[wd] = [planEntry('workout', w.id)]; return p; };
     // Two phases, both holding the workout: a sweep that only reached the current one would pass
     // against a single phase and leave a dangling reference in every other.
-    STATE.phases = [
+    adoptPhaseTimeline([
       newPhase({ id: 'phA', label: 'A', weeks: 4, exercisePlan: planWith() }),
       newPhase({ id: 'phB', label: 'B', weeks: null, exercisePlan: planWith() }),
-    ];
+    ]);
     deleteWorkout(w.id);
     confirmYes();
-    return STATE.phases.map(p => (p.exercisePlan[wd] || []).length);
+    return activeProgram().training.blocks.filter(b => b.exercisePlan).map(p => (p.exercisePlan[wd] || []).length);
   });
   console.log('entries left per phase after delete:', deleted);
   if (deleted.some(n => n !== 0)) {
@@ -199,7 +205,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // skill without a budget, which is why the starter asks for one.
   const onPlan = await page.evaluate(() => {
     STATE.skills = []; STATE.skillTargets = []; STATE.skillSession = null;
-    STATE.phases = []; ensurePerpetualPhase(); STATE.life.scheduleExceptions = [];
+    freshPhase(); STATE.life.scheduleExceptions = [];
     const skill = registerSkill(defaultSkill('Guitar'));
     const l = defaultSkillList('Chords', false);
     const it = defaultSkillItem('Em');
@@ -315,7 +321,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (archived.stillOnDay !== 1) throw new Error('...and still shows on the day, rather than vanishing');
 
   await page.evaluate(() => { STATE.skills = []; STATE.skillSession = null; saveState(); });
-  await page.evaluate(() => { STATE.phases = []; STATE.goals = []; saveState(); });
+  await page.evaluate(() => { freshPhase(); saveState(); });
   await browser.close();
   if (errors.length > 0) { console.log('ERRORS:', errors); process.exit(1); }
   console.log('test_plan_entries.js: PASS');
