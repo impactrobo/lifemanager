@@ -732,6 +732,7 @@ function renderTrainingBlockBody(e, past) {
     ${b.exercisePlan && locked && !past ? `<div class="phase-cal-note">You’ve trained in this block, so its rotation is fixed — the plan’s days are keyed to it. Add a block after it to change it.</div>` : ''}
     ${mis ? `<div class="phase-cal-note">${mis.rotationDays} days doesn't divide into ${mis.weeks} weeks — the final pass stops ${mis.lastRotationDays} day${mis.lastRotationDays === 1 ? '' : 's'} in.</div>` : ''}
     <div class="phase-cal-note">${escapeHtml(trainingBlockLine(e))}</div>
+    ${b.kind === 'retest' && !past ? renderRetestCard('editor') : ''}
     ${b.kind === 'deload' ? `
       <div class="deload-levers">
         ${DELOAD_LEVERS.map(l => `

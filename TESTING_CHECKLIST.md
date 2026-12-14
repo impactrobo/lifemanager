@@ -1180,6 +1180,11 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + BLOCK on Nutrition fills the Phase; shorten it and the gap note updates
 - [ ] NEW PHASE starting in the future appears under UP NEXT, opens, and its blocks can be planned
 
+## Retest checklist (2026-12-14)
+- [ ] During a Retest block, Daily shows the RETEST card; entering a result ticks it and the count goes up
+- [ ] EDIT TESTS: add a custom test, rename one, change a unit, remove one; it's still there next retest
+- [ ] After the block, Phases → SO FAR (or PAST) lists the results; at the next retest each row shows "last …" and the change
+
 ## Phases & Blocks 5 (2026-12-14)
 - [ ] Daily → ⋯ on a future day → MARK OFF → Holiday for 2 days: both show OFF, diet log shows maintenance, the day after shows the normal workout
 - [ ] ⋯ → SWAP a workout for one from "Any workout": tile shows ⇄ and logging it works; UNDO restores

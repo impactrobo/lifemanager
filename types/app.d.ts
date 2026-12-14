@@ -809,6 +809,10 @@ interface AppState {
   programs: Program[];
   /** One-off workout swaps: on `date`, planned workout `fromId` is replaced by `toId`. */
   workoutSwaps: { id: string; date: string; fromId: string; toId: string }[];
+  /** The retest checklist; null = shipped defaults (DEFAULT_RETEST_TESTS). */
+  retestTests: { id: string; group: string; name: string; kind: 'reps' | 'sec' | 'len' | 'deg'; lower?: boolean; hint?: string }[] | null;
+  /** Retest results; lengths in cm. testId 'ladder:<id>' for skills (step = the step tested). */
+  retestResults: { id: string; testId: string; date: string; value: number; note: string; step?: string }[];
   /** Set once the old phase timeline (phases / phaseOrigin / phaseShelf) has been converted. */
   programsMigrated?: string;
   /** The old phase timeline, kept verbatim after conversion. Never read by the app. */
