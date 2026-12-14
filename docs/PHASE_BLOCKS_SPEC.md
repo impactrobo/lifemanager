@@ -1,0 +1,193 @@
+# Phases & Blocks — spec
+
+**Status: proposed, 2026-12-13.** Nothing here is built yet. It replaces "week flags" (section 6) and
+reshapes "date overrides" (section 10) in `docs/TRAINING_PROGRAM_SPEC.md`, and covers the Phase
+builder overhaul those raised.
+
+## Why
+
+What exists today is two goals (one weight, one exercise), each with its own chain of "phases". It
+works, but:
+
+- There's no single "my 6-month plan" object. It's split across a weight goal and an exercise goal
+  that each start on their own date.
+- Diet breaks, reverse steps, retests and deloads were going to need **week flags** inside phases.
+  That's a third layer, and it overlaps with what a phase already is.
+- Setup is a set of editors. There's no guided path from "I want to cut 25 lb by June" to a full
+  timeline.
+- A workout can appear once per rotation, which blocks "45 min uphill treadmill, 5× a week".
+
+## The model in one picture
+
+```
+PHASE  "6-Month Cut & Health"   starts 2026-12-14 (or "Today")   target 165 lb by 2027-06-13
+├── NUTRITION TRACK
+│     Cut 10w ─ Diet break 2w ─ Cut 8w ─ Reverse 2w ─ Maintain 4w
+└── TRAINING TRACK
+      Block 1 5w ─ Deload 1w ─ Block 2 5w ─ Retest 1w ─ Block 3 6w ─ Deload 1w ─ Block 4 7w
+```
+
+- A **Phase** is the overall plan. It replaces goals.
+- It has two **tracks**, and each track is a row of **blocks** that run back to back.
+- The tracks have their own block lengths, so diet changes and training changes don't have to fall
+  on the same week.
+- **No flags.** Every kind of special week is a block of its own: Diet break, Reverse, Deload,
+  Retest, Active rest. A 1-week Deload block is a flag that can't fall out of sync.
+
+## Phase
+
+| Field | Notes |
+| --- | --- |
+| `name` | "6-Month Cut & Health" |
+| `startDate` | A date, or "Today" (stores today's date when you confirm). It can be in the future, so you can plan ahead. |
+| `targetWeightLb`, `targetDate` | Optional. Same meaning as today's weight goal: the destination and the deadline. |
+| `startWeightLb` | Taken from the trend weight at the start, editable. |
+| exercise targets | Today's `exTargets` move here (`phaseId` replaces `goalId`). |
+| `status` | `planned` (start date in the future) · `active` · `ended` · `archived` |
+
+Rules:
+
+- **One active Phase at a time.** Any number can be `planned`, queued by start date.
+- Starting a planned Phase early ends the active one, after a confirm.
+- A Phase **ends** on the later of its two tracks' end dates.
+  - If nothing is queued after it, **calories hold at maintenance** and the last training block's plan
+    keeps running.
+  - Both the Daily screen and the workout section then show an **OUT OF PHASE** banner with three
+    actions: **PLAN NEXT PHASE**, **EXTEND** (adds weeks to the last blocks) and **DISMISS FOR A WEEK**.
+- Dates are still **derived, never stored**. A block stores its length, and every start date is a
+  running sum. Extending a block pushes everything after it, exactly as it does now.
+
+## Nutrition track
+
+| Block kind | Calories (auto) | Has |
+| --- | --- | --- |
+| **Cut** | maintenance − (rate × bodyweight × 3500 ÷ 7) | `ratePctPerWeek` |
+| **Bulk** | maintenance + (rate × bodyweight × 3500 ÷ 7) | `ratePctPerWeek` |
+| **Maintain** | maintenance | — |
+| **Diet break** | maintenance (carbs carry the increase) | — |
+| **Reverse** | climbs in **weekly steps** from the previous block's target to maintenance | — |
+
+- "Maintenance" means the rolling TDEE estimate (`rollingTdeeEstimate()`), falling back to
+  `STATE.diet.tdee`. It's the same source used now.
+- **Auto is the default.** The target re-computes as the TDEE estimate moves, using the existing
+  weekly drift re-check. That means it re-offers a change rather than silently moving it under you,
+  same as today.
+- **PIN** a number on any block to override it. A pinned block never auto-changes.
+- **Reverse example:** cutting at 1,850 kcal, maintenance 2,450, and a 3-week Reverse. That gives 2,050 in week 1,
+  2,250 in week 2 and 2,450 in week 3. The step is (maintenance − start) ÷ weeks, rounded to 10 kcal.
+- The **meal plan** stays on nutrition blocks, where it lives now (`phase.mealPlan` today).
+- Rate guidance keeps today's advisory bands, including the mini-cut rule. Those bands are reference
+  points, never limits.
+
+## Training track
+
+| Block kind | Plan | Notes |
+| --- | --- | --- |
+| **Training** | its own rotation plan | Seeded as a **copy** of the previous block's plan, never a shared reference (the existing rule). |
+| **Deload** | the previous block's plan, scaled by `deloadStyle` | Replaces `deloadTrailing`. P-Zero workouts still opt out by default. |
+| **Retest** | a plan plus the retest checklist | The checklist itself is spec section 9 and lands later. Until then this is a training block that's labelled and highlighted. |
+| **Active rest** | none, or light | Replaces `activeRestWeeks`. |
+
+- **Deload calories:** the existing cross-track rule stays. During a Deload block, calories go to
+  maintenance *unless* the nutrition block covering that week is pinned. Each Deload block has a
+  "Keep my nutrition target" toggle to turn the rule off.
+- **Changing workouts after week X** is a new Training block. **DUPLICATE WORKOUT** makes
+  "Upper A v2" (a deep copy with a new id, so v1's history stays exactly what it was), and you
+  swap it into the new block.
+- **Ladders** move up independently of blocks. A block change doesn't reset a ladder.
+
+## Guided setup ("NEW PHASE")
+
+A full-screen, step-by-step flow. BACK keeps everything entered so far.
+
+1. **Name & start**: name; start date with **TODAY** / **NEXT MONDAY** / pick a date.
+2. **Goal**: cut / maintain / bulk; target weight and/or target date. It shows the required rate
+   and its advisory band live.
+3. **Nutrition blocks**: starts with one block covering the whole Phase at the required rate. Quick
+   adds: **+ DIET BREAK**, **+ REVERSE**, **+ MAINTAIN**. Lengths can be stepped ±1 week. A bar
+   shows how the blocks fill the Phase and whether they still reach the target.
+4. **Training blocks**: starts with one Training block on your current plan. Quick adds:
+   **+ DELOAD EVERY N WEEKS** (fills them in), **+ RETEST**, **+ NEW BLOCK**. Each block shows its plan
+   in one line, with an EDIT PLAN link to the existing Planner.
+5. **Review**: both tracks on one timeline with dates, plus calories by week. Then **START** (or
+   **SAVE AS PLANNED** for a future date).
+
+After setup, the Phase screen shows the same two-track timeline. Tap a block to edit, drag or ±
+its length, insert or delete it. The step-by-step flow is only for creating a Phase.
+
+## Date overrides (on the calendar, not in the Phase)
+
+A holiday or a trip is tied to a date, so it lives on the calendar day and doesn't move when a
+block is extended.
+
+`STATE.dayOverrides: [{ date, nutrition: 'maintenance' | number | null, training: 'optional' | 'rest' | null, note }]`
+
+- `calorieTargetForDate()` checks the override first, before any block.
+- `training: 'rest'` hides that day's planned workouts. `'optional'` shows them greyed out.
+- Set from the day view: **⋯ → HOLIDAY / TRAVEL**.
+
+## Repeats and duplicates (small, independent)
+
+- **Repeats:** Cardio, Mobility and Warm-up workouts may appear **more than once per
+  rotation**. Weights keep the once-per-rotation rule. Logging already supports it, because each
+  session gets its own session number. This removes the guard in `setPlanEntry()` and the auto-fill
+  skip for those types.
+- **Duplicate workout:** a builder button. It deep-copies the workout with new exercise ids and
+  names it "<name> v2". Logs, cues, ladder positions and history are untouched. Cues follow lifts,
+  so the copy shows them too.
+
+## Migration (runs once in `migrateState()`, idempotent)
+
+| Today | Becomes |
+| --- | --- |
+| Active weight goal + active exercise goal | **One** active Phase. `startDate` = the earlier goal start. The later track gets `offsetDays` for the gap, and in that gap the base plan applies (`STATE.exercisePlan` / `STATE.diet.mealPlan`), same as now. |
+| Only one active goal | A Phase with that track filled in. The other track is empty, so the base plan applies. |
+| Weight phase | Nutrition block. `direction` maps to the block kind. `calorieTarget` is **pinned**, so no number you set changes. |
+| Exercise phase | Training block. Its plan and rotation are kept. |
+| `deloadTrailing` (last week deload) | The block shortened by 1 week, followed by a 1-week **Deload** block. The same dates result. |
+| `activeRestWeeks` (leading) | An **Active rest** block before it. |
+| Perpetual phase (`weeks: null`) | An open-ended **last** block, allowed only in last position. |
+| Shelved phases | **Saved blocks**, a small library you can insert into any track. |
+| Archived goals and their phases | **Archived** Phases, for history. |
+| `exTargets.goalId` | `phaseId` |
+
+- Workout logs are keyed by workout and session number, so **no log moves**.
+- The dates every existing block covers are identical before and after migration.
+  `test_phase_migration.js` asserts this date by date across a seeded save.
+
+## Code shape
+
+- `STATE.programs: [{ id, name, startDate, targetWeightLb, targetDate, startWeightLb, status,
+  nutrition: { offsetDays, blocks: [...] }, training: { offsetDays, blocks: [...] }, createdAt }]`
+  - "programs" in code avoids a clash with today's `STATE.phases` during migration. The screen says
+    "Phase" throughout.
+- A block: `{ id, kind, weeks | null, ...kind fields }`. Nutrition blocks carry `ratePctPerWeek`,
+  `calorieTarget`, `pinned` and `mealPlan`. Training blocks carry `exercisePlan`,
+  `workoutRotationDays`, `deloadStyle` and `keepNutrition`.
+- These resolvers keep their **names and signatures** and read the new model instead:
+  - `phaseForDate()`, `calorieTargetForDate()`, `exercisePlanInEffect()`, `mealPlanInEffect()`
+  - `dateIsDeloadWeek()`, `plannedWorkoutsOn()`
+  - Every screen that only reads through them needs no change.
+- New file `src/app-programs.js` for the Phase screen and the step-by-step setup, so `app-phases.js`
+  doesn't grow further. Each stage below deletes old editor code rather than leaving it alongside.
+
+## Build stages (one PR each)
+
+1. **Repeats + Duplicate workout.** Small and independent. Ships first.
+2. **Model + migration + resolvers.** The new data and the read path. The old screens keep working
+   through the adapters. Full date-by-date migration test.
+3. **Phase screen + guided setup.** The two-track timeline, the step-by-step creation flow, and the
+   OUT OF PHASE banner. The old goal/phase editors are removed.
+4. **Block kinds:**
+   - Diet break, Reverse (stepped), PIN, and auto calories from the TDEE estimate.
+   - Deload and Active rest as blocks.
+   - Retest as a labelled block.
+5. **Date overrides** on the calendar.
+
+## Open questions (decide during stage 3, defaults in brackets)
+
+- Can the training track run **longer** than nutrition, e.g. a final deload past the cut?
+  [Yes. The Phase ends at the later track.]
+- Should **Reverse** default to 2 weeks or be computed from the size of the calorie gap
+  (~100–150 kcal/week)? [Computed, editable.]
+- How long should **OUT OF PHASE** stay dismissed? [7 days, then it shows again.]

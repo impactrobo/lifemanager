@@ -234,6 +234,8 @@ One-tap routines that create a mobility / warm-up / grip / plyo workout pre-fill
 
 ## 6. Program-level week flags
 
+> **Superseded** by `docs/PHASE_BLOCKS_SPEC.md`: special weeks (diet break, reverse, deload, retest) become blocks, not flags.
+
 Phases already own calories and blocks. Add **week flags** inside a phase:
 
 | Flag | Training | Calories | Notes |
@@ -284,6 +286,8 @@ everything out (the existing derived-dates rule).
   `hit` / `close` / `missed`; a miss keeps you on the current step.
 
 ## 10. Date overrides
+
+> **Moved** to `docs/PHASE_BLOCKS_SPEC.md` → "Date overrides": they live on the calendar day, not in a phase.
 
 `overrides: [{ date, nutrition: 'maintenance' | number, training: 'optional' | 'rest' | null,
 note }]` — holidays and travel. Checked before phase rules in `calorieTargetForDate()`.
