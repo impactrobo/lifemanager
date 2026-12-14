@@ -372,3 +372,9 @@ STATE = {
 - Any field introduced for a new feature should follow the existing convention: canonical units
   (lb/cm) stored, display-unit conversion at render time; dates as `'YYYY-MM-DD'` strings; IDs via
   the shared `uid()` helper.
+
+
+## STATE.workoutSwaps (stage 5)
+`[{ id, date, fromId, toId }]` -- on `date`, planned workout `fromId` is replaced by `toId`. OFF days are
+`life.scheduleExceptions` (scheduleId null) with `reason` ('holiday'|'travel'|'sick'|'custom') and, for
+custom, `calories` ('maintenance'|'plan'|number) and `training` ('skip'|'keep').

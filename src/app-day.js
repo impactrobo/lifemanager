@@ -315,7 +315,8 @@ function hasWeekdayPlan(weekday, dateStr) {
   // `weekday` is kept in the signature for its callers but no longer consulted: the plan is keyed
   // by rotation slot, and only the resolver knows which slot a date is.
   const d = dateStr || todayStr();
-  return !!(plannedWorkoutsOn(d).some(e => e.refId) || plannedMealsOn(d).some(e => e.mealId));
+  // The plan BEFORE an OFF day empties it -- this asks whether there was anything to pause.
+  return !!(rawPlannedWorkoutsOn(d).some(e => e.refId) || rawPlannedMealsOn(d).some(e => e.mealId));
 }
 // dateStr optional, defaults to today — the Home "RIGHT NOW" card always toggles today's own log
 // (calls this with just an id, same as always); the merged Calendar Day view passes the actual

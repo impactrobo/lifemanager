@@ -289,14 +289,14 @@ function scheduleExceptionEffect(ex) {
   const swapped = ex.scheduleId ? STATE.life.schedules.find(s => s.id === ex.scheduleId) : null;
   const base = ex.scheduleId
     ? (swapped ? `Uses ${escapeHtml(swapped.name || 'another schedule')} instead` : 'Swapped schedule no longer exists — treated as a day off')
-    : 'Day off — no schedule, and planned workouts/meals paused. Habits carry on';
+    : 'Day off — no schedule, planned workouts/meals paused, maintenance calories. Habits carry on';
   return base + (ex.skipAnchors ? ' &middot; anchors skipped too' : '');
 }
 function fmtExceptionRange(ex) {
   const f = d => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   return ex.startDate === ex.endDate ? f(ex.startDate) : `${f(ex.startDate)} – ${f(ex.endDate)}`;
 }
-function addScheduleException(startDate, endDate, scheduleId, skipAnchors, label) {
+function addScheduleException(startDate, endDate, scheduleId, skipAnchors, label, reason) {
   // Tolerate a backwards range rather than silently storing one that can never match a date.
   const s = startDate <= endDate ? startDate : endDate;
   const e = startDate <= endDate ? endDate : startDate;
@@ -304,6 +304,7 @@ function addScheduleException(startDate, endDate, scheduleId, skipAnchors, label
     id: uid(), startDate: s, endDate: e,
     scheduleId: scheduleId || null, skipAnchors: !!skipAnchors,
     label: (label || '').trim(), createdAt: Date.now(),
+    ...(!scheduleId && reason ? { reason } : {}),
   });
   saveState(); render();
 }
@@ -335,8 +336,9 @@ function saveExceptionFromDayView() {
   const scheduleId = inputVal('excSchedule') || null;
   const skipAnchors = inputChecked('excSkipAnchors');
   const label = inputVal('excLabel');
+  const reason = inputVal('excReason') || null;
   UI.exceptionFormOpen = false;
-  addScheduleException(start, end, scheduleId, skipAnchors, label);
+  addScheduleException(start, end, scheduleId, skipAnchors, label, reason);
   showToast('Day marked');
 }
 function renderDayExceptionControl(dateStr) {
@@ -370,6 +372,11 @@ function renderDayExceptionControl(dateStr) {
       <select id="excSchedule">
         <option value="">Nothing — day off</option>
         ${scheds.map(s => `<option value="${s.id}">Use ${escapeHtml(s.name || 'Untitled schedule')}</option>`).join('')}
+      </select>
+    </label>
+    <label class="field"><span class="lbl">Reason (for a day off)</span>
+      <select id="excReason">
+        ${DAY_OFF_REASONS.filter(r => r.key !== 'custom').map(r => `<option value="${r.key}">${r.label} — maintenance calories, workouts skipped</option>`).join('')}
       </select>
     </label>
     <label style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
@@ -521,17 +528,17 @@ function dayModel(dateStr) {
     // phase's ROTATION, which is only a weekday when the rotation happens to be seven days and the
     // phase happens to start on a Sunday. The resolver knows which phase covers the date, its
     // rotation length, and where in it the date falls -- so nothing here has to.
-    workouts: isDayOff ? [] : plannedWorkoutsOn(dateStr)
+    workouts: plannedWorkoutsOn(dateStr)
       .filter(e => e.kind === 'workout' && e.refId).map(e => getWorkout(e.refId)).filter(Boolean),
     // Practice is its OWN list rather than being folded in with workouts: the two open different
     // screens, are done in different ways, and a guitar session on a training day isn't a workout.
-    practice: isDayOff ? [] : plannedWorkoutsOn(dateStr)
+    practice: plannedWorkoutsOn(dateStr)
       .filter(e => e.kind === 'skill' && e.refId)
       .map(e => { const skill = skillById(e.refId); return skill ? { skill, minutes: e.minutes || null } : null; })
       .filter(Boolean),
     // Same for meals, which follow either the calendar week or the workout rotation -- the
     // resolver picks, per phase.
-    meals: isDayOff ? [] : plannedMealsOn(dateStr)
+    meals: plannedMealsOn(dateStr)
       .filter(e => e.mealId).map(e => STATE.diet.meals.find(m => m.id === e.mealId)).filter(Boolean),
     habits: (STATE.life.habits || []).filter(h => habitIsActiveOn(h, dateStr)),
     charges: chargesDueOn(dateStr),

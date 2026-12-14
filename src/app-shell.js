@@ -155,6 +155,7 @@ function defaultTransientUi() {
     // exactly what this object is for; here it closes on every navigation by construction.
     phaseOpen: null,
     blockOpen: null,
+    daySheet: null, daySheetForm: null, daySheetSwap: null,   // the Daily screen's day sheet (app-day-off.js)
     newPhaseOpen: false,            // the NEW PHASE sheet (app-phase-screen.js)                // the Phases-screen block editor (app-phase-screen.js)
   };
 }

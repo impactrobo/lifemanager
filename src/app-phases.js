@@ -353,12 +353,25 @@ function weekOfPhase(entry, dateStr) {
 // What's planned on a date, resolved all the way through: which phase, which plan, which slot.
 // Every reader goes through these two rather than indexing a plan by weekday, which is the whole
 // change -- a weekday index silently assumes a seven-day rotation.
-function plannedWorkoutsOn(dateStr) {
+// What the plan says for a day, before OFF days and swaps (the day sheet lists these).
+function rawPlannedWorkoutsOn(dateStr) {
   const eff = exercisePlanInEffect(dateStr);
   if (!eff.slotEntry) return [];
   return eff.plan[workoutSlotFor(eff.slotEntry, dateStr)] || [];
 }
+// What you're actually down to do: an OFF day skips it, swaps replace (app-day-off.js).
+function plannedWorkoutsOn(dateStr) {
+  if (dayOffSkipsWorkouts(dateStr)) return [];
+  return applySwaps(dateStr, rawPlannedWorkoutsOn(dateStr));
+}
+function rawPlannedMealsOn(dateStr) {
+  const eff = mealPlanInEffect(dateStr);
+  if (!eff.slotEntry) return [];
+  return eff.plan[mealSlotFor(eff.slotEntry, dateStr)] || [];
+}
 function plannedMealsOn(dateStr) {
+  const off = dayOffFor(dateStr);
+  if (off && off.calories !== 'plan') return [];
   const eff = mealPlanInEffect(dateStr);
   if (!eff.slotEntry) return [];
   return eff.plan[mealSlotFor(eff.slotEntry, dateStr)] || [];
@@ -848,6 +861,8 @@ function calorieTargetForDate(dateStr) {
   //
   // With no weight goal running there is simply nothing to override: STATE.diet.tdee already IS
   // maintenance. The rule reads the same in both cases, it just has nothing to do in one of them.
+  const offKcal = dayOffCalories(dateStr);
+  if (offKcal) return offKcal;
   if (dateIsMaintenanceWeek(dateStr)) {
     const rolling = rollingTdeeEstimate();
     const maintenance = rolling ? rolling.estimate : STATE.diet.tdee;

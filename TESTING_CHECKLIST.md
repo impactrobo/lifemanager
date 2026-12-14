@@ -1180,6 +1180,11 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + BLOCK on Nutrition fills the Phase; shorten it and the gap note updates
 - [ ] NEW PHASE starting in the future appears under UP NEXT, opens, and its blocks can be planned
 
+## Phases & Blocks 5 (2026-12-14)
+- [ ] Daily → ⋯ on a future day → MARK OFF → Holiday for 2 days: both show OFF, diet log shows maintenance, the day after shows the normal workout
+- [ ] ⋯ → SWAP a workout for one from "Any workout": tile shows ⇄ and logging it works; UNDO restores
+- [ ] Calendar day view's "Mark this day different" shows the same OFF day (and REMOVE there clears it on Daily)
+
 ## Phases & Blocks 4 (2026-12-14)
 - [ ] Add + REVERSE after a cut: the editor lists weekly steps ending at maintenance; MEALS / diet log show this week's step
 - [ ] Type a calorie number: chip flips to PINNED; change Type → number stays; AUTO → number re-derives

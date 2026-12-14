@@ -999,6 +999,8 @@ function defaultState() {
     // a training track of blocks. The old phase timeline (phases / phaseShelf / phaseOrigin) is
     // converted on load by migratePhasesToPrograms() and filed under legacyPhaseBackup.
     programs: [],
+    // One-off swaps on the Daily screen: [{ id, date, fromId, toId }] (app-day-off.js).
+    workoutSwaps: [],
     // Lifts you ADDED. The shipped LIFT_LIBRARY is never copied in here -- allLifts()
     // concatenates them, so the shipped list can grow between releases with no migration.
     lifts: [],
