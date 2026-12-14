@@ -15,7 +15,7 @@
 // by construction.
 //
 // A Lift is the ONE record for a movement: its name, what it trains, and -- since the exercise-
-// identity arc -- its own training maxes (STATE.liftMaxes) and setup notes (STATE.liftNotes), both
+// identity arc -- its own training maxes (STATE.liftMaxes) and cues (STATE.liftCues, src/app-cues.js), both
 // sparse and keyed by lift id. Categories are gone; a T1/T2 slot names a lift directly. See "LIFT
 // MAXES" below for the model and the migration that dissolved them.
 //
@@ -180,7 +180,7 @@ function liftsByMuscle(muscle) { return allLifts().filter(l => l.muscle === musc
 // and nothing to review; if what you want to SEE is "Leg Press" rather than "Barbell Leg Press",
 // that is a display preference, not an identity problem. Set it where you set the max.
 //
-// Sparse and keyed by liftId, the same pattern as liftNotes and liftMaxes -- LIFT_LIBRARY is a
+// Sparse and keyed by liftId, the same pattern as liftCues and liftMaxes -- LIFT_LIBRARY is a
 // source constant with nowhere to put per-user data. It overrides `short`, never `name`: the full
 // name stays the lift's identity, so two people's nicknames can never make one lift read as two.
 function liftNicknames() {
@@ -211,7 +211,7 @@ function liftShort(id, fallback) {
   return liftNickname(id) || l.short || l.name;
 }
 
-// The nickname editor, folded shut by default and using exactly the disclosure renderLiftNoteRow()
+// The nickname editor, folded shut by default and using exactly the disclosure renderCuesRow()
 // already established -- same caret, same "the header IS the signal" colouring when it holds
 // something. It shipped as a permanently-open text input whose placeholder was the lift's own name,
 // which read as a nickname that was already set; the field looked full and did nothing.
@@ -848,84 +848,7 @@ function renderPrLog() {
     </div>`;
 }
 
-// ---- Setup notes, which belong to the LIFT and therefore outlive everything else ----
-//
-// A workout log already has a `notes` field, and it is the right field for "how did it feel today".
-// It is the wrong field for "bench at 30 degrees, seat position 4" -- a fact about the exercise that
-// was true last year and will be true next year, written into one session's log where the next
-// phase, cycle or program will never look for it.
-//
-// So a setup note hangs off the liftId. That is the only identity in this app that survives a phase
-// change, a program rewrite, or the same movement appearing as a T3 in one workout and an RP
-// exercise in another: link both to Incline Curl and both show the note, because it was never
-// attached to either of them.
-//
-// Stored in its own sparse map rather than on the lift, because LIFT_LIBRARY is a source constant
-// -- a shipped lift has nowhere to keep one. Same shape as the lab range overrides for the same
-// reason: shipped defaults you can annotate without owning the object.
-function liftNotes() {
-  if (!STATE.liftNotes || typeof STATE.liftNotes !== 'object') STATE.liftNotes = {};
-  return STATE.liftNotes;
-}
-function liftNote(liftId) { return (liftId && liftNotes()[liftId]) || ''; }
-function setLiftNote(liftId, text) {
-  if (!liftId) return;
-  const t = String(text == null ? '' : text).trim();
-  // Cleared means gone, not stored as an empty string: the map is read with `liftNote(id) ?` all
-  // over, and a lingering '' would keep an empty note row on screen forever.
-  if (t) liftNotes()[liftId] = t;
-  else delete liftNotes()[liftId];
-  saveState();
-}
-// Which exercises have their note open right now. A map rather than a single id, because a workout
-// is several exercises and opening one has no business closing another -- you might be checking two
-// setups against each other.
-function liftNoteOpen(liftId) {
-  return !!(VIEW.liftNoteOpen && VIEW.liftNoteOpen[liftId]);
-}
-function toggleLiftNoteEditor(liftId) {
-  if (!VIEW.liftNoteOpen) VIEW.liftNoteOpen = {};
-  if (VIEW.liftNoteOpen[liftId]) delete VIEW.liftNoteOpen[liftId];
-  else VIEW.liftNoteOpen[liftId] = true;
-  render();
-}
-// Saved on blur and the field STAYS OPEN. Collapsing on save would snatch the note away the moment
-// you tapped elsewhere to check something -- and blur fires on every tap outside, not just on
-// "done", so the close would land at the least useful moment.
-function saveLiftNoteFrom(liftId, value) {
-  setLiftNote(liftId, value);
-  render();
-}
-
-// Shown at the top of an exercise while logging it -- before the sets, because it is what you read
-// while setting the bench up, not something to review afterwards.
-//
-// An exercise with no lift linked yet gets nothing at all: there is no identity to hang a note on,
-// and inventing one here would create a second, silent way to make a lift. Linking is a deliberate
-// act with its own screen (Setup -> Workouts -> Lifts) and its own "did you mean" guard, precisely
-// because a wrong link fuses two exercises' histories.
-function renderLiftNoteRow(liftId) {
-  if (!liftId) return '';
-  const note = liftNote(liftId);
-  const open = liftNoteOpen(liftId);
-  // The header IS the signal. Collapsed and quiet means nothing written here; collapsed and lit
-  // means there is something worth opening. That one piece of colour is what lets the field stay
-  // shut by default without hiding the fact that it has contents -- it takes its colour from
-  // --accent, so every aesthetic gets its own version of "look at me" for free.
-  return `
-    <div class="lift-note ${note ? 'has-note' : ''} ${open ? 'is-open' : ''}">
-      <button class="lift-note-head" onclick="toggleLiftNoteEditor('${liftId}')" aria-expanded="${open}">
-        <span class="lift-note-caret">${open ? '&minus;' : '+'}</span>
-        <span class="lift-note-label">Notes</span>
-      </button>
-      ${open ? `
-        <div class="lift-note-body">
-          <textarea class="lift-note-input" rows="2" placeholder="Bench at 30°, seat 4, EZ bar…"
-            onblur="saveLiftNoteFrom('${liftId}', this.value)">${escapeHtml(note)}</textarea>
-          <div class="lift-note-hint">Kept with this exercise, not this workout — it follows the lift into any phase.</div>
-        </div>` : ''}
-    </div>`;
-}
+// Setup notes were folded into Cues (STATE.liftCues), which live in src/app-cues.js.
 
 // ================= LIFT MAXES =================
 //
@@ -949,7 +872,7 @@ function renderLiftNoteRow(liftId) {
 // three T2 slots hold three different LIFTS, each with its own number. The only case that shares a
 // figure is the same lift in two T2 slots, which should share one.
 //
-// Sparse, and keyed by liftId, exactly like STATE.liftNotes -- LIFT_LIBRARY is a source constant
+// Sparse, and keyed by liftId, exactly like STATE.liftCues -- LIFT_LIBRARY is a source constant
 // with nowhere to put per-user data, and a lift you have never tested has no entry at all.
 function liftMaxes() {
   if (!STATE.liftMaxes || typeof STATE.liftMaxes !== 'object') STATE.liftMaxes = {};

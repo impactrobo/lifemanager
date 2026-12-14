@@ -1152,3 +1152,9 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Builder → Mobility → + FROM PRESET → ADD a routine on the phone; it opens in the builder and is renameable
 - [ ] A preset's hold drills run the hold timer on the log; CUES dropdowns open/close with a tap
 - [ ] Drop a preset routine into a phase day alongside a lifting workout; both show that day
+
+## Cues + last-session Notes (2026-12-13)
+- [ ] Existing setup notes on your lifts show up as Cues after updating (one cue per line)
+- [ ] Add a cue on the log with the keyboard's Enter/Done; it appears in the Builder and Setup → Lifts too
+- [ ] Editing a preset drill's cue shows the "Added … to your exercises" toast once, not on every edit
+- [ ] Next session of a workout: the empty Notes box shows "Last time: …" in grey and clears on typing

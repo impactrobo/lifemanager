@@ -435,9 +435,20 @@ function migrateState() {
   delete STATE.meso;
   if (!Array.isArray(STATE.phases)) STATE.phases = [];
   if (!Array.isArray(STATE.lifts)) STATE.lifts = [];
-  // Setup notes keyed by liftId -- sparse, and deliberately not on the lift itself, since
-  // LIFT_LIBRARY is a source constant. See liftNote() in src/app-lifts.js.
-  if (!STATE.liftNotes || typeof STATE.liftNotes !== 'object') STATE.liftNotes = {};
+  // Cues keyed by liftId -- sparse, and deliberately not on the lift itself, since LIFT_LIBRARY is
+  // a source constant. See src/app-cues.js. They replaced per-lift setup notes (STATE.liftNotes):
+  // each old note becomes personal cues, one per line, then the old map is dropped. Idempotent -- a
+  // line already present isn't added twice -- so a stale synced copy still carrying liftNotes is safe.
+  if (!STATE.liftCues || typeof STATE.liftCues !== 'object' || Array.isArray(STATE.liftCues)) STATE.liftCues = {};
+  if (STATE.liftNotes && typeof STATE.liftNotes === 'object') {
+    Object.keys(STATE.liftNotes).forEach(id => {
+      const lines = String(STATE.liftNotes[id] || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const list = Array.isArray(STATE.liftCues[id]) ? STATE.liftCues[id] : (STATE.liftCues[id] = []);
+      lines.forEach(text => { if (!list.some(c => c && c.text === text)) list.push({ text, source: 'personal' }); });
+    });
+  }
+  delete STATE.liftNotes;
   if (!Array.isArray(STATE.exTargets)) STATE.exTargets = [];
   if (!Array.isArray(STATE.skills)) STATE.skills = [];
   if (!Array.isArray(STATE.skillTargets)) STATE.skillTargets = [];

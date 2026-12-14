@@ -383,6 +383,18 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Cues per exercise + last session's Notes in grey (2026-12-13).** *"Cues should save to the
+  specific exercises themselves, and persist outside of phases. 'Notes' are per-workout and carry
+  over as grey text into the next workout."* `src/app-cues.js`. Cues live on the LIFT
+  (`STATE.liftCues`), so one list follows the movement into every workout, slot kind and phase;
+  editable on the log, in the Builder (exercise list, T1/T2/T3) and in Setup → Lifts (add with Enter,
+  reword, ↑ reorder, × delete). They **replace per-lift setup notes** — `loadState()` converts each
+  note into cues, one per line, and drops `STATE.liftNotes` (`renderLiftNoteRow` and friends are
+  gone). An exercise not in the library (preset drills) shows its preset's seed cues; the first edit
+  links it to the exact-name lift or adds one, and moves the seeds across. Presets link drills to
+  an exact-name lift at creation. Workout Notes stay per session; an empty box shows the latest
+  earlier session's note as its placeholder ("Last time: …"), never copied in. `test_cues.js`
+  replaces `test_lift_notes.js`.
 - **Preset routines: warm-ups, mobility, grip, plyometrics (2026-12-13).** *"Let's do 1 and 2…
   some should be 'warm ups' as well."* Workout Builder → Mobility / Warmup / Weights → **+ FROM
   PRESET** creates an ordinary, editable workout from `WORKOUT_PRESETS` (`src/app-workout-presets.js`):

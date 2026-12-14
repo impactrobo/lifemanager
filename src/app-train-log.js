@@ -352,7 +352,7 @@ function renderCardioLog(cardioId) {
       ${actualsHtml}
       <label class="field" style="margin-top:10px;">
         <span class="lbl">Notes</span>
-        <textarea placeholder="How it felt, pace, terrain..." onchange="updateCardioLogNotes('${cardioId}', this.value)">${escapeHtml(clog.notes || '')}</textarea>
+        <textarea placeholder="${escapeHtml(notesPlaceholder(cardioId, trainCycle(), 'How it felt, pace, terrain...'))}" onchange="updateCardioLogNotes('${cardioId}', this.value)">${escapeHtml(clog.notes || '')}</textarea>
       </label>
     </div>`;
 }
@@ -507,8 +507,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
-        ${renderLiftNoteRow(ex.liftId)}
-        ${renderCuesDropdown(ex.cues)}
+        ${renderCuesRow('ex:' + workout.id + ':' + ex.id)}
         ${needsSeed && !isBand && !isBW && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
           : isHold
@@ -600,7 +599,7 @@ function renderRpWorkoutLog(workoutId) {
       <div class="divider"></div>
       <label class="field">
         <span class="lbl">Notes</span>
-        <textarea placeholder="How did it feel? Anything to remember for next time..." onchange="updateRpLogNotes('${workoutId}', this.value)">${escapeHtml(log.notes || '')}</textarea>
+        <textarea placeholder="${escapeHtml(notesPlaceholder(workoutId, trainCycle(), 'How did it feel? Anything to remember for next time...'))}" onchange="updateRpLogNotes('${workoutId}', this.value)">${escapeHtml(log.notes || '')}</textarea>
       </label>
     </div>`;
 }
@@ -867,7 +866,7 @@ function renderWorkoutLog(workoutId) {
       <div class="divider"></div>
       <label class="field">
         <span class="lbl">Notes</span>
-        <textarea id="logNotes" placeholder="How did it feel? Anything to remember for next time..." onchange="updateLogNotes('${workoutId}', this.value)">${escapeHtml(log.notes || '')}</textarea>
+        <textarea id="logNotes" placeholder="${escapeHtml(notesPlaceholder(workoutId, trainCycle(), 'How did it feel? Anything to remember for next time...'))}" onchange="updateLogNotes('${workoutId}', this.value)">${escapeHtml(log.notes || '')}</textarea>
       </label>
     </div>`;
 }
@@ -980,7 +979,7 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
-        ${renderLiftNoteRow(liftId)}
+        ${renderCuesRow('lift:' + liftId)}
         ${needsReset
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">Reset triggered — missed Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it. Back to Stage 1: ${stageDef.sets}&times;${stageDef.reps}${stageDef.amrapLast ? ' (last set AMRAP)' : ''}</div>`
           : `<div class="target-line">Target: <span class="tv">${fmtWeight(targetLb)} ${weightUnitLabel()}</span> &middot; ${tSets}&times;${tReps}${(stageDef.amrapLast && !dl.on) ? ' (last set AMRAP)' : ''}${stageDef.testNote ? ' &mdash; ' + stageDef.testNote : ''}${
@@ -1195,7 +1194,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
-        ${renderLiftNoteRow(t3def.liftId)}
+        ${renderCuesRow('t3:' + workout.id + ':' + idx)}
         ${needsSeed ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">${stageNeedsReset ? 'Reset triggered — needed myoreps at Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it. Back to Stage 1.' : 'First time logging this — enter your working weight for Set 1; the rest will match it.'}</div>` : `<div class="target-line">Target: <span class="tv">${stageTarget}</span> total reps (Stage ${t3StageIdx + 1})${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${baseStageTarget}</span>` : ''}</div>`}
         <div class="set-row" style="margin-bottom:8px; opacity:.6;">

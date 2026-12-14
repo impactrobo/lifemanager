@@ -5,7 +5,7 @@ training content: the shared Claude Docs **"6-Month Cut & Health Plan — LIFEMa
 **"Gymnastics Progressions Blueprint — LIFEMan Bodyweight"** (main tab + Mobility workouts tab).
 Re-export this file if those docs change.
 
-**Build status: sections 2 (richer set logging), 3 (interval timer + voice cues) and 5 (preset routines — warm-ups, mobility, grip, plyometrics; morning/evening slots dropped by choice, since workouts go on the calendar and a phase can hold several per day) shipped
+**Build status: sections 2 (richer set logging), 3 (interval timer + voice cues) 4 (Cues — per lift in `STATE.liftCues`, replacing setup notes; workout Notes show last session's note as a grey placeholder) and 5 (preset routines — warm-ups, mobility, grip, plyometrics; morning/evening slots dropped by choice, since workouts go on the calendar and a phase can hold several per day) shipped
 2026-12-13; the rest not started.** Section 2 departures: schemes are set types (Hold, Negatives)
 rather than a separate `method` field; a hold's seconds are stored in `reps`; rating and pain are per
 exercise per session (`entry.quality`, `entry.pain`), not per set; `contacts`, `partial`, `gtg` and
