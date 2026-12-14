@@ -50,16 +50,31 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (uncaught.length) fail.push('uncaught page errors: ' + uncaught.join(' | '));
 
   // A clean boot shows no banner.
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await settle(page);
-  if (await page.$('#bootErrorBar')) fail.push('banner shown on a clean boot: ' + await page.evaluate(() => (document.getElementById('bootErrorBar') || {}).textContent));
+  //
+  // In a brand-new browser context, not by clearing and reloading this page: the first boot can still
+  // have work in flight (a deferred save, its own update-check reload), and a clear-then-reload raced
+  // it -- the broken fixture got written back or re-read about 2 runs in 5. A fresh context has its own
+  // empty storage, so it is a clean boot by construction.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const clean = await ctx.newPage();
+    await clean.goto(APP_PATH);
+    await settle(clean);
+    if (await clean.$('#bootErrorBar')) fail.push('banner shown on a clean boot: ' + await clean.evaluate(() => (document.getElementById('bootErrorBar') || {}).textContent));
+    await ctx.close();
+  }
 
   // The actual on-device failure (2026-12-06): a save WITHOUT settings.workoutModelMigrated that
   // already holds new-model workouts. The one-time migration ran enabledTierKeys() on a tierless
   // workout and threw "undefined is not an object (evaluating 'workout.t1.enabled')" every launch.
   // It must now keep every real workout, cull only the empty legacy slot, and set the flag.
-  await page.evaluate(() => {
+  // Seeded before any app script runs, in a fresh context -- for the same reason as the clean boot
+  // above: writing it from a live page and reloading raced that page's own in-flight work.
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mpage = await mctx.newPage();
+  await mpage.addInitScript(() => {
+    if (sessionStorage.getItem('mixedSeeded')) return;
+    sessionStorage.setItem('mixedSeeded', '1');
     const gz = (liftId) => ({ enabled: !!liftId, liftId: liftId || null });
     localStorage.setItem('ironlog_state_v1', JSON.stringify({
       settings: { aesthetic: 'brutalist' },
@@ -72,14 +87,15 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       ],
     }));
   });
-  await page.reload();
-  await settle(page);
-  const m = await page.evaluate(() => ({
+  await mpage.goto(APP_PATH);
+  await settle(mpage);
+  const m = await mpage.evaluate(() => ({
     banner: (document.getElementById('bootErrorBar') || {}).textContent || '',
     ids: STATE.workouts.map(w => w.id).sort().join(','),
     legacyType: (STATE.workouts.find(w => w.id === 'w1') || {}).style,
     flag: STATE.settings.workoutModelMigrated,
   }));
+  await mctx.close();
   console.log('migration on a mixed save:', JSON.stringify(m));
   if (m.banner) fail.push('mixed save still fails at boot: ' + m.banner);
   if (m.ids !== 'hyp1,pz1,run1,w1') fail.push(`workouts after migration: expected hyp1,pz1,run1,w1, got ${m.ids}`);
