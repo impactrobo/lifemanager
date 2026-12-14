@@ -440,7 +440,8 @@ function exercisePlanInEffect(dateStr) {
   const slotEntry = Object.assign({}, src, { phase: src.block, startDate: shiftDate(src.startDate, Number(src.block.rotationAnchorDays) || 0) });
   return {
     plan: eff.plan,
-    source: eff.source === 'carried' ? 'carried' : 'phase',
+    // 'activeRestDeload' for active rest's week 1 (the outgoing plan, lighter), as it always was.
+    source: eff.source === 'carried' ? 'carried' : (eff.entry && eff.entry.block.restLead ? 'activeRestDeload' : 'phase'),
     label: eff.label,
     entry,
     slotEntry,

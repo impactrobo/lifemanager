@@ -150,39 +150,44 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ---- 7. The trailing week, and where it sits ----
   const window = await page.evaluate(() => {
     const t = todayStr();
-    activeProgram().startDate = shiftDate(t, -21);
     const plan = () => ({ 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] });
-    STATE.phases = [{ id: 'b1', label: 'Block 1', weeks: 4,
-      exercisePlan: plan(), createdAt: 1 }];
-    const s = () => phaseTimeline()[0];
-    const w = phaseDeloadWindow(s());
+    // An old-shape 4-week block with its trailing deload converts to Training 3 wk + Deload 1 wk.
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 4, exercisePlan: plan() })], shiftDate(t, -21));
+    const tl = () => trainingTimeline();
+    const deload = () => tl().find(e => e.block.kind === 'deload');
+    const last = () => tl()[tl().length - 1];
     const out = {
-      window: w,
-      lastDay: dateIsDeloadWeek(s().endDate),
-      firstDayOfLastWeek: dateIsDeloadWeek(shiftDate(s().endDate, -6)),
-      dayBefore: dateIsDeloadWeek(shiftDate(s().endDate, -7)),
-      firstDayOfBlock: dateIsDeloadWeek(s().startDate),
+      shape: tl().map(e => e.block.kind + ':' + e.weeks).join(' '),
+      lastDay: dateIsDeloadWeek(last().endDate),
+      firstDayOfLastWeek: dateIsDeloadWeek(shiftDate(last().endDate, -6)),
+      dayBefore: dateIsDeloadWeek(shiftDate(last().endDate, -7)),
+      firstDayOfBlock: dateIsDeloadWeek(tl()[0].startDate),
     };
-    // Extending the block moves its deload with it, for free — both derive from the same lengths.
-    const before = phaseDeloadWindow(s()).from;
-    extendPhase('b1', 1);
-    out.movedByDays = daysBetween(before, phaseDeloadWindow(s()).from);
-    extendPhase('b1', -1);
-    // Off means off.
-    togglePhaseDeload('b1');
-    out.whenOff = phaseDeloadWindow(s());
-    togglePhaseDeload('b1');
-    // A one-week block has no trailing week to deload — that's just a rest week.
-    STATE.phases[0].weeks = 1;
-    out.oneWeekBlock = phaseDeloadWindow(phaseTimeline()[0]);
-    STATE.phases[0].weeks = 4;
+    // Lengthening the Training block pushes the Deload block out with it -- dates are derived. (On a
+    // block still running: a finished block keeps its length.)
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 4, exercisePlan: plan() })], shiftDate(t, -7));
+    const before = deload().startDate;
+    stepBlockWeeks(tl()[0].block.id, 1);
+    out.movedByDays = daysBetween(before, deload().startDate);
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 4, exercisePlan: plan() })], shiftDate(t, -21));
+    // A deload is a block now, not a flag: change its type and there's no deload week at all.
+    const dId = deload().block.id;
+    setTrainingBlockKind(dId, 'training');
+    out.whenOff = tl().some(e => e.block.kind === 'deload') ? 'still there' : null;
+    out.offDay = dateIsDeloadWeek(last().endDate);
+    setTrainingBlockKind(dId, 'deload');
+    // A one-week old-shape block has no trailing week to deload -- that's just a rest week.
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 1, exercisePlan: plan() })], shiftDate(t, -21));
+    out.oneWeekBlock = tl().some(e => e.block.kind === 'deload') ? 'has one' : null;
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 4, exercisePlan: plan() })], shiftDate(t, -21));
     return out;
   });
   console.log('trailing week:', window);
   if (!window.lastDay || !window.firstDayOfLastWeek) throw new Error('The last seven days of a block are its deload');
   if (window.dayBefore || window.firstDayOfBlock) throw new Error('Only the last seven days');
   if (window.movedByDays !== 7) throw new Error(`Extending a block should move its deload by 7 days, got ${window.movedByDays}`);
-  if (window.whenOff !== null) throw new Error('Turning it off means no deload window at all');
+  if (window.shape !== 'training:3 deload:1') throw new Error('Old 4-week block should convert to Training 3 + Deload 1, got ' + window.shape);
+  if (window.whenOff !== null || window.offDay) throw new Error('A Deload block changed to Training means no deload week at all');
   if (window.oneWeekBlock !== null) throw new Error('A one-week block has no trailing week to deload');
 
   // ---- 8. P-Zero opts out by default, but can still be promoted ----
@@ -191,8 +196,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const gz = STATE.workouts.find(w => w.style === 'P-Zero (GZCL)');
     const rp = STATE.workouts.find(w => w.style !== 'P-Zero (GZCL)');
     // Pretend today is inside the trailing week by shortening the block to end today.
-    STATE.phases[0].weeks = 4;
-    activeProgram().startDate = shiftDate(todayStr(), -27);
+    adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: 4, exercisePlan: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] } })], shiftDate(todayStr(), -27));
     const inWeek = dateIsDeloadWeek(todayStr());
     const out = { inWeek, gzAuto: workoutDeloadState(1, gz.id).on, rpAuto: workoutDeloadState(1, rp.id).on };
     setWorkoutDeload(1, gz.id, true);
@@ -221,10 +225,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     stampDeloadOnLog(log, rp.id);
     const stamped = log.deload;
     // Now move the block so today is no longer in its trailing week.
-    extendPhase('b1', 6);
+    const blk = w => adoptPhaseTimeline([newPhase({ id: 'b1', label: 'Block 1', weeks: w, exercisePlan: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] } })], shiftDate(todayStr(), -27));
+    blk(10);
     const afterMoving = { stillInWeek: dateIsDeloadWeek(todayStr()), stamp: STATE.logs[logKey(1, rp.id)].deload,
                           progression: progressionLogFor(1, rp.id) };
-    extendPhase('b1', -6);
+    blk(4);
     // An unstamped log predating the feature is ordinary work, never retro-classified.
     STATE.logs[logKey(2, rp.id)] = { date: shiftDate(todayStr(), -400), entries: {} };
     const legacy = { deload: STATE.logs[logKey(2, rp.id)].deload, visible: !!progressionLogFor(2, rp.id) };
@@ -255,16 +260,17 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // ONE phase carries both now. The deload config and the calorie target used to sit on separate
     // phases belonging to separate goals, overlapping in time; with a single timeline two phases
     // can't overlap, so a block that deloads is the same block that says what to eat.
-    const b = STATE.phases.find(p => p.id === 'b1');
+    const b = activeProgram().nutrition.blocks[0];
+    const dl = trainingTimeline().find(e => e.block.kind === 'deload').block;
     b.weightGoal = newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 });
     b.calorieTarget = 2150; b.calorieSetOn = t;
     const inDeload = calorieTargetForDate(t);
     // A day outside the deload week keeps the phase's deficit.
     const normalDay = calorieTargetForDate(shiftDate(todayStr(), -21));
-    // With the deload off, the deficit applies as usual.
-    togglePhaseDeload('b1');
+    // With the Deload block set to keep your nutrition target, the deficit applies as usual.
+    toggleBlockKeepNutrition(dl.id);
     const deloadOff = calorieTargetForDate(t);
-    togglePhaseDeload('b1');
+    toggleBlockKeepNutrition(dl.id);
     return { inDeload, normalDay, deloadOff, rolling: rollingTdeeEstimate().estimate };
   });
   console.log('calories:', cals);
@@ -302,7 +308,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!midSession.showsFlag || !midSession.showsWas) throw new Error('The screen should flag the deload and show what it was');
 
   await page.evaluate(() => {
-    STATE.phases = []; activeProgram().startDate = null; STATE.logs = {}; STATE.workouts = []; STATE.weightLog = [];
+    adoptPhaseTimeline([newPhase({ label: 'Current block', weeks: null })], todayStr()); STATE.logs = {}; STATE.workouts = []; STATE.weightLog = [];
     saveState();
   });
 
