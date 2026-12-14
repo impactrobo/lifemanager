@@ -399,6 +399,9 @@ function rpExEffectiveWeightLb(workoutId, ex, cycle) {
   return total;
 }
 function computeRpSuggestion(entry, ex, isDeload) {
+  // Timed schemes progress by seconds, reps or a harder variation -- not by load, so no weight call.
+  if (ex && ex.setType === 'hold') return { eligible: false, missed: false, note: 'Progress a hold by adding seconds, then a harder variation.' };
+  if (ex && ex.setType === 'negative') return { eligible: false, missed: false, note: 'Progress negatives by adding reps, then slowing the lowering.' };
   // A deload reads the CURRENT entry, not history, so progressionLogFor() can't protect it: high RIR
   // at deliberately reduced volume would otherwise come back as "sets felt easy, add weight".
   if (isDeload) return { eligible: false, missed: false, note: 'Deload — no suggestion from a week you meant to take easy.' };
@@ -445,6 +448,9 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const setTypeInfo = RP_SET_TYPES[ex.setType] || RP_SET_TYPES.straight;
   const isBand = ex.resType === 'band';
   const isBW = ex.resType === 'bodyweight';
+  const isHold = ex.setType === 'hold';
+  const isNeg = ex.setType === 'negative';
+  const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
 
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
@@ -463,23 +469,27 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     const repsVal = s.reps !== '' && s.reps !== undefined ? s.reps : '';
     const rirVal = s.rir !== '' && s.rir !== undefined && s.rir !== null ? s.rir : '';
     return `<div>
-      ${isSeedAnchor ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
+      ${isSeedAnchor && !isBand && !isBW ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
       <div class="set-row-rp">
         <div class="setnum">${i+1}</div>
         ${isBand
-          ? `<input type="text" placeholder="band" value="${escapeHtml(String(wDisplay))}" onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`
+          ? renderBandSelect(`updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)`, wDisplay)
           : isBW
           ? `<input type="text" placeholder="+/- wt" value="${escapeHtml(String(wDisplay))}" onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`
           : `<input type="number" inputmode="decimal" step="0.5" placeholder="wt" value="${wDisplay}"
               ${isSeedAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
               ${isSeedMirror ? 'readonly style="opacity:.65;"' : ''}
               onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`}
-        <input type="number" inputmode="numeric" min="0" step="1" placeholder="reps" value="${repsVal}"
+        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${isHold ? 'sec' : 'reps'}" value="${repsVal}"
           onchange="updateRpSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
-        <input type="number" inputmode="decimal" step="0.5" min="0" max="5" placeholder="RIR" value="${rirVal}"
-          onchange="updateRpSet('${workout.id}','${entryKey}',${i},'rir',this.value)">
+        ${isHold
+          ? `<button class="btn btn-ghost btn-sm hold-btn${holdRunningIdx === i ? ' running' : ''}" aria-label="${holdRunningIdx === i ? 'Stop hold timer' : 'Start hold timer'} for set ${i + 1}"
+              onclick="${holdRunningIdx === i ? 'stopHoldTimerEarly()' : `startHoldTimer('${workout.id}','${entryKey}',${i})`}">${holdRunningIdx === i ? '&#9632;' : '&#9654;'}</button>`
+          : `<input type="number" inputmode="decimal" step="0.5" min="0" max="5" placeholder="RIR" value="${rirVal}"
+          onchange="updateRpSet('${workout.id}','${entryKey}',${i},'rir',this.value)">`}
         <div></div>
       </div>
+      ${entry.showTempo && !isHold ? `<div class="set-tempo-row"><span>Set ${i + 1} tempo</span>${renderTempoInput(`updateSetTempo('${workout.id}','${entryKey}',${i},this.value)`, s.tempo || '')}</div>` : ''}
     </div>`;
   }).join('');
 
@@ -498,14 +508,20 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
         ${renderLiftNoteRow(ex.liftId)}
-        ${needsSeed && !isBand && !isBW
+        ${needsSeed && !isBand && !isBW && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
-          : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(ex.targetRIR,1)}${
+          : isHold
+          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
+          : isNeg
+          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span> &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
+          : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(ex.targetRIR,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${ex.sets}&times;${ex.repMin}-${ex.repMax}</span>` : ''}</div>`}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
-          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">WEIGHT</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">RIR</div><div></div>
+          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
+        ${isBand && UI.bandEditorFor === entryKey ? renderBandEditor() : ''}
         ${setsHtml}
+        ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: isHold ? '' : ex.tempo, perSetTempo: !isHold, negSec: isNeg ? negativeTargetSec(ex) : null })}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
           <button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>
           ${entry.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeRpSet('${workout.id}','${entryKey}',${entry.sets.length - 1})">&minus; REMOVE LAST SET</button>` : ''}
@@ -973,6 +989,7 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">WEIGHT</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div></div>
         </div>
         ${setsHtml}
+        ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: tierTempo(workout, entryKey) })}
         ${repeatIdx >= 0 ? `<div style="margin:2px 0 10px;"><button class="btn btn-ghost btn-sm" onclick="repeatLastSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button></div>` : ''}
         ${entry.applied ? `
         <div class="suggestion-box applied">
@@ -1184,6 +1201,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">WEIGHT</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div></div>
         </div>
         ${setsHtml}
+        ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: tierTempo(workout, entryKey) })}
         <div style="margin: 2px 0 12px;">
           <div class="row" style="margin-bottom:4px;">
             <span style="font-size:11px; color:var(--text-dim); font-weight:600; letter-spacing:0.03em;">TOTAL LOGGED</span>

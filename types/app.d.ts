@@ -67,6 +67,20 @@ interface IntervalVoiceSettings {
   [k: string]: unknown;
 }
 
+/** The hold timer (app-set-extras.js). */
+interface SetTimerSettings {
+  /** Tick on every second of a hold. */
+  tick: boolean;
+  [k: string]: unknown;
+}
+
+/** One resistance band, lightest = 1. `color` and `lb` are optional labels. */
+interface BandDef {
+  num: number;
+  color: string;
+  lb: number | null;
+}
+
 interface RestTimerSettings {
   sound: boolean;
   vibrate: boolean;
@@ -88,6 +102,9 @@ interface AppSettings {
   noteTagsMigrated: boolean;
   restTimer: RestTimerSettings;
   intervalVoice: IntervalVoiceSettings;
+  setTimer: SetTimerSettings;
+  /** Your bands, lightest first. Empty = numbers 1-6 with no labels. */
+  bands: BandDef[];
   mealUnitSystem: 'metric' | 'imperial';
   defaultPage: string;
   /** 'HH:MM'. The only place this is used is an auto-created reminder that needs SOME time to be

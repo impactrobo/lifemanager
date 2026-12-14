@@ -85,6 +85,9 @@ const RP_SET_TYPES = {
   straight: { label: 'Straight', short: 'STR' },
   myorep:   { label: 'Myorep',   short: 'MYO' },
   drop:     { label: 'Drop Set', short: 'DRP' },
+  // Timed schemes (app-set-extras.js). A hold's seconds are stored in `reps`; see that file's header.
+  hold:     { label: 'Hold (time)', short: 'HLD' },
+  negative: { label: 'Negatives',  short: 'NEG' },
 };
 const RP_RES_TYPES = { weight: 'Weight', band: 'Band', bodyweight: 'Bodyweight' };
 const MAX_RP_EXERCISES = 8;
@@ -928,7 +931,7 @@ function defaultState() {
     updatedAt: null,
     settings: {
       accentByAesthetic: {}, noteTagNames: {}, customNoteTags: [], noteTagsMigrated: false, productivityTile: true, aesthetic: 'cyberpunk',
-      restTimer: defaultRestTimerSettings(), intervalVoice: defaultIntervalVoiceSettings(), mealUnitSystem: 'metric', defaultPage: 'home',
+      restTimer: defaultRestTimerSettings(), intervalVoice: defaultIntervalVoiceSettings(), setTimer: defaultSetTimerSettings(), bands: [], mealUnitSystem: 'metric', defaultPage: 'home',
       // 'right' | 'left' — which side of the HEADER the buttons sit on. Right is the default, and
       // the unstamped state, so nobody who never opens the setting sees a change. See
       // applyHandedness() in app-shell.js; a fuller version would reach further than the header.

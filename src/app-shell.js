@@ -99,7 +99,8 @@ function defaultTransientUi() {
     recurringChargeDraft: null,
     recurringChargeFreq: 'monthly',
     recurringChargeYearlyMode: 'spread',
-    landmarksOpen: false,   // the MEV/MAV/MRV editor under Set Volume on WORKOUTS
+    landmarksOpen: false,
+    bandEditorFor: null,    // the log entry whose MY BANDS editor is open (app-set-extras.js)   // the MEV/MAV/MRV editor under Set Volume on WORKOUTS
     homeEditMode: false,
     homeAddPopup: null,                // 'sections' | 'boxes' | null
     goalFormOpen: false,
