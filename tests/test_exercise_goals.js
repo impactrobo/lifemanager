@@ -9,7 +9,7 @@
 // the plan in effect before any block exists, so the Planner, Home and the Day view behave for a
 // non-user of this feature precisely as they did before it shipped.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -24,6 +24,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -38,12 +39,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // Six weeks back, then to that week's SUNDAY: both blocks then start on a Sunday, so slot ==
     // weekday for every date in either -- this fixture writes each block's plan by weekday.
     activeProgram().startDate = shiftDate(t, -42 - new Date(t + 'T12:00:00').getDay());
-    STATE.phases = [
-      { id: 'b1', label: 'Hypertrophy', weeks: 6,
+    adoptPhaseTimeline([
+      { id: 'b1', label: 'Hypertrophy', weeks: 6, deloadTrailing: false,
         exercisePlan: mk({ 1: [w[0]], 2: [w[1]], 4: [w[0]], 5: [w[2]] }), createdAt: 1 },
-      { id: 'b2', label: 'VO2 Max', weeks: 8,
+      { id: 'b2', label: 'VO2 Max', weeks: 8, deloadTrailing: false,
         exercisePlan: mk({ 1: [w[1]], 3: [w[1]], 6: [w[2]] }), createdAt: 2 },
-    ];
+    ]);
     VIEW.plannerDate = null;
     saveState();
     return w;
@@ -79,24 +80,23 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 2. A new block COPIES the plan in effect — it must not alias it ----
   const copied = await page.evaluate(() => {
-    const before = JSON.stringify(STATE.phases[1].exercisePlan);
+    const before = JSON.stringify(PHT(1).exercisePlan);
     const globalBefore = JSON.stringify(currentTrainingBlock().exercisePlan);
-    addPhase('e1'); queuePhaseNext(phaseShelf()[0].id);  // seeded from block 2, in effect today;
-                                                     // addPhase() shelves now, so queue it to schedule
-    const fresh = STATE.phases[2];
-    const seededFrom = weekPlanCount(STATE.phases[1].exercisePlan);
+    insertBlockAfter(PHT(1).id); closeBlock();       // a new training block, seeded from block 2
+    const fresh = PHT(2);
+    const seededFrom = weekPlanCount(PHT(1).exercisePlan);
     const seededTo = weekPlanCount(fresh.exercisePlan);
     // Now scribble on the new block and check nothing else moved.
     fresh.exercisePlan[0].push(planEntry('workout', STATE.workouts[0].id));
     fresh.exercisePlan[1] = [];
     return {
       seededFrom, seededTo,
-      sourceUntouched: JSON.stringify(STATE.phases[1].exercisePlan) === before,
+      sourceUntouched: JSON.stringify(PHT(1).exercisePlan) === before,
       globalUntouched: JSON.stringify(currentTrainingBlock().exercisePlan) === globalBefore,
       // Entry ids must be fresh too, or a later edit by id could hit the wrong block's row.
-      idsAreFresh: !STATE.phases[1].exercisePlan[6].some(e =>
-        (STATE.phases[2].exercisePlan[6] || []).some(f => f.id === e.id)),
-      sharedArrayRef: STATE.phases[2].exercisePlan[6] === STATE.phases[1].exercisePlan[6],
+      idsAreFresh: !PHT(1).exercisePlan[6].some(e =>
+        (PHT(2).exercisePlan[6] || []).some(f => f.id === e.id)),
+      sharedArrayRef: PHT(2).exercisePlan[6] === PHT(1).exercisePlan[6],
     };
   });
   console.log('seeding a new block:', copied);
@@ -135,13 +135,13 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     VIEW.plannerDate = null;                       // today -> block 2
     const editingNow = exercisePlanInEffect(plannerDate()).label;
     addPlanWorkoutSlot(0);                         // add an empty Sunday slot to block 2
-    const b2Sunday = STATE.phases[1].exercisePlan[0].length;
-    const b1Sunday = STATE.phases[0].exercisePlan[0].length;
+    const b2Sunday = PHT(1).exercisePlan[0].length;
+    const b1Sunday = PHT(0).exercisePlan[0].length;
     // Page the Planner back into block 1 and edit THAT one.
     setPlannerDate(phaseTimeline()[0].startDate);
     const editingThen = exercisePlanInEffect(plannerDate()).label;
     addPlanWorkoutSlot(0);
-    const after = { b1: STATE.phases[0].exercisePlan[0].length, b2: STATE.phases[1].exercisePlan[0].length };
+    const after = { b1: PHT(0).exercisePlan[0].length, b2: PHT(1).exercisePlan[0].length };
     setPlannerDate(null);
     return { editingNow, editingThen, b2Sunday, b1Sunday, after };
   });
@@ -161,8 +161,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const stillThere = (plan) => Object.keys(plan).some(d => (plan[d] || []).some(e => e.refId === w[1]));
     return {
       global: stillThere(currentTrainingBlock().exercisePlan),
-      b1: stillThere(STATE.phases[0].exercisePlan),
-      b2: stillThere(STATE.phases[1].exercisePlan),
+      b1: stillThere(PHT(0).exercisePlan),
+      b2: stillThere(PHT(1).exercisePlan),
     };
   }, wIds);
   console.log('after deleting a workout:', deleted);
@@ -177,18 +177,18 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // this section said "with no training goal" -- there is no goal to be without now, and the
   // equivalent state is the auto-created perpetual phase everyone starts in.
   const untouched = await page.evaluate(() => {
-    STATE.phases = []; ensurePerpetualPhase(); VIEW.plannerDate = null;
+    freshPhase(); VIEW.plannerDate = null;
     const t = todayStr();
     const eff = exercisePlanInEffect(t);
     addPlanWorkoutSlot(0);
-    const wroteToPhase = STATE.phases[0].exercisePlan[0].length === 1;
-    STATE.phases[0].exercisePlan[0] = [];
+    const wroteToPhase = PHT(0).exercisePlan[0].length === 1;
+    PHT(0).exercisePlan[0] = [];
     return {
       source: eff.source,
-      onlyOnePhase: STATE.phases.length === 1,
-      perpetual: phaseIsPerpetual(STATE.phases[0]),
+      onlyOnePhase: activeProgram().training.blocks.length === 1,
+      perpetual: phaseIsPerpetual(PHT(0)),
       // The resolver hands back the phase's own object, not a copy -- an edit has to land on it.
-      isThePhaseObject: eff.plan === STATE.phases[0].exercisePlan,
+      isThePhaseObject: eff.plan === PHT(0).exercisePlan,
       wroteToPhase,
       scopeHtml: renderPlannerScope(),
       mondayStillWorks: dayModel(t).workouts.length >= 0,
@@ -228,40 +228,32 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // Cards fold — one open at a time — so every phase still RENDERS but only the open one renders its
   // editor. Opening each in turn is what checks the bodies; the card count checks the list.
   const ui = await page.evaluate(async () => {
-    // Finished phases live on ARCHIVED now — NEW is the list you plan from, so leaving records in it
-    // would make it longer every block you complete. Walk each phase on whichever tab holds it.
-    const stateOf = id => (phaseTimeline().find(e => e.phase.id === id) || {}).state;
-    let cards = 0, calorieInputs = 0, hasPlanRow = false;
-    for (const ph of STATE.phases) {
-      setPhasesSubtab(stateOf(ph.id) === 'past' ? 'archived' : 'goal');
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      cards += document.querySelectorAll('.phase-card').length;
-      openPhaseCard(ph.id);
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      // Every phase carries BOTH bodies: a stretch of time has a way you train AND a way you eat,
-      // so the old "an exercise block has no calorie target" split is gone by design.
-      calorieInputs += document.querySelectorAll('.phase-cal').length;
-      // document, not #app: since 2026-09-18 the phase editor is hoisted out of #app onto
-      // #overlayRoot, because every aesthetic makes #app a stacking context and a modal inside one
-      // paints under the bars. See _hoistOverlays() and test_overlay_layering.js.
-      if (/PLAN/.test(document.body.innerText)) hasPlanRow = true;
-    }
-    return { cards, calorieInputs, hasPlanRow };
+    setPhasesSubtab('current');
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const trainingCards = document.querySelectorAll('.block-card[class*="block-t-"]').length;
+    const finishedNote = /1 finished block/.test(document.getElementById('app').innerText);
+    // The running training block's editor offers its plan; the running nutrition block's carries calories.
+    openBlock(PHT(1).id);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const hasPlanRow = /EDIT PLAN/.test(document.body.innerText);
+    closeBlock();
+    openBlock(currentNutritionBlock().id);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const calorieInputs = document.querySelectorAll('.phase-cal').length;
+    closeBlock();
+    return { trainingCards, finishedNote, hasPlanRow, calorieInputs };
   });
   console.log('phases screen:', ui);
-  if (ui.cards !== 2) throw new Error(`Both phases should render, one per tab: got ${ui.cards}`);
-  if (ui.calorieInputs !== 2) throw new Error(`Every phase carries a calorie target, got ${ui.calorieInputs} inputs`);
-  // WEIGHT GOAL / TRAINING GOAL were two separate sections because there were two goal records that
-  // owned separate phase sequences. One timeline means one list of phases, each of which may carry
-  // a goal — so there is one section, not two.
-  if (!ui.hasPlanRow) throw new Error('The phase list should render');
+  if (ui.trainingCards !== 1 || !ui.finishedNote) throw new Error('The running block shows as a card, the finished one is noted: ' + JSON.stringify(ui));
+  if (ui.calorieInputs !== 1) throw new Error('The running nutrition block carries a calorie target');
+  if (!ui.hasPlanRow) throw new Error('A training block offers EDIT PLAN');
 
   await page.evaluate(() => saveState());
   await page.reload();
   await settle(page);
   const persisted = await page.evaluate(() => ({
-    blocks: STATE.phases.length,
-    plans: STATE.phases.map(p => weekPlanCount(p.exercisePlan).workouts),
+    blocks: activeProgram().training.blocks.length,
+    plans: activeProgram().training.blocks.map(p => weekPlanCount(p.exercisePlan).workouts),
     effLabel: exercisePlanInEffect(todayStr()).label,
   }));
   console.log('after reload:', persisted);
@@ -271,16 +263,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 10. A block with a malformed plan normalises on load ----
   const malformed = await page.evaluate(() => {
-    STATE.phases[0].exercisePlan = null;
-    delete STATE.phases[1].exercisePlan[3];
+    PHT(0).exercisePlan = null;
+    delete PHT(1).exercisePlan[3];
     saveState();
   });
   await page.reload();
   await settle(page);
   const fixed = await page.evaluate(() => ({
-    b1: Object.keys(STATE.phases[0].exercisePlan).length,
-    b1AllArrays: [0,1,2,3,4,5,6].every(d => Array.isArray(STATE.phases[0].exercisePlan[d])),
-    b2Wednesday: Array.isArray(STATE.phases[1].exercisePlan[3]),
+    b1: Object.keys(PHT(0).exercisePlan).length,
+    b1AllArrays: [0,1,2,3,4,5,6].every(d => Array.isArray(PHT(0).exercisePlan[d])),
+    b2Wednesday: Array.isArray(PHT(1).exercisePlan[3]),
     resolverStillWorks: !!exercisePlanInEffect(todayStr()).plan,
   }));
   console.log('malformed plans:', fixed);
@@ -289,7 +281,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!fixed.resolverStillWorks) throw new Error('The resolver must survive a malformed save');
 
   await page.evaluate(() => {
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     STATE.workouts = []; STATE.weightLog = [];
     saveState();
   });

@@ -383,6 +383,20 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks stage 3a: switch-over + new Phases screen (2026-12-14).** Saves convert once on
+  load (`migratePhasesToPrograms()`; old keys kept in `STATE.legacyPhaseBackup`). Every phase reader
+  keeps its name and entry shape (`entry.phase` is the block) but reads the program model:
+  `phaseTimeline()` is the nutrition track, `trainingTimeline()` the training track, and
+  `exercisePlanInEffect()` / `mealPlanInEffect()` return slot entries whose `startDate` is the
+  rotation anchor. New `src/app-phase-screen.js`: CURRENT (Phase name, plan summary, NUTRITION and
+  TRAINING tracks of block cards, a block editor sheet, EDIT PLAN / EDIT MEALS opening the existing
+  planners on that block) and PAST (placeholder until 3c). OUT OF PHASE on Phases and the workout
+  screen once the Phase has ended (calories hold at maintenance, last plan carries; EXTEND 4 WEEKS,
+  DISMISS FOR A WEEK). Removed by choice: the shelf, Compose, per-week rates (converted into blocks),
+  End phase / Begin / Queue. Fixed on the way: the old weekday-to-slot re-index now walks the old
+  phase list (it would have silently skipped very old saves), and a new block continues its
+  rotation from the boundary. Tests: new `test_phase_screen.js`; 20 phase tests ported to blocks;
+  `test_phase_shelf`, `test_goal_phases`, `test_end_phase`, `test_compose` retired with their features.
 - **Phases & Blocks stage 2: model, converter, resolvers (2026-12-13).** `src/app-programs.js`:
   `programsFromLegacy()` splits today's phase timeline into one program with a nutrition track and a
   training track (active rest and trailing deloads become Deload / Active rest blocks; non-7-day

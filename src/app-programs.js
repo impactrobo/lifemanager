@@ -354,8 +354,8 @@ function migratePhasesToPrograms() {
 function newOpenProgram(startDate) {
   return {
     id: uid(), name: 'My plan', startDate, status: 'active', targetWeightLb: null, targetDate: null,
-    nutrition: { offsetDays: 0, blocks: [newNutritionBlock({ weeks: null })] },
-    training: { offsetDays: 0, blocks: [newTrainingBlock({ weeks: null })] },
+    nutrition: { offsetDays: 0, blocks: [newNutritionBlock({ weeks: null, label: 'Current block' })] },
+    training: { offsetDays: 0, blocks: [newTrainingBlock({ weeks: null, label: 'Current block' })] },
     createdAt: Date.now(),
   };
 }
@@ -382,6 +382,9 @@ function normaliseProgram(p) {
     if (at >= 0 && at < p[k].blocks.length - 1) p[k].blocks.length = at + 1;
   });
   p.training.blocks.forEach(b => {
+    // A block that owns a plan always has one, even from a malformed save.
+    const ownsPlan = b.kind === 'training' || b.kind === 'retest' || b.planFrom === 'own';
+    if (ownsPlan && (!b.exercisePlan || typeof b.exercisePlan !== 'object')) b.exercisePlan = emptyRotationPlan(rotationDaysOf(b));
     if (b.exercisePlan && typeof b.exercisePlan === 'object') {
       const n = Math.max(rotationDaysOf(b), planSlotCount(b.exercisePlan));
       for (let d = 0; d < n; d++) if (!Array.isArray(b.exercisePlan[d])) b.exercisePlan[d] = [];

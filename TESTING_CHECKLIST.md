@@ -1168,3 +1168,9 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 ## Repeats + Duplicate workout (2026-12-13)
 - [ ] Planner: put the same cardio workout on 5 days; each day's session logs separately on the Daily screen
 - [ ] Builder → DUPLICATE: the v2 opens, edits to it don't change the original, and the original's history is unchanged
+
+## Phases & Blocks 3a (2026-12-14)
+- [ ] After updating, your existing phases appear as nutrition + training blocks on the same dates; today's workouts and calorie target are unchanged
+- [ ] Phases → tap a block card → the editor sheet opens; change weeks with − / +; EDIT PLAN opens that block's planner, DONE returns
+- [ ] Rename the Phase at the top; it sticks after closing and reopening the app
+- [ ] (When a Phase ends) OUT OF PHASE shows on Phases and on the workout screen; EXTEND 4 WEEKS clears it

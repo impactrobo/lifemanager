@@ -800,13 +800,13 @@ interface AppState {
   muscleLandmarks: Record<string, any>;
   life: LifeState;
   currentCycle: number;
-  /** One timeline. A phase owns a stretch of time; a goal is something it optionally carries rather
-   *  than the thing that owns it. Start dates stay derived -- phases run back to back from
-   *  phaseOrigin, so extending one pushes every later one out without rewriting any record. */
-  phases: GoalPhase[];
-  /** Phases built but not yet placed in the sequence. phaseTimeline() never reads these. */
-  phaseShelf: GoalPhase[];
-  phaseOrigin: string | null;
+  /** Phases & Blocks (docs/PHASE_BLOCKS_SPEC.md): each program is a Phase with a nutrition track and a
+   *  training track of blocks. Start dates are derived from block lengths. See src/app-programs.js. */
+  programs: Program[];
+  /** Set once the old phase timeline (phases / phaseOrigin / phaseShelf) has been converted. */
+  programsMigrated?: string;
+  /** The old phase timeline, kept verbatim after conversion. Never read by the app. */
+  legacyPhaseBackup?: { phases: GoalPhase[]; phaseOrigin: string | null; phaseShelf: GoalPhase[] };
   /** Lifts ADDED by hand. The shipped library is concatenated at read time, never copied here. */
   lifts: Lift[];
   exTargets: ExerciseTarget[];
@@ -845,4 +845,18 @@ interface AestheticFX {
   init(root: HTMLElement): void;
   /** Tear everything down. Called before every theme switch; safe to call when not running. */
   destroy(): void;
+}
+
+/** A Phase (code: program). See docs/PHASE_BLOCKS_SPEC.md. */
+interface Program {
+  id: string;
+  name: string;
+  startDate: string | null;
+  status: 'active' | 'planned' | 'ended' | 'archived';
+  targetWeightLb: number | null;
+  targetDate: string | null;
+  nutrition: { offsetDays: number; blocks: any[] };
+  training: { offsetDays: number; blocks: any[] };
+  createdAt?: number;
+  migratedFrom?: string;
 }
