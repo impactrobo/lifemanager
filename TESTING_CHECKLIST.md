@@ -1137,3 +1137,13 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] The Voice dropdown lists the device's voices (it fills in a moment after the timer opens)
 - [ ] "Jumping jacks in… 3… 2… 1… Go" lands on the segment change, within about half a second
 - [ ] Bluetooth headphones: speech and beeps come through them, over music from another app
+
+## Set extras: hold timer, negative click, bands, tempo (2026-12-13)
+- [ ] Hold timer on iOS: the 3-2-1 beeps, the start beep and the end beep all play (audio unlocks on
+      the ▶ tap), and the set fills with the target
+- [ ] "Tick each second" is audible but not annoying during a 30-60 s hold
+- [ ] Lock the phone mid-hold, unlock after it should have ended: the set is filled with the target
+- [ ] The negative 1 s click keeps time over a few minutes and stops when tapped again
+- [ ] Band picker and MY BANDS editor are usable one-handed on a phone
+- [ ] Per-set tempo row fits on a narrow phone without overflowing
+

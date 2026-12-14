@@ -1088,7 +1088,8 @@ function renderWeightWorkoutEditor(w) {
             <option value="regular" ${w.t1.variant!=='ultra'?'selected':''}>Standard</option>
             <option value="ultra" ${w.t1.variant==='ultra'?'selected':''}>Ultra (singles)</option>
           </select>
-        </div>` : ''}
+        </div>
+        ${renderTierTempoField(w.id, 't1', w.t1.tempo)}` : ''}
       <div style="display:flex; gap:8px;">
         ${w.t1Revealed < 1 ? `<button class="btn btn-ghost btn-sm" onclick="addT1Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
         ${w.t1Revealed > 0 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeT1Exercise('${w.id}')">&minus; REMOVE LAST EXERCISE</button>` : ''}
@@ -1106,7 +1107,8 @@ function renderWeightWorkoutEditor(w) {
             <option value="">— none —</option>
             ${tierLiftOptions(w[tk].liftId)}
           </select>
-        </div>`;
+        </div>
+        ${renderTierTempoField(w.id, tk, w[tk].tempo)}`;
       }).join('')}
       <div style="display:flex; gap:8px;">
         ${w.t2Revealed < 3 ? `<button class="btn btn-ghost btn-sm" onclick="addT2Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
@@ -1129,6 +1131,7 @@ function renderWeightWorkoutEditor(w) {
               <option value="" ${!t.muscle ? 'selected' : ''}>&mdash; muscle &mdash;</option>
               ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
             </select>
+            ${renderTierTempoField(w.id, 't3:' + ti, t.tempo)}
           </div>`).join('')}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px;">
@@ -1179,6 +1182,11 @@ function renderRpWorkoutEditor(w) {
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">SETS</div>
           <input type="number" min="1" max="8" step="1" value="${ex.sets}" onchange="updateRpExField('${w.id}','${ex.id}','sets',this.value)">
         </div>
+        ${ex.setType === 'hold' ? `
+        <div style="grid-column: span 2;">
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">HOLD (SEC)</div>
+          <input type="number" min="1" step="1" value="${holdTargetSec(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','holdSec',this.value)">
+        </div>` : `
         <div>
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">REP MIN</div>
           <input type="number" min="1" step="1" value="${ex.repMin}" onchange="updateRpExField('${w.id}','${ex.id}','repMin',this.value)">
@@ -1186,11 +1194,23 @@ function renderRpWorkoutEditor(w) {
         <div>
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">REP MAX</div>
           <input type="number" min="1" step="1" value="${ex.repMax}" onchange="updateRpExField('${w.id}','${ex.id}','repMax',this.value)">
-        </div>
+        </div>`}
       </div>
-      <div style="margin-top:6px; max-width:50%;">
-        <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">TARGET RIR</div>
-        <input type="number" min="0" max="5" step="0.5" value="${ex.targetRIR}" onchange="updateRpExField('${w.id}','${ex.id}','targetRIR',this.value)">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:6px;">
+        ${ex.setType === 'hold' ? '' : ex.setType === 'negative' ? `
+        <div>
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">LOWER (SEC EACH)</div>
+          <input type="number" min="1" step="1" value="${negativeTargetSec(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','negSec',this.value)">
+        </div>` : `
+        <div>
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">TARGET RIR</div>
+          <input type="number" min="0" max="5" step="0.5" value="${ex.targetRIR}" onchange="updateRpExField('${w.id}','${ex.id}','targetRIR',this.value)">
+        </div>`}
+        ${ex.setType === 'hold' ? '' : `
+        <div>
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">TEMPO (OPTIONAL)</div>
+          ${renderTempoInput(`updateRpExTempo('${w.id}','${ex.id}',this.value)`, ex.tempo)}
+        </div>`}
       </div>
     </div>`).join('');
 
@@ -1229,7 +1249,7 @@ function moveRpEx(workoutId, exId, dir) {
 }
 function updateRpExField(workoutId, exId, field, val) {
   const ex = getRpExercise(getRpWorkout(workoutId), exId);
-  if (['sets','repMin','repMax'].includes(field)) ex[field] = Math.max(1, Math.round(Number(val) || 1));
+  if (['sets','repMin','repMax','holdSec','negSec'].includes(field)) ex[field] = Math.max(1, Math.round(Number(val) || 1));
   else if (field === 'targetRIR') ex[field] = Math.max(0, Number(val) || 0);
   else ex[field] = val;
   saveState(); render();

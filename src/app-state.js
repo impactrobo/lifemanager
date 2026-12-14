@@ -138,6 +138,10 @@ function defaultRestTimerSettings() {
 function defaultIntervalVoiceSettings() {
   return { enabled: true, voiceURI: null, rate: 1, countdownFrom: 3, halfwayCall: true };
 }
+// The hold timer (app-set-extras.js): an optional tick on every second of a hold.
+function defaultSetTimerSettings() {
+  return { tick: false };
+}
 function restTimerSettings() {
   return (STATE.settings && STATE.settings.restTimer) || defaultRestTimerSettings();
 }

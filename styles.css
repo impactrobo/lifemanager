@@ -688,6 +688,35 @@ button.hit-mark { padding: 0; background: none; font: inherit; color: inherit; c
 .rest-timer-controls { display: flex; gap: 6px; flex-shrink: 0; }
 .rest-timer-controls .btn { padding: 8px 10px; }
 
+/* ---------- Set extras: timed schemes, tempo, bands, form + pain (app-set-extras.js) ---------- */
+.tempo-chip {
+  display: inline-block; padding: 0 6px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--accent-dim); color: var(--accent); background: var(--accent-soft);
+}
+.set-extras { margin: 10px 0 4px; padding-top: 8px; border-top: 1px dashed var(--border-soft); }
+.set-extras .row { gap: 8px; }
+.q-btn {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text-faint); cursor: pointer;
+}
+.q-btn.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn.pain-on { color: var(--bad); border-color: var(--bad); }
+.btn.click-on { color: var(--accent); border-color: var(--accent); }
+.hold-btn { width: 100%; padding: 6px 0; font-size: 14px; }
+.hold-btn.running { color: var(--bad); border-color: var(--bad); }
+.set-tempo-row { display: flex; align-items: center; gap: 8px; margin: -2px 0 8px 28px; font-size: 11px; color: var(--text-faint); }
+.set-tempo-row input { max-width: 120px; }
+.band-row { display: grid; grid-template-columns: 34px 1fr 64px 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.link-btn {
+  background: none; border: none; padding: 0 0 0 4px; font: inherit; color: var(--accent);
+  text-decoration: underline; cursor: pointer;
+}
+.hold-timer-widget {
+  position: fixed; left: 12px; right: 12px; bottom: 78px; z-index: 36;
+  max-width: 420px; margin: 0 auto; box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+}
+.hold-phase { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
+
 /* ---------- Interval timer: full-screen, appended to <body> (app-interval-timer.js) ---------- */
 .iv-overlay {
   position: fixed; inset: 0; z-index: 200; overflow-y: auto;

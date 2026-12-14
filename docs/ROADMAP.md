@@ -383,6 +383,32 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Richer set logging: Hold / Negative schemes, tempo, bands, form + pain (2026-12-13).** *"Let's do
+  #1… well need all the aspects listed of course. And will need to add an optional tempo field for.
+  Bands incorporation will need to have some additional input for the colors or numbers, but can
+  default to a # (1 lowest and up)."* Section 2 of [`TRAINING_PROGRAM_SPEC.md`](TRAINING_PROGRAM_SPEC.md);
+  `src/app-set-extras.js`, `tests/test_set_extras.js`.
+  - **Schemes are set types.** Hold (time) and Negatives join Straight / Myorep / Drop Set in the
+    exercise-list builder, so "how is this exercise done" stays one control; pyramids and timed sets
+    can slot in later. Hold asks for HOLD (SEC); Negatives for LOWER (SEC EACH). Neither shows RIR or
+    gives a weight suggestion.
+  - **A hold's seconds are stored in `reps`**, so every completion rule (grid status, REPEAT LAST
+    SET, set volume) keeps working unchanged. The column reads SEC.
+  - **Hold timer:** ▶ on a set runs a 3-2-1, then counts DOWN from the target; a beep and buzz at the
+    end fill the set. STOP mid-hold fills what was held; STOP during the 3-2-1 fills nothing. The
+    number stays editable (take off the seconds spent grabbing the phone). Optional tick every
+    second. Rest auto-starts afterwards when Auto-start rest is on. Derived from an end time.
+  - **Negatives:** logged as reps against a lowering target; an optional once-a-second click paces
+    the lowering and counts nothing.
+  - **Tempo:** a target in the builder for exercise-list exercises and every GZCL slot (T1, T2a-c,
+    T3a-f), shown as a chip on the log; exercise-list sets can record their own behind PER-SET TEMPO.
+    "3110", "3/1/1/0" and "3 1 1 0" normalise to 3-1-1-0; X = explosive; anything else is refused.
+  - **Bands:** numbers 1-6 by default (1 = lightest). "edit" beside BAND opens MY BANDS: add bands,
+    give each an optional color and lb. A band typed as free text before this stays selectable as
+    itself.
+  - **Form 1-5 and FLAG PAIN** under every exercise (exercise-list and GZCL), once per session.
+  - Also fixed: the SEED label no longer shows on band / bodyweight exercises, where it never applied.
+
 - **Interval timer with voice cues (2026-12-13).** *"I know we have a timer function but it is not
   automated. That's something I think we should build for HIIT."* and *"if the HIIT workout is
   exercise based (ie jog to high knees to jumping jacks before a rest) it would tell you the name

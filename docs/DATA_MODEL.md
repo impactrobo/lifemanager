@@ -26,6 +26,11 @@ STATE = {
     // Interval timer voice cues (app-interval-timer.js, 2026-12-13). Read through
     // intervalVoiceSettings(), which merges over defaultIntervalVoiceSettings(), so older saves
     // need no migration. Beeps / vibration reuse restTimer.sound / restTimer.vibrate.
+    // Hold timer (app-set-extras.js): tick on every second of a hold.
+    setTimer: { tick: false },
+    // Your bands, lightest first. [] = numbers 1-6 with no labels. A banded set's `weight` holds the
+    // band's number as a string (or old free text, kept as-is).
+    bands: [ { num: 1, color: 'Yellow', lb: 10 }, ... ],
     intervalVoice: {
       enabled: true, voiceURI: null,   // SpeechSynthesisVoice.voiceURI, null = device default
       rate: 1, countdownFrom: 3,       // 0 turns the 3-2-1 off
@@ -72,6 +77,12 @@ STATE = {
   // progressionLogFor(cycle, id) is the one choke point that reads it; all four cycle walks go
   // through it, so a deload can never become a progression base or read as a failed stage.
   // An optional `deloadStyle` overrides the phase's for that one session.
+  // Set extras (2026-12-13, app-set-extras.js), all optional so older logs need no migration:
+  //   exercise-list exercise: setType may be 'hold' | 'negative'; holdSec (hold target), negSec
+  //     (lowering seconds per negative), tempo ('3-1-1-0').
+  //   GZCL slot (t1 / t2a-c / t3[i]): tempo.
+  //   log entry: quality (1-5 | null), pain (bool), showTempo (bool, the per-set tempo row).
+  //   log set: tempo. For a 'hold' exercise, `reps` holds the SECONDS held.
   logs: {},               // key `${cycle}_${workoutId}` -> { date, notes, complete, deload?, deloadStyle?,
                            //   entries: { [entryKey]: { sets: [{weight,reps}...], applied, appliedDeltaLb, appliedAdjustmentId } } }
   mesoLogs: {},            // key `${cycle}_${mesoWorkoutId}` -> same shape, for MESO1 program logs
