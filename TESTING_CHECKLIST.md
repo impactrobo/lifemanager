@@ -1179,3 +1179,7 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] With no Phase: Phases shows "No Phase yet"; NEW PHASE → TODAY → 26 weeks → CREATE; both tracks empty and "26 weeks not planned"
 - [ ] + BLOCK on Nutrition fills the Phase; shorten it and the gap note updates
 - [ ] NEW PHASE starting in the future appears under UP NEXT, opens, and its blocks can be planned
+
+## Phases & Blocks 3c (2026-12-14)
+- [ ] After a few logged sessions, Phases → CURRENT → SO FAR shows bodyweight and each exercise's first → last
+- [ ] (When a Phase is replaced) PAST shows it with overall + per-block summaries; tapping a block opens/closes it

@@ -383,6 +383,13 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks 3c: Past Phases and SO FAR summaries (2026-12-14).** `src/app-phase-summary.js`.
+  For a Phase (overall) and each of its blocks, over the dates it actually ran (to the day before the
+  next Phase began, or today): bodyweight start → end from the 7-day trend with actual vs planned
+  %bw/wk, and every logged exercise grouped by library lift / ladder / name / cardio workout with
+  first → last session and a best (barbell by e1RM, holds by seconds, ladders by step with the best
+  only on the step you ended on, cardio by pace). PAST lists replaced Phases with it; CURRENT shows
+  SO FAR. Read-only. Covered by `test_phase_summary.js`.
 - **Phases & Blocks 3b: NEW PHASE as a timeframe, blocks built inside it (2026-12-14).** *"An easier
   way to set up is to still have a NEW phase, then plan all blocks inside that... Having just an open
   phase I thought was weird."* NEW PHASE sheet: name, start (TODAY / NEXT MONDAY / date), length in

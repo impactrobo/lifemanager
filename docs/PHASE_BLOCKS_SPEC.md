@@ -1,6 +1,6 @@
 # Phases & Blocks — spec
 
-**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. Stage 3b (NEW PHASE with a timeframe, blocks inside it, planned Phases) shipped. 3c (Past Phases summaries), 4 and 5 to come.**
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. Stage 3b (NEW PHASE with a timeframe, blocks inside it, planned Phases) shipped. Stage 3c (Past Phases summaries + SO FAR) shipped. 4 and 5 to come.**
 
 > **3b decisions (2026-12-14), superseding the guided-setup section below:** a Phase is a TIMEFRAME
 > (start + length in weeks) created with NEW PHASE; its tracks start EMPTY and you build blocks inside
