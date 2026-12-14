@@ -1,6 +1,6 @@
 # Phases & Blocks — spec
 
-**Status: proposed, 2026-12-13.** Nothing here is built yet. It replaces "week flags" (section 6) and
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped; stages 2–5 to come.** It replaces "week flags" (section 6) and
 reshapes "date overrides" (section 10) in `docs/TRAINING_PROGRAM_SPEC.md`, and covers the Phase
 builder overhaul those raised.
 
@@ -130,8 +130,8 @@ block is extended.
 
 - **Repeats:** Cardio, Mobility and Warm-up workouts may appear **more than once per
   rotation**. Weights keep the once-per-rotation rule. Logging already supports it, because each
-  session gets its own session number. This removes the guard in `setPlanEntry()` and the auto-fill
-  skip for those types.
+  session gets its own session number. This lifts the guard in `setPlanEntryRef()` for those types. Program auto-fill (C25K
+  etc.) still places each session once, since its sessions are distinct.
 - **Duplicate workout:** a builder button. It deep-copies the workout with new exercise ids and
   names it "<name> v2". Logs, cues, ladder positions and history are untouched. Cues follow lifts,
   so the copy shows them too.
