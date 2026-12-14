@@ -744,6 +744,26 @@ button.hit-mark { padding: 0; background: none; font: inherit; color: inherit; c
 .phase-controls.phase-time .field { flex: 0 1 auto; margin-bottom: 0; }
 .phase-controls.phase-time input[type="number"]:not([style]) { width: 96px; }
 .up-next-card { width: 100%; text-align: left; cursor: pointer; color: var(--text); font: inherit; }
+/* Phase summaries (app-phase-summary.js) */
+.sum-wrap { display: flex; flex-direction: column; gap: 6px; }
+.sum-group { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--text-faint); margin: 8px 0 0; }
+.sum-block { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 8px 10px; }
+.sum-block > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; list-style: revert; }
+.sum-title { font-weight: 700; font-size: 13px; }
+.sum-dates { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+.sum-line { font-size: 12px; margin-top: 8px; line-height: 1.45; }
+.sum-dim { color: var(--text-dim); }
+.sum-sub { font-size: 11px; color: var(--text-dim); }
+.sum-delta { font-weight: 700; margin-left: 4px; }
+.sum-delta.down { color: var(--good); }
+.sum-delta.up { color: var(--warn, var(--accent)); }
+.sum-ex { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.sum-ex-row { border-top: 1px solid var(--border); padding-top: 6px; }
+.sum-ex-name { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sum-ex-count { font-weight: 400; color: var(--text-faint); font-size: 11px; margin-left: auto; }
+.sum-ex-vals { font-size: 12px; }
+.sum-tag { font-size: 9px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 5px; }
+
 .out-of-phase { border-color: var(--warn, var(--accent)); margin-top: 14px; background: color-mix(in srgb, var(--warn, var(--accent)) 10%, transparent); }
 .out-of-phase-head { font-weight: 800; letter-spacing: 0.08em; font-size: 13px; color: var(--warn, var(--accent)); margin-bottom: 4px; }
 .out-of-phase-body { font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-bottom: 8px; }

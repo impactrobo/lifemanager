@@ -614,6 +614,7 @@ function renderCurrentPhaseTab() {
     </div>
     ${renderTrack('NUTRITION', 'nutrition', nTl, p)}
     ${renderTrack('TRAINING', 'training', tTl, p)}
+    ${!isViewingPlanned && started ? `<div class="subtle-label" style="margin:24px 0 6px;">SO FAR</div>${renderProgramSummary(p, { overallTitle: 'This Phase so far' })}` : ''}
     ${isViewingPlanned ? '' : renderUpNext(upcoming, p)}
     ${renderBlockEditorModal()}
     ${renderNewPhaseModal()}`;
@@ -633,11 +634,12 @@ function renderPastPhasesTab() {
   if (!past.length) {
     return `<div style="margin-top:18px;">${emptyState('Nothing here yet \u2014 a Phase lands in PAST once another one takes over.')}</div>`;
   }
-  return `<div class="stack" style="margin-top:14px;">${past.map(p => {
-    const end = programEndDate(p);
-    return `<div class="panel"><div style="font-weight:700;">${escapeHtml(p.name || 'Phase')}</div>
-      <div class="phase-cal-note">${fmtGoalDate(p.startDate)}${end ? ' \u2013 ' + fmtGoalDate(end) : ''} \u00b7 ${p.nutrition.blocks.length} nutrition, ${p.training.blocks.length} training block${p.training.blocks.length === 1 ? '' : 's'}</div></div>`;
-  }).join('')}</div>`;
+  return `<div class="stack" style="margin-top:14px;">${past.map(p => `
+    <div class="panel past-phase">
+      <div style="font-weight:700; font-size:16px;">${escapeHtml(p.name || 'Phase')}</div>
+      <div class="phase-cal-note" style="margin-bottom:8px;">${fmtGoalDate(p.startDate)} \u2013 ${fmtGoalDate(programRanUntil(p))}${p.targetWeightLb ? ` \u00b7 target ${fmtWeight(p.targetWeightLb)} ${weightUnitLabel()}` : ''}</div>
+      ${renderProgramSummary(p, { openOverall: true })}
+    </div>`).join('')}</div>`;
 }
 
 // ---------------- Block editor (bottom sheet) ----------------
