@@ -9,7 +9,7 @@
 // "v2" name that doesn't collide, the same exercises/ladder slots, and editing it leaves the original
 // untouched. The original's logs don't show up as the copy's history.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -22,6 +22,7 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   const failures = [];
   page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   await page.route('**/*', route => route.request().url().startsWith('file://') ? route.continue() : route.abort());
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

@@ -53,7 +53,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await settle(page);
-  if (await page.$('#bootErrorBar')) fail.push('banner shown on a clean boot');
+  if (await page.$('#bootErrorBar')) fail.push('banner shown on a clean boot: ' + await page.evaluate(() => (document.getElementById('bootErrorBar') || {}).textContent));
 
   // The actual on-device failure (2026-12-06): a save WITHOUT settings.workoutModelMigrated that
   // already holds new-model workouts. The one-time migration ran enabledTierKeys() on a tierless

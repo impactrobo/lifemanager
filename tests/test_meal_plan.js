@@ -2,7 +2,7 @@
 // plan and pasting it into another (including the overwrite-confirm path when the target day
 // already has entries), and that computeMealTotals() sums correctly for an assigned day.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -18,6 +18,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
 
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

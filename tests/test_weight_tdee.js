@@ -6,7 +6,7 @@
 // Jeor calculator, and cardioAdjustedTdeeBreakdown()'s decomposition of that same estimate into a
 // non-exercise portion and an average-cardio portion using real cardio workout logs.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -22,6 +22,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
 
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

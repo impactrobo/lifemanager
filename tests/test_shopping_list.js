@@ -2,7 +2,7 @@
 // (grouped by food+unit, summed across every meal assigned Sun-Sat) into a to-do-type Reminder on
 // a chosen date, via generateShoppingListItems()/generateShoppingListReminder().
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -23,6 +23,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // it started failing for no reason in the code. Pinned to the shared PINNED_NOW so they stay
   // ahead of "today" for good.
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

@@ -14,7 +14,7 @@
 //      "Should we add a check for all Recipes if line items done match between 'as listed'
 //       ingredients and matched?"
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 const fs = require('fs');
 
@@ -28,6 +28,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.route('**/*', route =>
     route.request().url().startsWith('file://') ? route.continue() : route.abort());
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

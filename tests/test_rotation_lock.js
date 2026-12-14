@@ -15,7 +15,7 @@
 //   3. A current block with sessions logged in it IS locked, the control is disabled and says why.
 //   4. A future block is always editable; a past block is always locked, even with nothing logged.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', route => route.request().url().startsWith('file://') ? route.continue() : route.abort());
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

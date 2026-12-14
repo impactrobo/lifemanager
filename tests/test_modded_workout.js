@@ -15,7 +15,7 @@
 //   6. Collapsing folds the body away, keeps the header, and never touches stored data.
 //   7. A superset keeps its container when its members are collapsed.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -31,6 +31,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
   await page.evaluate(() => localStorage.clear());

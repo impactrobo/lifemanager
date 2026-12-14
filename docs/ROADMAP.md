@@ -383,6 +383,16 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks 3b: NEW PHASE as a timeframe, blocks built inside it (2026-12-14).** *"An easier
+  way to set up is to still have a NEW phase, then plan all blocks inside that... Having just an open
+  phase I thought was weird."* NEW PHASE sheet: name, start (TODAY / NEXT MONDAY / date), length in
+  weeks with the end date shown, optional target weight. Tracks start empty; + BLOCK fills the rest of
+  the Phase; each track says how many weeks are unplanned or how far its blocks overrun. A future
+  Phase lists under UP NEXT, opens for planning, and takes over on its start date by itself
+  (`programForDate()`: the latest Phase started by a date governs it, so history keeps its own plan).
+  No automatic Phase any more: an untouched empty one from 3a is swept once; with none, Phases, the
+  planners and the workout screen prompt NEW PHASE. Phase header edits length, start (until it
+  starts) and target. Tests: `installPhaseShim` gives non-Phase tests the old default Phase.
 - **Phases & Blocks stage 3a: switch-over + new Phases screen (2026-12-14).** Saves convert once on
   load (`migratePhasesToPrograms()`; old keys kept in `STATE.legacyPhaseBackup`). Every phase reader
   keeps its name and entry shape (`entry.phase` is the block) but reads the program model:

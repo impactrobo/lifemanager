@@ -6,6 +6,7 @@
 // the rules this file holds. Built prompt-first they would live inside strings no test can see.
 const { chromium } = require('playwright');
 const path = require('path');
+const { installPhaseShim } = require('./helpers');
 const { settle, pinClock } = require('./helpers.js');
 
 // Real emoji, as opposed to ASCII emoticons. Covers the pictographic ranges plus the dingbats the
@@ -18,6 +19,7 @@ const EMOJI = /[⌚-⌛⏩-⏺▪-➿⬀-⯿️\u{1F000}-\u{1FAFF}]/u;
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/'));
   await settle(page);
 

@@ -26,7 +26,7 @@
 //      bars were ever raised instead.
 //   4. Closing an overlay cleans up: #overlayRoot empties, nothing is left floating over the app.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const fs = require('fs');
 const path = require('path');
 
@@ -43,6 +43,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

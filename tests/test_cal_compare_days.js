@@ -9,7 +9,7 @@
 // reason it was worth inheriting — only what is DISTINCTIVE about a day is drawn: a row every
 // column is empty for says nothing about any of these days and isn't rendered at all.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -25,6 +25,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
   await pinClock(page);   // the fixture dates are fixed; "today" must be too
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

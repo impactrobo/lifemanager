@@ -71,7 +71,16 @@ async function installPhaseShim(page) {
   await page.addInitScript(() => {
     window.PHN = (i) => activeProgram().nutrition.blocks[i];
     window.PHT = (i) => activeProgram().training.blocks.filter(b => b.kind === 'training' || (b.kind === 'deload' && b.planFrom === 'own'))[i];
-    window.freshPhase = () => { STATE.programs = []; migratePhasesToPrograms(); };
+    window.freshPhase = () => { STATE.programs = [newOpenProgram(earliestLoggedDate() || todayStr())]; };
+    // A fresh install has NO Phase since 3b. Tests that aren't about Phases still need somewhere for
+    // plans to live, so give the page the old default -- one open-ended Phase -- right after boot.
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof STATE !== 'undefined' && Array.isArray(STATE.programs) && !STATE.programs.length && !window.__noDefaultPhase) {
+        STATE.programs.push(newOpenProgram(earliestLoggedDate() || todayStr()));
+        saveState();
+        if (typeof render === 'function') render();
+      }
+    });
   });
 }
 

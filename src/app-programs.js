@@ -55,7 +55,8 @@ function programsFromLegacy(phases, origin, shelf) {
     const pair = splitLegacyPhase(p, null);
     out.savedBlocks.push({ id: uid(), label: p.label || 'Saved block', nutrition: pair.nutrition, training: pair.training });
     out.programs.push({
-      id: uid(), name: p.label || 'Planned phase', startDate: null, status: 'planned',
+      id: uid(), name: p.label || 'Planned phase', startDate: null, status: null,
+      weeks: p.weeks == null ? null : Number(p.weeks),
       targetWeightLb: null, targetDate: null,
       nutrition: { offsetDays: 0, blocks: pair.nutritionBlocks },
       training: { offsetDays: 0, blocks: pair.training },
@@ -67,7 +68,8 @@ function programsFromLegacy(phases, origin, shelf) {
     id: uid(),
     name: 'My plan',
     startDate: origin || todayStr(),
-    status: 'active',
+    status: null,
+    weeks: null,
     targetWeightLb: null,
     targetDate: null,
     nutrition: { offsetDays: 0, blocks: [] },
@@ -181,12 +183,40 @@ function splitByWeekRates(block) {
 }
 
 // ---------------- Timelines ----------------
-function programStatusOf(p) { return (p && p.status) || 'active'; }
-// The program that governs today's resolvers: the active one. (Planned / ended / archived programs
-// are for stage 3's screens.)
-function activeProgram(programs) {
-  const list = programs || STATE.programs || [];
-  return list.find(p => programStatusOf(p) === 'active') || null;
+// A Phase's status is DERIVED from dates, never stored (except 'archived'): the Phase governing a date
+// is the one that started most recently on or before it, so a planned Phase takes over on its start
+// date by itself, and the one it replaced becomes 'ended' at that moment with nothing to update.
+//   archived  stored; never governs anything
+//   draft     no start date yet (e.g. a converted shelf item)
+//   planned   starts after today
+//   active    governs today (including after its own end, until another Phase starts: OUT OF PHASE)
+//   ended     replaced by a later Phase
+function programStatusOf(p) {
+  if (!p) return null;
+  if (p.status === 'archived') return 'archived';
+  if (!p.startDate) return 'draft';
+  if (p.startDate > todayStr()) return 'planned';
+  return p === activeProgram() ? 'active' : 'ended';
+}
+function activeProgram(programs) { return programForDate(todayStr(), programs); }
+// Phases in start order (archived and undated ones never govern).
+function datedPrograms(programs) {
+  return (programs || STATE.programs || [])
+    .filter(p => p && p.status !== 'archived' && p.startDate)
+    .slice()
+    .sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : (a.createdAt || 0) - (b.createdAt || 0)));
+}
+// The Phase governing a date: the latest one to have started by then. Past dates resolve to the Phase
+// that was running then -- history keeps its own plan -- and future dates to a planned Phase.
+function programForDate(dateStr, programs) {
+  let hit = null;
+  for (const p of datedPrograms(programs)) { if (p.startDate <= dateStr) hit = p; else break; }
+  return hit;
+}
+// A Phase's own end: start + its length. Null for an open-ended (converted) Phase.
+function programEnd(p) {
+  if (!p || !p.startDate || !(Number(p.weeks) > 0)) return null;
+  return shiftDate(p.startDate, Number(p.weeks) * 7 - 1);
 }
 // Every block of one track with its dates. Same rules as phaseTimeline(): inclusive end, a perpetual
 // (weeks == null) block has no end and must be last.
@@ -207,13 +237,13 @@ function programTrackTimeline(program, trackKey) {
 }
 // The block covering a date (no carry), or null.
 function programBlockForDate(trackKey, dateStr, programs) {
-  return programTrackTimeline(activeProgram(programs), trackKey)
+  return programTrackTimeline(programForDate(dateStr, programs), trackKey)
     .find(e => dateStr >= e.startDate && (e.endDate == null || dateStr <= e.endDate)) || null;
 }
 // As above, but past the end of a finite track the last block carries on -- the same answer
 // phaseOrCarriedForDate() gives. Null only before the track starts.
 function programBlockOrCarried(trackKey, dateStr, programs) {
-  const tl = programTrackTimeline(activeProgram(programs), trackKey);
+  const tl = programTrackTimeline(programForDate(dateStr, programs), trackKey);
   if (!tl.length) return null;
   const hit = tl.find(e => dateStr >= e.startDate && (e.endDate == null || dateStr <= e.endDate));
   if (hit) return { entry: hit, carried: false };
@@ -244,7 +274,7 @@ function pgExercisePlanInEffect(dateStr, programs) {
   const res = programBlockOrCarried('training', dateStr, programs);
   const none = { plan: EMPTY_WEEK_PLAN(), source: 'none', label: null, entry: null, sourceEntry: null };
   if (!res) return none;
-  const tl = programTrackTimeline(activeProgram(programs), 'training');
+  const tl = programTrackTimeline(res.entry.program, 'training');
   const src = planSourceEntry(tl, res.entry.index);
   if (!src) {
     return Object.assign(none, { source: res.entry.block.kind === 'activeRest' ? 'activeRest' : 'none', entry: res.entry });
@@ -344,16 +374,19 @@ function migratePhasesToPrograms() {
   delete STATE.phaseOrigin;
   delete STATE.phaseShelf;
   if (!Array.isArray(STATE.programs)) STATE.programs = [];
-  // A fresh install (or a save with no phases at all) still gets one open-ended Phase, the way
-  // ensurePerpetualPhase() always guaranteed one -- so Daily / Planner have something to plan onto.
-  if (!STATE.programs.some(p => programStatusOf(p) === 'active') && !STATE.programs.some(p => programStatusOf(p) === 'ended')) {
-    STATE.programs.unshift(newOpenProgram(earliestLoggedDate() || todayStr()));
+  // No automatic Phase (Phases & Blocks 3b): with none, the app says so and offers NEW PHASE. An
+  // untouched auto-created one from 3a (or from an empty old save) -- open-ended, one empty block per
+  // track, no goal, no target -- is removed, so it doesn't sit there pretending to be a plan.
+  // Once only (STATE.programsSwept): after that, an empty open-ended Phase is yours to keep.
+  if (!STATE.programsSwept) {
+    STATE.programs = STATE.programs.filter(p => !programIsEmptyPlaceholder(p));
+    STATE.programsSwept = true;
   }
   STATE.programs.forEach(normaliseProgram);
 }
 function newOpenProgram(startDate) {
   return {
-    id: uid(), name: 'My plan', startDate, status: 'active', targetWeightLb: null, targetDate: null,
+    id: uid(), name: 'My plan', startDate, status: null, weeks: null, targetWeightLb: null, targetDate: null,
     nutrition: { offsetDays: 0, blocks: [newNutritionBlock({ weeks: null, label: 'Current block' })] },
     training: { offsetDays: 0, blocks: [newTrainingBlock({ weeks: null, label: 'Current block' })] },
     createdAt: Date.now(),
@@ -403,10 +436,30 @@ function normaliseProgram(p) {
 // before Phases & Blocks, and for fixtures written in the old shape. `origin` defaults to the active
 // Phase's start. Other (planned / past) Phases are left alone.
 function adoptPhaseTimeline(phases, origin) {
-  const start = origin || (activeProgram() && activeProgram().startDate) || todayStr();
+  const cur = activeProgram();
+  const start = origin || (cur && cur.startDate) || todayStr();
   const conv = programsFromLegacy(phases || [], start, []);
-  const others = (STATE.programs || []).filter(p => programStatusOf(p) !== 'active');
+  // Replaces the Phase running now -- and any later one it would be hidden behind.
+  const others = (STATE.programs || []).filter(p => p !== cur && !(p.startDate && p.startDate >= start && p.status !== 'archived'));
   STATE.programs = conv.programs.concat(others);
   STATE.programs.forEach(normaliseProgram);
   return activeProgram();
+}
+
+function programIsEmptyPlaceholder(p) {
+  if (!p || p.weeks != null || p.targetWeightLb != null) return false;
+  const n = (p.nutrition && p.nutrition.blocks) || [], t = (p.training && p.training.blocks) || [];
+  if (n.length > 1 || t.length > 1) return false;
+  const emptyPlan = plan => !plan || Object.keys(plan).every(k => !(plan[k] || []).some(e => e && (e.refId || e.mealId)));
+  return n.every(b => b.weeks == null && !b.weightGoal && b.calorieTarget == null && emptyPlan(b.mealPlan))
+      && t.every(b => b.weeks == null && emptyPlan(b.exercisePlan));
+}
+// A new Phase: a timeframe with empty tracks; blocks are built inside it.
+function newProgram(over) {
+  return Object.assign({
+    id: uid(), name: 'New phase', startDate: todayStr(), weeks: 12, status: null,
+    targetWeightLb: null, targetDate: null,
+    nutrition: { offsetDays: 0, blocks: [] }, training: { offsetDays: 0, blocks: [] },
+    createdAt: Date.now(),
+  }, over || {});
 }

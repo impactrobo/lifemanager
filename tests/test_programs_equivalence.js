@@ -102,7 +102,7 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
         });
         checked++;
       }
-      const p = programs.find(x => x.status === 'active');
+      const p = programs.find(x => x.startDate);
       report[name] = {
         checked, mism: mism.slice(0, 8), mismCount: mism.length,
         nutrition: p.nutrition.blocks.map(b => b.kind + ':' + b.weeks + (b.pinned ? 'P' : '')).join(' '),
@@ -116,8 +116,9 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     conv.programs[0].training.blocks[0].exercisePlan[0].push({ id: 'z', kind: 'workout', refId: 'z' });
     report.pure = JSON.stringify(legacy) === before;
     // The shelf is retired: a shelved phase becomes a PLANNED Phase with no start date yet.
-    const planned = conv.programs.filter(p => p.status === 'planned');
-    report.saved = planned.length === 1 && planned[0].name === 'Shelved' && planned[0].startDate === null && conv.programs[0].status === 'active';
+    // Status is derived from dates now: a shelf item has no start date yet, so it's a draft.
+    const planned = conv.programs.filter(p => !p.startDate);
+    report.saved = planned.length === 1 && planned[0].name === 'Shelved' && conv.programs[0].startDate === ORIGIN;
     report.empty = programsFromLegacy([], ORIGIN, []).programs.length === 0;
     return report;
   });

@@ -6,7 +6,7 @@
 // viewed* (workout logs carry their own `date`), not by STATE.currentCycle — the Day view can show
 // any date, and the current cycle says nothing about whether a workout was done on that day.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -22,6 +22,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
 
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

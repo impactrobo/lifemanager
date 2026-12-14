@@ -5,6 +5,7 @@
 // the tab is really gone, and that a saved nav snapshot pointing at it still lands somewhere real.
 const { chromium } = require('playwright');
 const path = require('path');
+const { installPhaseShim } = require('./helpers');
 const { settle, pinClock } = require('./helpers.js');
 
 (async () => {
@@ -13,6 +14,7 @@ const { settle, pinClock } = require('./helpers.js');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/'));
   await settle(page);
 
