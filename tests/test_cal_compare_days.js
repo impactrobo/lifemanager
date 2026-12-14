@@ -32,8 +32,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // that runs after it.
   const snapshot = await page.evaluate(() => JSON.stringify({
     reminders: STATE.reminders, recurring: STATE.budget.recurring,
-    habits: STATE.life.habits, meals: STATE.diet.meals, mealPlan: currentPhase().phase.mealPlan,
-    workouts: STATE.workouts, exercisePlan: currentPhase().phase.exercisePlan,
+    habits: STATE.life.habits, meals: STATE.diet.meals, mealPlan: currentNutritionBlock().mealPlan,
+    workouts: STATE.workouts, exercisePlan: currentTrainingBlock().exercisePlan,
     exceptions: STATE.life.scheduleExceptions,
   }));
 
@@ -208,21 +208,21 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.evaluate(() => {
     STATE.life.habits = [{ id: 'h1', name: 'Stretches', startDate: '2020-01-01', endDate: null, createdAt: 1 }];
     STATE.diet.meals = [{ id: 'mA', name: 'Oats', items: [] }, { id: 'mB', name: 'Chicken Rice', items: [] }];
-    currentPhase().phase.mealPlan = {};
+    currentNutritionBlock().mealPlan = {};
     // Anchor the rotation on this week's Sunday so slot == weekday -- the plans below are written
     // by weekday, and a workout plan is keyed by position in the rotation from the phase's start.
-    STATE.phaseOrigin = shiftDate(todayStr(), -new Date(todayStr() + 'T00:00:00').getDay());
-    currentPhase().phase.mealPlan[1] = [{ id: 'p1', mealId: 'mA' }];   // Mon 15
-    currentPhase().phase.mealPlan[2] = [{ id: 'p2', mealId: 'mA' }];   // Tue 16 — same as Monday
-    currentPhase().phase.mealPlan[3] = [{ id: 'p3', mealId: 'mB' }];   // Wed 17 — different
+    activeProgram().startDate = shiftDate(todayStr(), -new Date(todayStr() + 'T00:00:00').getDay());
+    currentNutritionBlock().mealPlan[1] = [{ id: 'p1', mealId: 'mA' }];   // Mon 15
+    currentNutritionBlock().mealPlan[2] = [{ id: 'p2', mealId: 'mA' }];   // Tue 16 — same as Monday
+    currentNutritionBlock().mealPlan[3] = [{ id: 'p3', mealId: 'mB' }];   // Wed 17 — different
     if (!STATE.workouts.find(w => w.id === 'wLower')) {
       STATE.workouts.push({ id: 'wLower', name: 'Lower Body', type: 'weights', t1: {}, t2a: {}, t2b: {}, t2c: {} });
     }
     // Mon and Wed but NOT Tue: the A/B/A case.
-    currentPhase().phase.exercisePlan = currentPhase().phase.exercisePlan || {};
-    currentPhase().phase.exercisePlan[1] = [planEntry('workout', 'wLower', null)];
-    currentPhase().phase.exercisePlan[2] = [];
-    currentPhase().phase.exercisePlan[3] = [planEntry('workout', 'wLower', null)];
+    currentTrainingBlock().exercisePlan = currentTrainingBlock().exercisePlan || {};
+    currentTrainingBlock().exercisePlan[1] = [planEntry('workout', 'wLower', null)];
+    currentTrainingBlock().exercisePlan[2] = [];
+    currentTrainingBlock().exercisePlan[3] = [planEntry('workout', 'wLower', null)];
     STATE.life.scheduleExceptions = [];
     saveState();
     VIEW.calCompare = ['2026-06-15', '2026-06-16', '2026-06-17'];
@@ -289,7 +289,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // and a ditto cannot rescue it.
   // render() is rAF-deferred, so the DOM read sits behind its own settle().
   await page.evaluate(() => {
-    STATE.life.habits = []; currentPhase().phase.mealPlan = {}; currentPhase().phase.exercisePlan = {};
+    STATE.life.habits = []; currentNutritionBlock().mealPlan = {}; currentTrainingBlock().exercisePlan = {};
     saveState(); render();
   });
   await settle(page);
@@ -334,8 +334,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.evaluate((snap) => {
     const s = JSON.parse(snap);
     STATE.reminders = s.reminders; STATE.budget.recurring = s.recurring;
-    STATE.life.habits = s.habits; STATE.diet.meals = s.meals; currentPhase().phase.mealPlan = s.mealPlan;
-    STATE.workouts = s.workouts; currentPhase().phase.exercisePlan = s.exercisePlan;
+    STATE.life.habits = s.habits; STATE.diet.meals = s.meals; currentNutritionBlock().mealPlan = s.mealPlan;
+    STATE.workouts = s.workouts; currentTrainingBlock().exercisePlan = s.exercisePlan;
     STATE.life.scheduleExceptions = s.exceptions;
     VIEW.calCompare = null;
     saveState();

@@ -46,24 +46,34 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // phase carries both a calorie target and a plan, so one run of four covers what two runs did.
     //
     // The origin is set so 'VO2 Max' starts exactly today: 10 + 18 + 10 = 38 weeks before it.
-    STATE.phaseOrigin = shiftDate(t, -(10 + 18 + 10) * 7);
-    STATE.phases = [
+    activeProgram().startDate = shiftDate(t, -(10 + 18 + 10) * 7);
+    adoptPhaseTimeline([
       newPhase({ id: 'p1', label: 'Opening cut', weeks: 10, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.8 }), calorieTarget: 2200, calorieSetOn: t, exercisePlan: mk(3) }),
       newPhase({ id: 'p2', label: 'Push', weeks: 18, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 }), calorieTarget: 2100, calorieSetOn: t, exercisePlan: mk(3) }),
       newPhase({ id: 'b1', label: 'Hypertrophy', weeks: 10, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 }), calorieTarget: 2100, calorieSetOn: t, exercisePlan: mk(3) }),
       newPhase({ id: 'b2', label: 'VO2 Max', weeks: 12, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 }), calorieTarget: 2100, calorieSetOn: t, exercisePlan: mk(5),
         activeRestWeeks: 2 }),
-    ];
+    ]);
     STATE.logs = {};
     saveState();
     return { workoutId: w.id };
   });
   const ids = await seed();
 
+  // Active rest is blocks now: a Deload marked restLead (week 1) then an Active rest block. These read
+  // the span back for a converted old-shape phase, by the id it had.
+  await page.evaluate(() => {
+    window.restWindowOf = (pid) => {
+      const tl = trainingTimeline().filter(e => e.block.legacyPhaseId === pid && (e.block.restLead || e.block.kind === 'activeRest'));
+      return tl.length ? { from: tl[0].startDate, to: tl[tl.length - 1].endDate, weeks: tl.reduce((n, e) => n + e.weeks, 0) } : null;
+    };
+    window.trainingBlockOf = (pid) => activeProgram().training.blocks.find(b => b.legacyPhaseId === pid && b.kind === 'training');
+  });
+
   // ---- 1. Where active rest sits, and what each of its weeks is ----
   const rest = await page.evaluate(() => {
-    const b2 = phaseTimeline().find(x => x.phase.id === 'b2');
-    const w = phaseActiveRestWindow(b2);
+    const b2 = phaseTimeline().find(x => x.phase.legacyPhaseId === 'b2');
+    const w = restWindowOf('b2');
     return {
       leadsTheBlock: w.from === b2.startDate,
       weeks: w.weeks,
@@ -72,7 +82,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       day8: activeRestKindForDate(shiftDate(w.from, 7)),
       lastDay: activeRestKindForDate(w.to),
       dayAfter: activeRestKindForDate(shiftDate(w.to, 1)),
-      inTheOtherBlock: activeRestKindForDate(phaseTimeline().find(x => x.phase.id === 'b1').startDate),
+      inTheOtherBlock: activeRestKindForDate(phaseTimeline().find(x => x.phase.legacyPhaseId === 'b1').startDate),
     };
   });
   console.log('active rest window:', rest);
@@ -85,15 +95,15 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // The heart of it: active rest is the absence of a workout, not a reduced one. And you
   // re-sensitise from what you were actually doing, not from the block that hasn't started yet.
   const plans = await page.evaluate(() => {
-    const b2 = phaseTimeline().find(x => x.phase.id === 'b2');
-    const w = phaseActiveRestWindow(b2);
+    const b2 = phaseTimeline().find(x => x.phase.legacyPhaseId === 'b2');
+    const w = restWindowOf('b2');
     const at = (d) => { const e = exercisePlanInEffect(d); return { src: e.source, label: e.label, n: weekPlanCount(e.plan).workouts }; };
     return {
       light: at(shiftDate(w.from, 8)),
       restDeload: at(w.from),
       afterTheRest: at(shiftDate(w.to, 1)),
-      previousBlock: weekPlanCount(STATE.phases[2].exercisePlan).workouts,
-      ownBlock: weekPlanCount(STATE.phases[3].exercisePlan).workouts,
+      previousBlock: weekPlanCount(trainingBlockOf('b1').exercisePlan).workouts,
+      ownBlock: weekPlanCount(trainingBlockOf('b2').exercisePlan).workouts,
     };
   });
   console.log('plans through active rest:', plans);
@@ -111,8 +121,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 3. Calories go to maintenance for the WHOLE span, not just its deload week ----
   const cals = await page.evaluate(() => {
-    const b2 = phaseTimeline().find(x => x.phase.id === 'b2');
-    const w = phaseActiveRestWindow(b2);
+    const b2 = phaseTimeline().find(x => x.phase.legacyPhaseId === 'b2');
+    const w = restWindowOf('b2');
     const at = (d) => { const c = calorieTargetForDate(d); return { cal: c.calories, src: c.source, label: c.label }; };
     return {
       restDeload: at(w.from),
@@ -130,25 +140,23 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (cals.ordinary.src !== 'phase') throw new Error('An ordinary day keeps the phase deficit');
 
   // ---- 4. It can't swallow its own block ----
+  // Converting an old phase caps its leading active rest at weeks - 1, and a one-week phase has none.
   const capped = await page.evaluate(() => {
+    const t = todayStr();
+    const keep = JSON.parse(JSON.stringify(STATE.programs));
     const out = {};
-    STATE.phases[3].activeRestWeeks = 0;
-    for (let i = 0; i < 20; i++) setPhaseActiveRest('b2', 1);
-    out.cappedAt = STATE.phases[3].activeRestWeeks;
-    out.blockWeeks = STATE.phases[3].weeks;
-    for (let i = 0; i < 30; i++) setPhaseActiveRest('b2', -1);
-    out.floor = STATE.phases[3].activeRestWeeks;
-    out.noWindow = phaseActiveRestWindow(phaseTimeline().find(x => x.phase.id === 'b2'));
-    // A one-week block has no room for any.
-    STATE.phases[3].weeks = 1; STATE.phases[3].activeRestWeeks = 1;
-    out.oneWeekBlock = phaseActiveRestWindow(phaseTimeline().find(x => x.phase.id === 'b2'));
-    STATE.phases[3].weeks = 12; STATE.phases[3].activeRestWeeks = 2;
-    saveState();   // these were direct writes; without this the reload below reads the older value
+    adoptPhaseTimeline([newPhase({ id: 'c1', label: 'C', weeks: 12, activeRestWeeks: 20 })], t);
+    out.cappedAt = restWindowOf('c1').weeks;
+    adoptPhaseTimeline([newPhase({ id: 'c1', label: 'C', weeks: 12, activeRestWeeks: 0 })], t);
+    out.noWindow = restWindowOf('c1');
+    adoptPhaseTimeline([newPhase({ id: 'c1', label: 'C', weeks: 1, activeRestWeeks: 1 })], t);
+    out.oneWeekBlock = restWindowOf('c1');
+    STATE.programs = keep;
+    saveState();
     return out;
   });
   console.log('capping:', capped);
-  if (capped.cappedAt !== capped.blockWeeks - 1) throw new Error('A block that is entirely active rest is not a block');
-  if (capped.floor !== 0) throw new Error('It floors at zero');
+  if (capped.cappedAt !== 11) throw new Error('A block that is entirely active rest is not a block');
   if (capped.noWindow !== null || capped.oneWeekBlock !== null) throw new Error('Zero weeks, or no room, means no window');
 
   // ---- 5. Phase boundaries, for the charts ----
@@ -216,30 +224,27 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!ui.chips.includes('Barbell Bench Press')) throw new Error('The lift should appear as a pickable metric');
   if (!ui.chips.includes('Body Weight')) throw new Error('Body weight is still there');
 
-  // The active-rest control lives in the phase EDITOR, which is a modal now and opens only when a
-  // phase is asked for by name — the folded card in the list is just name, dates and a summary.
+  // Active rest is a block of its own on the TRAINING track, with its own card and editor.
   await page.evaluate(() => {
-    switchTab('train'); setFitnessSubtab('goal');
-    openPhaseCard(currentPhase().phase.id);
+    switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('current');
+    openBlock(activeProgram().training.blocks.find(b => b.kind === 'activeRest').id);
   });
   await settle(page);
   const card = await page.evaluate(() => {
-    // Read the whole document, not #app: since 2026-09-18 the editor is hoisted out of #app to
-    // #overlayRoot, because every aesthetic makes #app a stacking context and a modal inside one
-    // renders UNDER the top and tab bars. See _hoistOverlays() and test_overlay_layering.js.
     const txt = document.body.innerText;
-    return { hasControl: /Leading active rest/.test(txt), showsWeeks: /2 wk/.test(txt) };
+    return { hasControl: /absence of a workout/.test(txt), showsKind: /ACTIVE REST|Active rest/.test(txt) };
   });
   console.log('block card:', card);
-  if (!card.hasControl || !card.showsWeeks) throw new Error('The block card should carry the active-rest control');
+  if (!card.hasControl || !card.showsKind) throw new Error('The Active rest block should open in the block editor');
+  await page.evaluate(() => closeBlock());
 
   await page.reload();
   await settle(page);
-  const persisted = await page.evaluate(() => (STATE.phases.find(p => p.id === 'b2') || {}).activeRestWeeks);
-  if (persisted !== 2) throw new Error('activeRestWeeks should persist');
+  const persisted = await page.evaluate(() => activeProgram().training.blocks.filter(b => b.legacyPhaseId === 'b2').map(b => b.kind + ':' + b.weeks).join(' '));
+  if (persisted !== 'deload:1 activeRest:1 training:9 deload:1') throw new Error('Active rest blocks should persist, got ' + persisted);
 
   await page.evaluate(() => {
-    STATE.phases = []; ensurePerpetualPhase();
+    adoptPhaseTimeline([newPhase({ label: 'Current block', weeks: null })], todayStr());
     STATE.logs = {}; STATE.workouts = []; STATE.weightLog = [];
     saveState();
   });

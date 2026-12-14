@@ -52,7 +52,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
         entries: { x1: { sets: [{ weight: lb, reps }] } } };
     });
     // The 'since' a target measures from is the PHASE start now, not a goal's.
-    STATE.phaseOrigin = shiftDate(t, -70);
+    activeProgram().startDate = shiftDate(t, -70);
     STATE.phases = [newPhase({ id: 'e1', label: 'Base', weeks: null })];
     STATE.exTargets = [];
     saveState();

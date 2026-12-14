@@ -11,7 +11,7 @@
 // §2 covers both, and §3 covers the fact that it runs on every load and must therefore be a no-op
 // the second time.
 const { chromium } = require('playwright');
-const { settle, appSource } = require('./helpers');
+const { settle, appSource, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -47,16 +48,20 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // the entry conversion has to reach every phase rather than just the one in effect.
   const migrated = await page.evaluate(() => {
     const old = e => ({ id: e.id, workoutId: e.workoutId });
+    STATE.phases = STATE.phases || [];
     STATE.goals = [{ id: 'goal1', kind: 'exercise', name: 'Block goal', startDate: '2026-01-01',
                      targetDate: '2026-06-01', archived: false, createdAt: 1 }];
     STATE.phases = [
-      { id: 'ph1', goalId: 'goal1', kind: 'exercise', label: 'Block A', weeks: 4, createdAt: 1,
+      { id: 'ph1', deloadTrailing: false, goalId: 'goal1', kind: 'exercise', label: 'Block A', weeks: 4, createdAt: 1,
         exercisePlan: { 0: [], 1: [old({ id: 'p1', workoutId: 'wB' }), old({ id: 'p2', workoutId: null })],
                         2: [], 3: [], 4: [], 5: [], 6: [] } },
-      { id: 'ph2', goalId: 'goal1', kind: 'exercise', label: 'Block B', weeks: 4, createdAt: 2,
+      { id: 'ph2', deloadTrailing: false, goalId: 'goal1', kind: 'exercise', label: 'Block B', weeks: 4, createdAt: 2,
         exercisePlan: { 0: [], 1: [], 2: [old({ id: 'p3', workoutId: 'wC' })], 3: [], 4: [], 5: [], 6: [] } },
     ];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    // An unconverted save: no programs yet, so loading runs the old migrations and then converts.
+    const raw = JSON.parse(JSON.stringify(STATE));
+    delete raw.programs; delete raw.programsMigrated; delete raw.legacyPhaseBackup;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
     return true;
   });
   await page.reload();
@@ -69,9 +74,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     };
     return {
       // Every phase there is, so the assertion can't miss one by naming them individually.
-      perPhase: (STATE.phases || []).map(p => read(p.exercisePlan)),
+      // Each old phase became a training block holding its plan.
+      perPhase: activeProgram().training.blocks.filter(b => b.exercisePlan).map(b => read(b.exercisePlan)),
       goalsGone: STATE.goals === undefined,
-      kindGone: (STATE.phases || []).every(p => p.kind === undefined && p.goalId === undefined),
+      kindGone: (STATE.legacyPhaseBackup.phases || []).every(p => p.kind === undefined && p.goalId === undefined),
     };
   });
   console.log('migrated:', JSON.stringify(after));
@@ -93,10 +99,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 3. It runs on every load, so it must be a no-op the second time ----
   const idempotent = await page.evaluate(() => {
-    const before = JSON.stringify(currentPhase().phase.exercisePlan);
-    migrateWeekPlanEntries(currentPhase().phase.exercisePlan);
-    migrateWeekPlanEntries(currentPhase().phase.exercisePlan);
-    return { same: JSON.stringify(currentPhase().phase.exercisePlan) === before };
+    const before = JSON.stringify(currentTrainingBlock().exercisePlan);
+    migrateWeekPlanEntries(currentTrainingBlock().exercisePlan);
+    migrateWeekPlanEntries(currentTrainingBlock().exercisePlan);
+    return { same: JSON.stringify(currentTrainingBlock().exercisePlan) === before };
   });
   console.log('idempotent:', idempotent);
   if (!idempotent.same) throw new Error('Running the migration again must change nothing');
@@ -124,7 +130,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const consumers = await page.evaluate(() => {
     // Back to one perpetual phase -- an empty STATE.phases is no longer a state the app can be in,
     // since every plan belongs to a phase and ensurePerpetualPhase() guarantees one exists.
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     // Its own workout rather than whatever happens to be in STATE: the tests share a file:// origin,
     // so borrowing one makes this depend on what ran before it.
     if (!Array.isArray(STATE.workouts)) STATE.workouts = [];
@@ -132,21 +138,21 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const w = STATE.workouts[STATE.workouts.length - 1];
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
-    currentPhase().phase.exercisePlan = EMPTY_WEEK_PLAN();
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', w.id)];
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
+    currentTrainingBlock().exercisePlan = EMPTY_WEEK_PLAN();
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', w.id)];
     STATE.life.scheduleExceptions = [];
     saveState();
     const model = dayModel(todayStr());
-    const copied = copyWeekPlan(currentPhase().phase.exercisePlan);
+    const copied = copyWeekPlan(currentTrainingBlock().exercisePlan);
     return {
       dayModelWorkouts: model.workouts.map(x => x.id),
       hasPlan: hasWeekdayPlan(wd, todayStr()),
-      count: weekPlanCount(currentPhase().phase.exercisePlan),
+      count: weekPlanCount(currentTrainingBlock().exercisePlan),
       // A copy must be a COPY: sharing the object would make editing a new block rewrite the old one.
       copiedRef: copied[wd][0].refId,
       copiedKind: copied[wd][0].kind,
-      freshId: copied[wd][0].id !== currentPhase().phase.exercisePlan[wd][0].id,
+      freshId: copied[wd][0].id !== currentTrainingBlock().exercisePlan[wd][0].id,
       wid: w.id,
     };
   });
@@ -162,17 +168,17 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const w = STATE.workouts.find(x => x.id === 'wPlanTest');
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
     const planWith = () => { const p = EMPTY_WEEK_PLAN(); p[wd] = [planEntry('workout', w.id)]; return p; };
     // Two phases, both holding the workout: a sweep that only reached the current one would pass
     // against a single phase and leave a dangling reference in every other.
-    STATE.phases = [
+    adoptPhaseTimeline([
       newPhase({ id: 'phA', label: 'A', weeks: 4, exercisePlan: planWith() }),
       newPhase({ id: 'phB', label: 'B', weeks: null, exercisePlan: planWith() }),
-    ];
+    ]);
     deleteWorkout(w.id);
     confirmYes();
-    return STATE.phases.map(p => (p.exercisePlan[wd] || []).length);
+    return activeProgram().training.blocks.filter(b => b.exercisePlan).map(p => (p.exercisePlan[wd] || []).length);
   });
   console.log('entries left per phase after delete:', deleted);
   if (deleted.some(n => n !== 0)) {
@@ -199,7 +205,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // skill without a budget, which is why the starter asks for one.
   const onPlan = await page.evaluate(() => {
     STATE.skills = []; STATE.skillTargets = []; STATE.skillSession = null;
-    STATE.phases = []; ensurePerpetualPhase(); STATE.life.scheduleExceptions = [];
+    freshPhase(); STATE.life.scheduleExceptions = [];
     const skill = registerSkill(defaultSkill('Guitar'));
     const l = defaultSkillList('Chords', false);
     const it = defaultSkillItem('Em');
@@ -208,21 +214,21 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     skill.lists = [l];
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wPlanTest' && w.id !== 'wPlanTest2');
     STATE.workouts.push({ id: 'wPlanTest', name: 'Plan Test', type: 'weights', t3: [] });
     // A second workout for the kind-switch below: the same workout twice in one rotation is
     // refused (a rotation is one pass through the plan), and wPlanTest is already on this day.
     STATE.workouts.push({ id: 'wPlanTest2', name: 'Plan Test 2', type: 'weights', t3: [] });
-    currentPhase().phase.exercisePlan = EMPTY_WEEK_PLAN();
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wPlanTest'), planEntry('skill', skill.id, 25)];
+    currentTrainingBlock().exercisePlan = EMPTY_WEEK_PLAN();
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wPlanTest'), planEntry('skill', skill.id, 25)];
     saveState();
     const model = dayModel(todayStr());
     return {
       skillId: skill.id, wd,
       workouts: model.workouts.map(w => w.id),
       practice: model.practice.map(p => ({ name: p.skill.name, minutes: p.minutes })),
-      count: weekPlanCount(currentPhase().phase.exercisePlan),
+      count: weekPlanCount(currentTrainingBlock().exercisePlan),
       // The starter reads the plan rather than being handed a number.
       plannedMins: plannedPracticeMinutes(skill.id),
       noPlanMins: plannedPracticeMinutes('nope'),
@@ -258,7 +264,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // The Planner offers skills, round-trips the "kind:id" value, and keeps minutes with the kind.
   const planner = await page.evaluate(a => {
     VIEW.plannerDate = null;
-    const entry = currentPhase().phase.exercisePlan[a.wd][1];
+    const entry = currentTrainingBlock().exercisePlan[a.wd][1];
     const picker = renderPlanWorkoutEntry(a.wd, planEntry('workout', null));
     const filled = renderPlanWorkoutEntry(a.wd, entry);
     // Switching a skill entry to a workout must drop minutes -- they mean nothing on a workout.
@@ -292,9 +298,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const clip = await page.evaluate(a => {
     copyDayWorkoutPlan(a.wd);
     const target = (a.wd + 3) % 7;
-    currentPhase().phase.exercisePlan[target] = [];
+    currentTrainingBlock().exercisePlan[target] = [];
     pasteDayWorkoutPlan(target);
-    return currentPhase().phase.exercisePlan[target].map(e => ({ kind: e.kind, refId: e.refId, minutes: e.minutes }));
+    return currentTrainingBlock().exercisePlan[target].map(e => ({ kind: e.kind, refId: e.refId, minutes: e.minutes }));
   }, onPlan);
   console.log('pasted:', JSON.stringify(clip));
   if (clip.length !== 2) throw new Error('Both entries paste');
@@ -305,7 +311,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // silently dropping a day you committed to would be the app deciding rather than reporting.
   const archived = await page.evaluate(a => {
     archiveSkill(a.skillId);
-    const row = renderPlanWorkoutEntry(a.wd, currentPhase().phase.exercisePlan[a.wd].find(e => e.kind === 'skill'));
+    const row = renderPlanWorkoutEntry(a.wd, currentTrainingBlock().exercisePlan[a.wd].find(e => e.kind === 'skill'));
     const model = dayModel(todayStr());
     unarchiveSkill(a.skillId);
     return { renders: /Guitar/.test(row), flagged: /ARCHIVED/.test(row), stillOnDay: model.practice.length };
@@ -315,7 +321,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (archived.stillOnDay !== 1) throw new Error('...and still shows on the day, rather than vanishing');
 
   await page.evaluate(() => { STATE.skills = []; STATE.skillSession = null; saveState(); });
-  await page.evaluate(() => { STATE.phases = []; STATE.goals = []; saveState(); });
+  await page.evaluate(() => { freshPhase(); saveState(); });
   await browser.close();
   if (errors.length > 0) { console.log('ERRORS:', errors); process.exit(1); }
   console.log('test_plan_entries.js: PASS');

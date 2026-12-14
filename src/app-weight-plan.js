@@ -119,31 +119,6 @@ function phaseSignedPct(phase) {
   return sum / weeks;
 }
 
-// Turning the toggle ON seeds every week from the flat rate, so the plan you had is the plan you
-// start editing rather than a grid of zeroes. Turning it OFF keeps the flat rate that was already
-// there -- the per-week values are dropped, which is the honest reading of "no longer varying".
-function togglePhaseWeekRates(id) {
-  const p = anyPhaseById(id);
-  const g = phaseWeightGoal(p);
-  if (!g) return;
-  if (Array.isArray(g.weekRates)) {
-    g.weekRates = null;
-  } else {
-    const weeks = Math.max(1, Number(p.weeks) || PHASE_DEFAULT_WEEKS);
-    const flat = Math.abs(Number(g.ratePctPerWeek) || 0);
-    g.weekRates = new Array(weeks).fill(flat);
-  }
-  saveState(); render();
-}
-function updateWeekRate(id, weekIndex, value) {
-  const p = anyPhaseById(id);
-  const g = phaseWeightGoal(p);
-  if (!g || !Array.isArray(g.weekRates)) return;
-  const n = Math.abs(Number(value));
-  if (!isFinite(n)) return;
-  g.weekRates[weekIndex] = Math.round(n * 100) / 100;
-  saveState(); render();
-}
 
 // Setting a weight goal, clearing it, and changing its direction.
 //
@@ -152,12 +127,17 @@ function updateWeekRate(id, weekIndex, value) {
 function setPhaseWeightGoal(id, direction) {
   const p = anyPhaseById(id);
   if (!p) return;
-  if (direction === 'none') { p.weightGoal = null; saveState(); render(); return; }
+  if (direction === 'none') { p.weightGoal = null; if ('kind' in p) p.kind = 'open'; saveState(); render(); return; }
   if (!PHASE_DIRECTIONS.some(d => d.key === direction)) return;
   const g = p.weightGoal || newWeightGoal();
   g.direction = direction;
   if (direction === 'maintain') { g.ratePctPerWeek = 0; g.weekRates = null; }
   p.weightGoal = g;
+  // A nutrition block's kind follows its goal (Diet break / Reverse are maintain-direction kinds of
+  // their own, so they keep their kind when set to maintain).
+  if ('kind' in p && !(direction === 'maintain' && (p.kind === 'dietBreak' || p.kind === 'reverse'))) {
+    p.kind = DIRECTION_TO_NUTRITION_KIND[direction] || 'maintain';
+  }
   saveState(); render();
 }
 function updateWeightGoalRate(id, value) {
@@ -199,7 +179,7 @@ function updateWeightGoalRate(id, value) {
 // Falls back to today only when there is no phase origin at all, in which case there is no plan to
 // walk either.
 function weightWeekGridOrigin() {
-  return STATE.phaseOrigin || todayStr();
+  return programNutritionStart() || todayStr();
 }
 
 // How far back the walk looks. A six-week run plus a six-week clear is twelve, so a year is ample

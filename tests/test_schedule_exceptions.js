@@ -36,7 +36,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     schedules: JSON.parse(JSON.stringify(STATE.life.schedules)),
     exceptions: JSON.parse(JSON.stringify(STATE.life.scheduleExceptions || [])),
     reminders: JSON.parse(JSON.stringify(STATE.reminders)),
-    exercisePlan: JSON.parse(JSON.stringify(currentPhase().phase.exercisePlan)),
+    exercisePlan: JSON.parse(JSON.stringify(currentTrainingBlock().exercisePlan)),
     habits: JSON.parse(JSON.stringify(STATE.life.habits)),
   }));
 
@@ -59,10 +59,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // Anchor the rotation on THIS week's Sunday so slot == weekday -- this fixture writes by weekday.
     // Any Sunday does that for every date (slot is days-since-start mod 7), and this one keeps the
     // origin on or before today so currentPhase() still resolves; the fixture's own date is ahead.
-    STATE.phaseOrigin = shiftDate(todayStr(), -new Date(todayStr() + 'T00:00:00').getDay());
+    activeProgram().startDate = shiftDate(todayStr(), -new Date(todayStr() + 'T00:00:00').getDay());
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wTest');
     STATE.workouts.push({ id: 'wTest', name: 'Lower Body', type: 'weights', style: 'P-Zero (GZCL)', exercises: [] });
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wTest')];
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wTest')];
     STATE.life.habits = [{ id: 'h1', name: 'No drinking', startDate: '2026-01-01', endDate: null, createdAt: 1 }];
     saveState();
   });
@@ -228,7 +228,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     STATE.life.schedules = snap.schedules;
     STATE.life.scheduleExceptions = snap.exceptions;
     STATE.reminders = snap.reminders;
-    currentPhase().phase.exercisePlan = snap.exercisePlan;
+    currentTrainingBlock().exercisePlan = snap.exercisePlan;
     STATE.life.habits = snap.habits;
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wTest');
     saveState();

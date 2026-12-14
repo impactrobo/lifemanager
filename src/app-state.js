@@ -489,33 +489,40 @@ function migrateState() {
       });
     });
   });
-  migratePhasesToOneTimeline();
-  ensurePerpetualPhase();
-  // Called HERE, unconditionally, and not only from inside migratePhasesToOneTimeline(): that one
-  // returns early for any save that is already one timeline, and a save from between the two
-  // migrations has flat direction/ratePctPerWeek with no weightGoal yet. Without this call,
-  // normalisePhaseWeightGoals() below would see an undefined weightGoal, set it to null, and drop
-  // the rate on the floor. Idempotent, so running it twice on an older save costs nothing.
-  migratePhaseWeightGoals();
-  normalisePhaseWeightGoals();
-  // After the perpetual phase exists and the timeline is computable: it re-indexes each phase's
-  // plan from absolute weekday to position-in-rotation, which needs the phase's start date.
-  migratePlansToRotationSlots();
   // Category-tier TM adjustments re-anchor from the retired global cycle counter to a date.
   migrateTierAdjustmentsToDates();
-  // Every phase now carries BOTH plans, so both get the same normalisation -- a malformed one would
-  // break every weekday read through it, and guarding seven array lookups at each call site is more
-  // expensive than fixing it once here.
-  STATE.phases.forEach(p => {
-    if (!p.exercisePlan || typeof p.exercisePlan !== 'object') p.exercisePlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
-    if (!p.mealPlan || typeof p.mealPlan !== 'object') p.mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
-    for (let d = 0; d <= 6; d++) {
-      if (!Array.isArray(p.exercisePlan[d])) p.exercisePlan[d] = [];
-      if (!Array.isArray(p.mealPlan[d])) p.mealPlan[d] = [];
-    }
-    // Every phase carries its OWN copy of a plan, so the entry conversion has to reach all of them.
-    migrateWeekPlanEntries(p.exercisePlan);
-  });
+  // ---- Phases -> Phases & Blocks (docs/PHASE_BLOCKS_SPEC.md) ----
+  // The old phase-timeline migrations only ever need to run on a save that hasn't been converted
+  // yet: they bring an old save up to the last shape programsFromLegacy() knows how to read. After
+  // that, STATE.phases is gone (filed under STATE.legacyPhaseBackup) and only programs are normalised.
+  if (!STATE.programsMigrated) {
+    migratePhasesToOneTimeline();
+    ensurePerpetualPhase();
+    // Called HERE, unconditionally, and not only from inside migratePhasesToOneTimeline(): that one
+    // returns early for any save that is already one timeline, and a save from between the two
+    // migrations has flat direction/ratePctPerWeek with no weightGoal yet. Without this call,
+    // normalisePhaseWeightGoals() below would see an undefined weightGoal, set it to null, and drop
+    // the rate on the floor. Idempotent, so running it twice on an older save costs nothing.
+    migratePhaseWeightGoals();
+    normalisePhaseWeightGoals();
+    // After the perpetual phase exists and the timeline is computable: it re-indexes each phase's
+    // plan from absolute weekday to position-in-rotation, which needs the phase's start date.
+    migratePlansToRotationSlots();
+    // Every phase now carries BOTH plans, so both get the same normalisation -- a malformed one would
+    // break every weekday read through it, and guarding seven array lookups at each call site is more
+    // expensive than fixing it once here.
+    STATE.phases.forEach(p => {
+      if (!p.exercisePlan || typeof p.exercisePlan !== 'object') p.exercisePlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+      if (!p.mealPlan || typeof p.mealPlan !== 'object') p.mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+      for (let d = 0; d <= 6; d++) {
+        if (!Array.isArray(p.exercisePlan[d])) p.exercisePlan[d] = [];
+        if (!Array.isArray(p.mealPlan[d])) p.mealPlan[d] = [];
+      }
+      // Every phase carries its OWN copy of a plan, so the entry conversion has to reach all of them.
+      migrateWeekPlanEntries(p.exercisePlan);
+    });
+  }
+  migratePhasesToPrograms();
   if (STATE.settings.waterTargetMl == null) {
     STATE.settings.waterTargetMl = STATE.settings.waterTarget != null
       ? Math.round(Number(STATE.settings.waterTarget) * 250) : 2000;

@@ -36,9 +36,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const cut = await page.evaluate(() => {
     const t = todayStr();
     STATE.weightLog = [];
-    STATE.phaseOrigin = shiftDate(t, -7 * 8);
-    STATE.phases = [newPhase({ id: 'p1', label: 'Cut', weeks: 8,
-      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })];
+    activeProgram().startDate = shiftDate(t, -7 * 8);
+    adoptPhaseTimeline([newPhase({ id: 'p1', label: 'Cut', weeks: 8,
+      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })]);
     saveState();
     const s = extremeCutState();
     return { flagged: s.flagged, html: renderExtremeCutNotice() };
@@ -70,9 +70,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // extreme cut AT THAT POINT", i.e. when it trips.
   const building = await page.evaluate(() => {
     const t = todayStr();
-    STATE.phaseOrigin = shiftDate(t, -7 * 3);
-    STATE.phases = [newPhase({ id: 'p2', label: 'Cut', weeks: 3,
-      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })];
+    activeProgram().startDate = shiftDate(t, -7 * 3);
+    adoptPhaseTimeline([newPhase({ id: 'p2', label: 'Cut', weeks: 3,
+      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })]);
     saveState();
     const s = extremeCutState();
     return { building: s.building, flagged: s.flagged, html: renderExtremeCutNotice() };
@@ -249,9 +249,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const cutVisible = await page.evaluate(() => {
     const t = todayStr();
     STATE.weightLog = [];
-    STATE.phaseOrigin = shiftDate(t, -7 * 8);
-    STATE.phases = [newPhase({ id: 'p9', label: 'Cut', weeks: 8,
-      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })];
+    activeProgram().startDate = shiftDate(t, -7 * 8);
+    adoptPhaseTimeline([newPhase({ id: 'p9', label: 'Cut', weeks: 8,
+      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.5 }) })]);
     saveState();
     switchTab('train'); NAV.fitnessSubtab = 'phases'; setPhasesSubtab('goal');
     return null;

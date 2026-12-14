@@ -995,11 +995,10 @@ function defaultState() {
     // optionally carries rather than the thing that owns it. STATE.goals used to be that owner and
     // is gone -- see migratePhasesToOneTimeline(). phaseOrigin anchors the sequence, which runs back
     // to back from it, so start dates stay derived rather than stored.
-    phases: [],
-    // Phases built but not placed in the sequence. phaseTimeline() never sees these -- see the
-    // SHELF block in app-phases.js for why adding a phase no longer starts it.
-    phaseShelf: [],
-    phaseOrigin: null,
+    // Phases & Blocks (docs/PHASE_BLOCKS_SPEC.md): each program is a Phase with a nutrition track and
+    // a training track of blocks. The old phase timeline (phases / phaseShelf / phaseOrigin) is
+    // converted on load by migratePhasesToPrograms() and filed under legacyPhaseBackup.
+    programs: [],
     // Lifts you ADDED. The shipped LIFT_LIBRARY is never copied in here -- allLifts()
     // concatenates them, so the shipped list can grow between releases with no migration.
     lifts: [],

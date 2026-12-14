@@ -67,13 +67,13 @@ const EMOJI = /[⌚-⌛⏩-⏺▪-➿⬀-⯿️\u{1F000}-\u{1FAFF}]/u;
   // branch — which proves almost nothing about six distinct characters. Same fixture shape as
   // test_weekly_review.js: Sunday-anchored phase, three planned sessions, two of them logged.
   const snapshot = await page.evaluate(() => JSON.stringify({
-    naviId: STATE.naviId, phases: STATE.phases, workouts: STATE.workouts,
-    logs: STATE.logs, origin: STATE.phaseOrigin, habits: STATE.life.habits,
+    naviId: STATE.naviId, programs: JSON.parse(JSON.stringify(STATE.programs)), workouts: STATE.workouts,
+    logs: STATE.logs, origin: activeProgram().startDate, habits: STATE.life.habits,
   }));
   const built = await page.evaluate(() => {
-    STATE.phaseOrigin = '2026-05-31';           // a Sunday, before the reviewed week
-    STATE.phases = [{ id: 'ph1', label: 'Test Block', weeks: null, rotationDays: 7,
-                      mealRotation: 'week', weightGoal: null }];
+    activeProgram().startDate = '2026-05-31';           // a Sunday, before the reviewed week
+    adoptPhaseTimeline([{ id: 'ph1', label: 'Test Block', weeks: null, rotationDays: 7,
+                      mealRotation: 'week', weightGoal: null }]);
     STATE.workouts = [];
     const mk = (id, name) => { const w = createWorkout('weights', 'P-Zero (GZCL)'); w.id = id; w.name = name;
       w.t1 = { enabled: true, liftId: 'bb-bench', variant: 'regular' };
@@ -84,7 +84,7 @@ const EMOJI = /[⌚-⌛⏩-⏺▪-➿⬀-⯿️\u{1F000}-\u{1FAFF}]/u;
     plan[1] = [{ id: uid(), kind: 'workout', refId: 'wPush' }];   // slot 1 = Monday
     plan[3] = [{ id: uid(), kind: 'workout', refId: 'wPull' }];
     plan[5] = [{ id: uid(), kind: 'workout', refId: 'wLegs' }];
-    STATE.phases[0].exercisePlan = plan;
+    activeProgram().training.blocks[0].exercisePlan = plan;
     const mon = shiftDate(mondayOf(todayStr()), -7);              // a COMPLETE week, not the live one
     STATE.logs = {};
     // Two of three done, one of them modded — so the "some done" branch and the modded line both fire.
@@ -298,11 +298,11 @@ const EMOJI = /[⌚-⌛⏩-⏺▪-➿⬀-⯿️\u{1F000}-\u{1FAFF}]/u;
   await page.evaluate((snap) => {
     const s = JSON.parse(snap);
     STATE.naviId = s.naviId;
-    STATE.phases = s.phases; STATE.workouts = s.workouts; STATE.logs = s.logs;
-    STATE.phaseOrigin = s.origin; STATE.life.habits = s.habits;
+    STATE.programs = s.programs; STATE.workouts = s.workouts; STATE.logs = s.logs;
+    activeProgram().startDate = s.origin; STATE.life.habits = s.habits;
     saveState();
   }, snapshot);
-  const restored = await page.evaluate(() => ({ phases: STATE.phases.length, workouts: STATE.workouts.length, logs: Object.keys(STATE.logs).length, navi: STATE.naviId }));
+  const restored = await page.evaluate(() => ({ phases: STATE.programs.length, workouts: STATE.workouts.length, logs: Object.keys(STATE.logs).length, navi: STATE.naviId }));
   console.log('restored:', restored);
   if (restored.navi !== null) throw new Error('Cleanup should leave no Navi selected: ' + JSON.stringify(restored));
   await browser.close();

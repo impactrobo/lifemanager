@@ -50,9 +50,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const built = await page.evaluate(() => {
     // Sunday-anchored so a rotation slot lines up with a weekday, the same trick the rotation tests
     // use — otherwise "Monday" means nothing to a plan keyed by position in a rotation.
-    STATE.phaseOrigin = '2026-05-31';           // a Sunday, before the reviewed week
-    STATE.phases = [{ id: 'ph1', label: 'Test Block', weeks: null, rotationDays: 7,
-                      mealRotation: 'week', weightGoal: null }];
+    activeProgram().startDate = '2026-05-31';           // a Sunday, before the reviewed week
+    adoptPhaseTimeline([{ id: 'ph1', label: 'Test Block', weeks: null, rotationDays: 7,
+                      mealRotation: 'week', weightGoal: null }]);
     STATE.workouts = [];
     const push = createWorkout('weights', 'P-Zero (GZCL)');
     push.id = 'wPush'; push.name = 'Push';
@@ -72,7 +72,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     plan[1] = [{ id: uid(), kind: 'workout', refId: 'wPush' }];
     plan[3] = [{ id: uid(), kind: 'workout', refId: 'wPull' }];
     plan[5] = [{ id: uid(), kind: 'workout', refId: 'wLegs' }];
-    STATE.phases[0].exercisePlan = plan;
+    activeProgram().training.blocks[0].exercisePlan = plan;
     STATE.logs = {};
     saveState();
     return { monday: shiftDate(mondayOf(todayStr()), -7), today: todayStr() };

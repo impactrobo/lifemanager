@@ -50,9 +50,17 @@ function deepCopy(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 function programsFromLegacy(phases, origin, shelf) {
   const list = Array.isArray(phases) ? phases : [];
   const out = { programs: [], savedBlocks: [] };
+  // The shelf is gone: a phase built but not placed becomes a PLANNED Phase with no start date yet.
   (Array.isArray(shelf) ? shelf : []).forEach(p => {
     const pair = splitLegacyPhase(p, null);
     out.savedBlocks.push({ id: uid(), label: p.label || 'Saved block', nutrition: pair.nutrition, training: pair.training });
+    out.programs.push({
+      id: uid(), name: p.label || 'Planned phase', startDate: null, status: 'planned',
+      targetWeightLb: null, targetDate: null,
+      nutrition: { offsetDays: 0, blocks: pair.nutritionBlocks },
+      training: { offsetDays: 0, blocks: pair.training },
+      migratedFrom: 'shelf', createdAt: Date.now(),
+    });
   });
   if (!list.length) return out;
   const program = {
@@ -69,10 +77,10 @@ function programsFromLegacy(phases, origin, shelf) {
   };
   list.forEach((p, i) => {
     const pair = splitLegacyPhase(p, i);
-    program.nutrition.blocks.push(pair.nutrition);
+    pair.nutritionBlocks.forEach(b => program.nutrition.blocks.push(b));
     pair.training.forEach(b => program.training.blocks.push(b));
   });
-  out.programs.push(program);
+  out.programs.unshift(program);
   return out;
 }
 
@@ -83,7 +91,9 @@ function splitLegacyPhase(p, index) {
   const g = p.weightGoal || null;
   const label = p.label || 'Phase';
   const nutrition = {
-    id: uid(),
+    // The old phase's id carries over to its nutrition block, so anything that stored or passes that
+    // id (calorie setters, open editors) still finds the same diet. Ids stay unique: one phase, one id.
+    id: p.id || uid(),
     kind: g ? (DIRECTION_TO_NUTRITION_KIND[g.direction] || 'maintain') : 'open',
     label,
     weeks: W,
@@ -129,7 +139,45 @@ function splitLegacyPhase(p, index) {
     }
     training.push(d);
   }
-  return { nutrition, training };
+  return { nutrition, nutritionBlocks: splitByWeekRates(nutrition), training };
+}
+
+// Per-week rates ("vary by week") are retired: a different rate is a different block. A Cut whose
+// weeks ran 0.5, 0.5, 0.75, 0.75 becomes two back-to-back Cut blocks of 2 weeks each -- same rate every
+// week, same dates. Past the end of a short list the flat rate carried on, so it still does: those weeks
+// join the last run if it matches, or become a block of their own. Meals on the workout rotation keep
+// their anchor (mealAnchorDays) so splitting the block doesn't move a single meal.
+function splitByWeekRates(block) {
+  const g = block.weightGoal;
+  if (!g || !Array.isArray(g.weekRates) || !g.weekRates.length) {
+    if (g) g.weekRates = null;
+    return [block];
+  }
+  const flat = Math.abs(Number(g.ratePctPerWeek) || 0);
+  const rateAt = w => { const v = g.weekRates[w]; return v == null ? flat : Math.abs(Number(v) || 0); };
+  const listed = block.weeks == null ? g.weekRates.length : block.weeks;
+  const runs = [];
+  for (let w = 0; w < listed; w++) {
+    const r = rateAt(w);
+    if (runs.length && runs[runs.length - 1].rate === r) runs[runs.length - 1].weeks++;
+    else runs.push({ rate: r, weeks: 1, from: w });
+  }
+  if (block.weeks == null) {
+    // Open-ended: everything after the list runs at the flat rate, for ever.
+    if (runs.length && runs[runs.length - 1].rate === flat) runs[runs.length - 1].weeks = null;
+    else runs.push({ rate: flat, weeks: null, from: listed });
+  }
+  if (runs.length === 1) {
+    g.ratePctPerWeek = runs[0].rate; g.weekRates = null;
+    return [block];
+  }
+  return runs.map((run, i) => Object.assign(deepCopy(block), {
+    id: i === 0 ? block.id : uid(),
+    label: block.label + (i === 0 ? '' : ' (' + (i + 1) + ')'),
+    weeks: run.weeks,
+    weightGoal: Object.assign({}, g, { ratePctPerWeek: run.rate, weekRates: null }),
+    mealAnchorDays: -run.from * 7,
+  }));
 }
 
 // ---------------- Timelines ----------------
@@ -250,7 +298,8 @@ function pgMealPlanInEffect(dateStr, programs) {
 function pgMealSlotFor(entry, dateStr) {
   if (entry.block.mealRotation === 'workout') {
     const n = Math.round(Number(entry.block.mealRotationDays)) || ROTATION_DAYS_DEFAULT;
-    return ((daysBetween(entry.startDate, dateStr) % n) + n) % n;
+    const anchor = shiftDate(entry.startDate, Number(entry.block.mealAnchorDays) || 0);
+    return ((daysBetween(anchor, dateStr) % n) + n) % n;
   }
   return new Date(dateStr + 'T12:00:00').getDay();
 }
@@ -278,4 +327,86 @@ function pgCalorieTargetForDate(dateStr, programs) {
   if (e && e.block.calorieTarget != null) return { calories: Math.round(e.block.calorieTarget), source: 'block', entry: e };
   if (STATE.diet.tdee) return { calories: Math.round(STATE.diet.tdee), source: 'tdee', entry: null };
   return null;
+}
+
+// ---------------- The switch-over (stage 3a) ----------------
+// Runs on every load. The first time (no STATE.programsMigrated) it converts the phase timeline and
+// shelf into programs and files the old keys under STATE.legacyPhaseBackup -- kept, not deleted, so
+// nothing about the conversion is unrecoverable. Every later load only normalises.
+function migratePhasesToPrograms() {
+  if (!STATE.programsMigrated) {
+    const conv = programsFromLegacy(STATE.phases || [], STATE.phaseOrigin || null, STATE.phaseShelf || []);
+    STATE.programs = conv.programs;
+    STATE.legacyPhaseBackup = { phases: STATE.phases || [], phaseOrigin: STATE.phaseOrigin || null, phaseShelf: STATE.phaseShelf || [] };
+    STATE.programsMigrated = todayStr();
+  }
+  delete STATE.phases;
+  delete STATE.phaseOrigin;
+  delete STATE.phaseShelf;
+  if (!Array.isArray(STATE.programs)) STATE.programs = [];
+  // A fresh install (or a save with no phases at all) still gets one open-ended Phase, the way
+  // ensurePerpetualPhase() always guaranteed one -- so Daily / Planner have something to plan onto.
+  if (!STATE.programs.some(p => programStatusOf(p) === 'active') && !STATE.programs.some(p => programStatusOf(p) === 'ended')) {
+    STATE.programs.unshift(newOpenProgram(earliestLoggedDate() || todayStr()));
+  }
+  STATE.programs.forEach(normaliseProgram);
+}
+function newOpenProgram(startDate) {
+  return {
+    id: uid(), name: 'My plan', startDate, status: 'active', targetWeightLb: null, targetDate: null,
+    nutrition: { offsetDays: 0, blocks: [newNutritionBlock({ weeks: null, label: 'Current block' })] },
+    training: { offsetDays: 0, blocks: [newTrainingBlock({ weeks: null, label: 'Current block' })] },
+    createdAt: Date.now(),
+  };
+}
+function newNutritionBlock(over) {
+  return Object.assign({
+    id: uid(), kind: 'open', label: 'No target', weeks: PHASE_DEFAULT_WEEKS,
+    weightGoal: null, calorieTarget: null, calorieSetOn: null, pinned: false,
+    mealPlan: EMPTY_MEAL_PLAN(), mealRotation: 'week', mealRotationDays: ROTATION_DAYS_DEFAULT,
+  }, over || {});
+}
+function newTrainingBlock(over) {
+  return Object.assign({
+    id: uid(), kind: 'training', label: 'Training', weeks: PHASE_DEFAULT_WEEKS,
+    exercisePlan: EMPTY_WEEK_PLAN(), workoutRotationDays: ROTATION_DAYS_DEFAULT, rotationAnchorDays: 0,
+    deloadStyle: null, plansKeyedBy: 'slot',
+  }, over || {});
+}
+// Every plan an object of arrays; a perpetual block only ever last; legacy plan entries upgraded.
+function normaliseProgram(p) {
+  ['nutrition', 'training'].forEach(k => {
+    if (!p[k] || typeof p[k] !== 'object') p[k] = { offsetDays: 0, blocks: [] };
+    if (!Array.isArray(p[k].blocks)) p[k].blocks = [];
+    const at = p[k].blocks.findIndex(b => b.weeks == null);
+    if (at >= 0 && at < p[k].blocks.length - 1) p[k].blocks.length = at + 1;
+  });
+  p.training.blocks.forEach(b => {
+    // A block that owns a plan always has one, even from a malformed save.
+    const ownsPlan = b.kind === 'training' || b.kind === 'retest' || b.planFrom === 'own';
+    if (ownsPlan && (!b.exercisePlan || typeof b.exercisePlan !== 'object')) b.exercisePlan = emptyRotationPlan(rotationDaysOf(b));
+    if (b.exercisePlan && typeof b.exercisePlan === 'object') {
+      const n = Math.max(rotationDaysOf(b), planSlotCount(b.exercisePlan));
+      for (let d = 0; d < n; d++) if (!Array.isArray(b.exercisePlan[d])) b.exercisePlan[d] = [];
+      migrateWeekPlanEntries(b.exercisePlan);
+    }
+  });
+  p.nutrition.blocks.forEach(b => {
+    if (b.mealPlan && typeof b.mealPlan === 'object') {
+      for (let d = 0; d < Math.max(7, planSlotCount(b.mealPlan)); d++) if (!Array.isArray(b.mealPlan[d])) b.mealPlan[d] = [];
+    }
+    if (b.weightGoal && Array.isArray(b.weightGoal.weekRates)) b.weightGoal.weekRates = null;
+  });
+}
+
+// Replace the ACTIVE Phase with a converted old-style phase timeline -- for restoring a backup made
+// before Phases & Blocks, and for fixtures written in the old shape. `origin` defaults to the active
+// Phase's start. Other (planned / past) Phases are left alone.
+function adoptPhaseTimeline(phases, origin) {
+  const start = origin || (activeProgram() && activeProgram().startDate) || todayStr();
+  const conv = programsFromLegacy(phases || [], start, []);
+  const others = (STATE.programs || []).filter(p => programStatusOf(p) !== 'active');
+  STATE.programs = conv.programs.concat(others);
+  STATE.programs.forEach(normaliseProgram);
+  return activeProgram();
 }

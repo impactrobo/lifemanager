@@ -6,7 +6,7 @@
 // rather than checking a threshold, and the cases that matter are the ones where soft weeks sit in
 // the middle of hard ones.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -22,13 +22,14 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
   // ---- 1. Three states, and the one that isn't a synonym ----
   const states = await page.evaluate(() => {
-    STATE.weightLog = []; STATE.phases = []; ensurePerpetualPhase();
-    const p = STATE.phases[0];
+    STATE.weightLog = []; freshPhase();
+    const p = PHN(0);
     const out = {};
     out.freshIsNull = p.weightGoal === null;
     setPhaseWeightGoal(p.id, 'maintain');
@@ -77,40 +78,30 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!/muscle loss/.test(bands.extremeCutNote)) throw new Error('Extreme Cut should say to expect muscle loss');
   if (bands.signIgnored !== 'fast') throw new Error('A band reads the magnitude');
 
-  // ---- 3. The rate schedule: flat by default, per-week on request ----
+  // ---- 3. Per-week rates are retired: an old schedule converts into blocks, same rate every week ----
   const sched = await page.evaluate(() => {
-    STATE.phases = []; ensurePerpetualPhase();
-    const p = STATE.phases[0];
-    p.weeks = 6;
-    setPhaseWeightGoal(p.id, 'deficit');
-    updateWeightGoalRate(p.id, 0.5);
-    const out = { flatIsNull: p.weightGoal.weekRates === null, flatPct: phaseSignedPct(p) };
-    togglePhaseWeekRates(p.id);
-    // Turning it ON seeds from the flat rate, so the plan you had is the plan you start editing.
-    out.seeded = p.weightGoal.weekRates.slice();
-    // Drop a Fast Cut stretch into the middle of an otherwise conservative block.
-    [2, 3].forEach(i => updateWeekRate(p.id, i, 1.4));
-    out.perWeek = [0, 1, 2, 3, 4, 5].map(i => phaseRateForWeek(p, i));
-    // The phase's single figure is now the MEAN, because that is what the block works out to.
-    out.mean = phaseSignedPct(p);
-    // Past the end of a short list the flat rate carries on -- extending a phase must not silently
-    // plan zero-rate weeks onto the end of it.
-    p.weeks = 8;
-    out.beyondList = phaseRateForWeek(p, 7);
-    togglePhaseWeekRates(p.id);
-    out.offKeepsFlat = { weekRates: p.weightGoal.weekRates, pct: phaseSignedPct(p) };
+    const t = todayStr();
+    // weeks 6, list of 6 with a Fast Cut stretch in the middle; then the same with weeks 8 (past the
+    // end of a short list the flat rate carried on, so it still does).
+    const mk = (weeks) => adoptPhaseTimeline([newPhase({ id: 'r', label: 'Sched', weeks, deloadTrailing: false,
+      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.5, weekRates: [0.5, 0.5, 1.4, 1.4, 0.5, 0.5] }) })], t);
+    mk(6);
+    const out = {
+      blocks6: activeProgram().nutrition.blocks.map(b => b.kind + ':' + b.weeks + '@' + b.weightGoal.ratePctPerWeek).join(' '),
+      perWeek: [0, 1, 2, 3, 4, 5].map(i => pgRateForDate(shiftDate(t, i * 7))),
+      noLists: activeProgram().nutrition.blocks.every(b => b.weightGoal.weekRates === null),
+    };
+    mk(8);
+    out.blocks8 = activeProgram().nutrition.blocks.map(b => b.kind + ':' + b.weeks + '@' + b.weightGoal.ratePctPerWeek).join(' ');
+    out.beyondList = pgRateForDate(shiftDate(t, 7 * 7));
     return out;
   });
-  console.log('3. rate schedule:', JSON.stringify(sched));
-  if (!sched.flatIsNull) throw new Error('Flat is the default — weekRates stays null until asked for');
-  if (sched.seeded.join() !== '0.5,0.5,0.5,0.5,0.5,0.5') throw new Error(`Toggling on seeds from the flat rate, got ${sched.seeded}`);
-  if (sched.perWeek.join() !== '-0.5,-0.5,-1.4,-1.4,-0.5,-0.5') throw new Error(`Per-week rates wrong: ${sched.perWeek}`);
-  const expectedMean = (-0.5 * 4 + -1.4 * 2) / 6;
-  if (Math.abs(sched.mean - expectedMean) > 0.001) throw new Error(`The phase figure should be the mean ${expectedMean}, got ${sched.mean}`);
+  console.log('3. per-week -> blocks:', JSON.stringify(sched));
+  if (sched.blocks6 !== 'cut:2@0.5 cut:2@1.4 cut:2@0.5') throw new Error('A per-week schedule becomes one block per run of equal rates: ' + sched.blocks6);
+  if (sched.perWeek.join() !== '-0.5,-0.5,-1.4,-1.4,-0.5,-0.5') throw new Error(`Every week keeps its rate: ${sched.perWeek}`);
+  if (!sched.noLists) throw new Error('No block keeps a per-week list');
+  if (sched.blocks8 !== 'cut:2@0.5 cut:2@1.4 cut:4@0.5') throw new Error('Weeks past the list run at the flat rate: ' + sched.blocks8);
   if (Math.abs(sched.beyondList - (-0.5)) > 0.001) throw new Error(`Past the list the flat rate carries on, got ${sched.beyondList}`);
-  if (sched.offKeepsFlat.weekRates !== null || Math.abs(sched.offKeepsFlat.pct - (-0.5)) > 0.001) {
-    throw new Error('Toggling off drops the per-week values and keeps the flat rate');
-  }
 
   // ---- 3b. The projection compounds WEEK BY WEEK, not the mean raised to a power ----
   // (1+a)(1+b) is not (1+(a+b)/2)^2. The difference is second-order, but a per-week schedule exists
@@ -119,10 +110,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const t = todayStr();
     STATE.weightLog = [];
     for (let d = 10; d >= 0; d--) STATE.weightLog.push({ id: 'w' + d, date: shiftDate(t, -d), weightLb: 200, calories: null, cardioCalories: null });
-    STATE.phases = []; STATE.phaseOrigin = t;
-    STATE.phases.push(newPhase({ id: 'v', label: 'Varied', weeks: 4,
-      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.5, weekRates: [0.2, 0.2, 1.8, 1.8] }) }));
-    const e = phaseTimeline()[0];
+    adoptPhaseTimeline([newPhase({ id: 'v', label: 'Varied', weeks: 4,
+      weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.5, weekRates: [0.2, 0.2, 1.8, 1.8] }) })], t);
+    // Two blocks now (0.2 x2, 1.8 x2); the projection walks through both.
+    const tl = phaseTimeline();
+    const e = { startWeightLb: tl[0].startWeightLb, endWeightLb: tl[tl.length - 1].endWeightLb };
     let walked = e.startWeightLb;
     [0.2, 0.2, 1.8, 1.8].forEach(r => { walked *= 1 - r / 100; });
     const mean = e.startWeightLb * Math.pow(1 - 1.0 / 100, 4);   // mean is 1.0 -- what the OLD code did
@@ -142,19 +134,22 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // already one timeline -- so a phase saved in between had no weightGoal, and the normaliser then
   // set it to null and dropped the rate. The conversion has to run on every load, unconditionally.
   await page.evaluate(() => {
-    STATE.phases = []; STATE.phaseOrigin = todayStr();
+    const raw = JSON.parse(JSON.stringify(STATE));
+    delete raw.programs; delete raw.programsMigrated; delete raw.legacyPhaseBackup;
+    raw.phaseOrigin = todayStr(); raw.phases = [];
     // Exactly the shape commit 1 wrote: no kind, no goalId, no weightGoal, flat rate fields.
-    STATE.phases.push({ id: 'between', label: 'Between', weeks: 8, direction: 'deficit', ratePctPerWeek: 0.9,
+    raw.phases.push({ id: 'between', label: 'Between', weeks: 8, direction: 'deficit', ratePctPerWeek: 0.9,
       calorieTarget: null, calorieSetOn: null, createdAt: 1,
       exercisePlan: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }, mealPlan: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] } });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
   });
   await page.reload();
   await settle(page);
   const between = await page.evaluate(() => {
-    const p = STATE.phases.find(x => x.id === 'between');
+    const p = activeProgram().nutrition.blocks.find(x => x.id === 'between');
+    const old = (STATE.legacyPhaseBackup.phases || [])[0] || {};
     return { hasGoal: !!(p && p.weightGoal), dir: p && p.weightGoal && p.weightGoal.direction,
-             rate: p && p.weightGoal && p.weightGoal.ratePctPerWeek, flatGone: p && p.direction === undefined };
+             rate: p && p.weightGoal && p.weightGoal.ratePctPerWeek, flatGone: old.direction === undefined };
   });
   console.log('3c. between-migrations save:', JSON.stringify(between));
   if (!between.hasGoal) throw new Error('A flat direction/rate from the previous commit must become a weightGoal, not be nulled');
@@ -169,16 +164,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // Each case is a list of week rates; one phase per case, a week each, ending today.
     const run = (rates) => {
       STATE.weightLog = [];
-      STATE.phases = [];
-      STATE.phaseOrigin = shiftDate(todayStr(), -(rates.length - 1) * 7);
+      var __ph = [];
+      activeProgram().startDate = shiftDate(todayStr(), -(rates.length - 1) * 7);
       rates.forEach((r, i) => {
-        STATE.phases.push(newPhase({
+        __ph.push(newPhase({
           id: 'w' + i, label: 'W' + i, weeks: 1,
           weightGoal: r === 0 ? newWeightGoal({ direction: 'maintain' })
             : newWeightGoal({ direction: r < 0 ? 'deficit' : 'surplus', ratePctPerWeek: Math.abs(r) }),
         }));
       });
-      const s = extremeCutState();
+      adoptPhaseTimeline(__ph, activeProgram().startDate); const s = extremeCutState();
       return { flagged: s.flagged, run: s.run, credit: s.credit, creditNeeded: s.creditNeeded, planned: s.planned };
     };
     const hard = -1.4, soft = -0.8, hold = 0, bulk = 0.4;
@@ -197,11 +192,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       bulkClears:    run([hard, hard, hard, hard, hard, hard, bulk, bulk, bulk, bulk, bulk, bulk]),
       // No weight goal at all IS eating at maintenance, so it counts toward clearing.
       noGoalCounts:  (() => {
-        STATE.weightLog = []; STATE.phases = [];
-        STATE.phaseOrigin = shiftDate(todayStr(), -11 * 7);
-        for (let i = 0; i < 6; i++) STATE.phases.push(newPhase({ id: 'h' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.4 }) }));
-        for (let i = 0; i < 6; i++) STATE.phases.push(newPhase({ id: 'n' + i, weeks: 1, weightGoal: null }));
-        const s = extremeCutState();
+        STATE.weightLog = []; var __ph = [];
+        activeProgram().startDate = shiftDate(todayStr(), -11 * 7);
+        for (let i = 0; i < 6; i++) __ph.push(newPhase({ id: 'h' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.4 }) }));
+        for (let i = 0; i < 6; i++) __ph.push(newPhase({ id: 'n' + i, weeks: 1, weightGoal: null }));
+        adoptPhaseTimeline(__ph, activeProgram().startDate); const s = extremeCutState();
         return { flagged: s.flagged };
       })(),
     };
@@ -227,12 +222,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // they have been cutting hard for six weeks, on the strength of a block that starts in November,
   // would simply be false.
   const plannedRun = await page.evaluate(() => {
-    STATE.weightLog = []; STATE.phases = [];
-    STATE.phaseOrigin = todayStr();                  // everything below starts today or later
-    STATE.phases.push(newPhase({ id: 'now', label: 'Now', weeks: 4, weightGoal: null }));
-    STATE.phases.push(newPhase({ id: 'later', label: 'Hard block', weeks: 8,
+    STATE.weightLog = []; var __ph = [];
+    activeProgram().startDate = todayStr();                  // everything below starts today or later
+    __ph.push(newPhase({ id: 'now', label: 'Now', weeks: 4, weightGoal: null }));
+    __ph.push(newPhase({ id: 'later', label: 'Hard block', weeks: 8,
       weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.4 }) }));
-    const s = extremeCutState();
+    adoptPhaseTimeline(__ph, activeProgram().startDate); const s = extremeCutState();
     return { flagged: s.flagged, planned: s.planned, since: s.flaggedSince, today: todayStr() };
   });
   console.log('4b. a run still ahead:', JSON.stringify(plannedRun));
@@ -244,12 +239,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // Deliberate asymmetry: a prolonged deficit has real costs and a recovery requirement, which the
   // clearing rule encodes. Gaining too fast just makes you fatter — visible and self-correcting.
   const bulkNoFlag = await page.evaluate(() => {
-    STATE.weightLog = []; STATE.phases = [];
-    STATE.phaseOrigin = shiftDate(todayStr(), -11 * 7);
+    STATE.weightLog = []; var __ph = [];
+    activeProgram().startDate = shiftDate(todayStr(), -11 * 7);
     for (let i = 0; i < 12; i++) {
-      STATE.phases.push(newPhase({ id: 'b' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'surplus', ratePctPerWeek: 2.0 }) }));
+      __ph.push(newPhase({ id: 'b' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'surplus', ratePctPerWeek: 2.0 }) }));
     }
-    const s = extremeCutState();
+    adoptPhaseTimeline(__ph, activeProgram().startDate); const s = extremeCutState();
     return { flagged: s.flagged, run: s.run, band: rateBand('surplus', 2.0).key };
   });
   console.log('5. twelve weeks of extreme bulk:', JSON.stringify(bulkNoFlag));
@@ -268,10 +263,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       }
     };
     const setup = (goal, lbPerWeek) => {
-      STATE.phases = [];
-      STATE.phaseOrigin = shiftDate(t, -34);
-      STATE.phases.push(newPhase({ id: 'm1', label: 'Hold', weeks: 6, weightGoal: goal }));
+      var __ph = [];
+      activeProgram().startDate = shiftDate(t, -34);
+      __ph.push(newPhase({ id: 'm1', label: 'Hold', weeks: 6, weightGoal: goal }));
       seedWeights(lbPerWeek);
+      adoptPhaseTimeline(__ph, activeProgram().startDate);
       return maintenanceDrift(phaseTimeline()[0]);
     };
     return {

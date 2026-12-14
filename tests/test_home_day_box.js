@@ -48,10 +48,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const today = todayStr();
     const wd = new Date(today + 'T00:00:00').getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(today, -wd);
+    activeProgram().startDate = shiftDate(today, -wd);
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wX');
     STATE.workouts.push({ id: 'wX', name: 'Lower Body', type: 'weights', style: 'P-Zero (GZCL)', exercises: [] });
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wX')];
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wX')];
     STATE.life.habits = [{ id: 'hX', name: 'Stretches', startDate: '2020-01-01', endDate: null, createdAt: 1 }];
     STATE.life.scheduleExceptions = [];
     saveState();
@@ -77,15 +77,15 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // Home's box system treats '' as "conditional box with nothing to say" (same as Reminders); an
   // empty panel with a heading would be worse than no box.
   const empty = await page.evaluate(() => {
-    const kept = { a: STATE.life.anchors, h: STATE.life.habits, p: currentPhase().phase.exercisePlan, m: currentPhase().phase.mealPlan };
+    const kept = { a: STATE.life.anchors, h: STATE.life.habits, p: currentTrainingBlock().exercisePlan, m: currentNutritionBlock().mealPlan };
     const wd = new Date(todayStr() + 'T00:00:00').getDay();
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);   // slot == weekday; see above
+    activeProgram().startDate = shiftDate(todayStr(), -wd);   // slot == weekday; see above
     STATE.life.anchors = []; STATE.life.habits = [];
-    currentPhase().phase.exercisePlan[wd] = []; currentPhase().phase.mealPlan[wd] = [];
+    currentTrainingBlock().exercisePlan[wd] = []; currentNutritionBlock().mealPlan[wd] = [];
     STATE.life.schedules = [];
     const html = renderHomeDayBox();
     STATE.life.anchors = kept.a; STATE.life.habits = kept.h;
-    currentPhase().phase.exercisePlan = kept.p; currentPhase().phase.mealPlan = kept.m;
+    currentTrainingBlock().exercisePlan = kept.p; currentNutritionBlock().mealPlan = kept.m;
     return html;
   });
   if (empty !== '') throw new Error(`An empty day should render no box at all, got ${empty.length} chars`);

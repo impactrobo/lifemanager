@@ -1131,7 +1131,7 @@ function renderMealPlannerScope() {
     <div class="planner-scope">
       <label class="field" style="margin-bottom:0;">
         <span class="lbl">Adding to which phase</span>
-        <select onchange="setMealPlannerDate(this.value)">${phaseScopeOptions(selectedId)}</select>
+        <select onchange="setMealPlannerDate(this.value)">${phaseScopeOptions(selectedId, 'nutrition')}</select>
       </label>
       ${note ? `<div style="margin-top:8px;">${note}</div>` : ''}
     </div>`;

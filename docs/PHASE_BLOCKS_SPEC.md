@@ -1,6 +1,6 @@
 # Phases & Blocks — spec
 
-**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers — not yet wired in) shipped. Stages 3–5 to come.** It replaces "week flags" (section 6) and
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. 3b (guided setup + planned Phases), 3c (Past Phases summaries), 4 and 5 to come.** It replaces "week flags" (section 6) and
 reshapes "date overrides" (section 10) in `docs/TRAINING_PROGRAM_SPEC.md`, and covers the Phase
 builder overhaul those raised.
 
@@ -186,7 +186,13 @@ block is extended.
 2. **Model + converter + resolvers** *(shipped)*. `src/app-programs.js`. Not persisted or wired in
    yet. Proven equal to today's resolvers day by day. Stage 3 switches over when the new screens land,
    so the old editors never have to write to two models at once.
-3. **Phase screen + guided setup.** The two-track timeline, the step-by-step creation flow, and the
+3. **Phase screen + guided setup**, split by agreement into **3a** *(shipped)*: switch-over, the
+   CURRENT screen (two tracks of block cards, block editor, EDIT PLAN / EDIT MEALS, OUT OF PHASE);
+   **3b**: guided NEW PHASE setup and planned Phases; **3c**: PAST Phases with start → end summaries
+   per block and overall (bodyweight via the 7-day trend; every logged exercise first vs last session,
+   plus bests). Kept from the old screen by choice: the extreme-cut notice and the calorie re-offer.
+   Dropped by choice: the shelf, Compose, and per-week rates (a different rate is a different block).
+   Original stage 3 text: The two-track timeline, the step-by-step creation flow, and the
    OUT OF PHASE banner. The old goal/phase editors are removed.
 4. **Block kinds:**
    - Diet break, Reverse (stepped), PIN, and auto calories from the TDEE estimate.

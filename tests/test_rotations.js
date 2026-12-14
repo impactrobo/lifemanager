@@ -12,7 +12,7 @@
 //      times as the week actually reaches it.
 //   7. Set volume is per calendar week, and counts a workout done twice in a week twice.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -28,6 +28,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -35,16 +36,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const slots = await page.evaluate(() => {
     const t = todayStr();
     STATE.workouts = []; STATE.logs = {};
-    STATE.phases = []; ensurePerpetualPhase();
-    const p = STATE.phases[0];
-    STATE.phaseOrigin = shiftDate(t, -3);       // today is day 3 of the rotation
+    freshPhase();
+    const p = PHT(0);
+    activeProgram().startDate = shiftDate(t, -3);       // today is day 3 of the rotation
     p.workoutRotationDays = 8;
     p.exercisePlan = emptyRotationPlan(8);
     createWorkout('weights', 'Hypertrophy (RP Strength)');
     const w = STATE.workouts[STATE.workouts.length - 1];
     p.exercisePlan[3] = [planEntry('workout', w.id)];
     saveState();
-    const entry = phaseTimeline()[0];
+    const entry = trainingTimeline()[0];
     return {
       k: Array.from({ length: 16 }, (_, k) => workoutSlotFor(entry, shiftDate(entry.startDate, k))),
       today: plannedWorkoutsOn(t).map(e => e.refId),
@@ -59,52 +60,57 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (slots.tomorrow.length) throw new Error('Slot 4 is empty');
   if (slots.nextPass.join() !== slots.wid) throw new Error('Eight days later the rotation is back at slot 3');
 
-  // ---- 2. The weekday -> slot re-index, on a phase that started on a WEDNESDAY ----
-  // Monday used to be key 1. On a phase starting Wednesday, Monday is five days in: slot 5.
-  const migrated = await page.evaluate(() => {
-    const wed = '2026-06-10';                    // a Wednesday
-    STATE.phaseOrigin = wed;
-    createWorkout('weights', 'Hypertrophy (RP Strength)');
-    const w = STATE.workouts[STATE.workouts.length - 1];
+  // ---- 2. The weekday -> slot re-index, on an OLD save whose phase started on a WEDNESDAY ----
+  // Monday used to be key 1. On a phase starting Wednesday, Monday is five days in: slot 5. This runs
+  // on load, before the save is converted to Phases & Blocks, so it goes through a real reload.
+  const wid = await page.evaluate(() => {
+    const raw = JSON.parse(JSON.stringify(STATE));
+    delete raw.programs; delete raw.programsMigrated; delete raw.legacyPhaseBackup;
+    const w = createWorkout('weights', 'Hypertrophy (RP Strength)');
+    raw.workouts = JSON.parse(JSON.stringify(STATE.workouts));
+    raw.phaseOrigin = '2026-06-10';                    // a Wednesday
     // Exactly the shape a phase had before rotations: weekday-keyed, no plansKeyedBy stamp.
-    STATE.phases = [{ id: 'legacy', label: 'Legacy', weeks: null, weightGoal: null, calorieTarget: null, calorieSetOn: null,
+    raw.phases = [{ id: 'legacy', label: 'Legacy', weeks: null, weightGoal: null, calorieTarget: null, calorieSetOn: null,
       createdAt: 1, exercisePlan: { 0: [], 1: [planEntry('workout', w.id)], 2: [], 3: [], 4: [], 5: [], 6: [] },
       mealPlan: { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] } }];
-    migratePlansToRotationSlots();
-    const once = JSON.stringify(STATE.phases[0].exercisePlan);
-    migratePlansToRotationSlots();
-    const twice = JSON.stringify(STATE.phases[0].exercisePlan);
-    const p = STATE.phases[0];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+    return w.id;
+  });
+  await page.reload();
+  await settle(page);
+  const read = () => page.evaluate(() => {
+    const p = PHT(0);
     return {
       atSlot5: (p.exercisePlan[5] || []).map(e => e.refId), atSlot1: (p.exercisePlan[1] || []).length,
-      stamped: p.plansKeyedBy, rotation: p.workoutRotationDays, mealMode: p.mealRotation,
-      idempotent: once === twice,
-      // And the resolver agrees: the next Monday after the origin lands on it.
+      stamped: p.plansKeyedBy, rotation: p.workoutRotationDays,
+      plan: JSON.stringify(p.exercisePlan),
       onMonday: plannedWorkoutsOn('2026-06-15').map(e => e.refId),
-      wid: w.id,
     };
   });
+  const migrated = await read();
+  await page.reload();
+  await settle(page);
+  const again = await read();
   console.log('2. re-index:', JSON.stringify(migrated));
-  if (migrated.atSlot5.join() !== migrated.wid) throw new Error('Monday on a Wednesday-start phase is slot 5');
+  if (migrated.atSlot5.join() !== wid) throw new Error('Monday on a Wednesday-start phase is slot 5');
   if (migrated.atSlot1 !== 0) throw new Error('Nothing should be left at the old weekday key');
-  if (migrated.stamped !== 'slot' || migrated.rotation !== 7 || migrated.mealMode !== 'week') throw new Error('The phase should be stamped and given defaults');
-  if (!migrated.idempotent) throw new Error('Running the re-index twice must not move anything');
-  if (migrated.onMonday.join() !== migrated.wid) throw new Error('The resolver must find the workout on the real Monday');
+  if (migrated.stamped !== 'slot' || migrated.rotation !== 7) throw new Error('The block should be stamped and given defaults');
+  if (again.plan !== migrated.plan) throw new Error('Loading again must not move anything');
+  if (migrated.onMonday.join() !== wid) throw new Error('The resolver must find the workout on the real Monday');
 
-  // ---- 3. A new phase CONTINUES the rotation across the boundary ----
-  // Five-day rotation, A at slot 0, a two-week phase (14 days -> the boundary falls at slot 4).
-  // Without the rotated copy the new phase would put A on its first day; with it, A lands on day
-  // 15 -- exactly where the old rotation would have put it.
+  // ---- 3. A new block CONTINUES the rotation across the boundary ----
+  // Five-day rotation, A at slot 0, a two-week block (14 days -> the boundary falls at slot 4).
+  // Without the rotated copy the new block would put A on its first day; with it, A lands on day 15
+  // -- exactly where the old rotation would have put it.
   const cont = await page.evaluate(() => {
     const t = todayStr();
-    STATE.phaseOrigin = shiftDate(t, -14);
     createWorkout('weights', 'Hypertrophy (RP Strength)');
     const a = STATE.workouts[STATE.workouts.length - 1];
-    STATE.phases = [newPhase({ id: 'p1', label: 'P1', weeks: 2, workoutRotationDays: 5, exercisePlan: emptyRotationPlan(5) })];
-    STATE.phases[0].exercisePlan[0] = [planEntry('workout', a.id)];
+    adoptPhaseTimeline([newPhase({ id: 'p1', label: 'P1', weeks: 2, deloadTrailing: false, workoutRotationDays: 5, exercisePlan: emptyRotationPlan(5) })], shiftDate(t, -14));
+    PHT(0).exercisePlan[0] = [planEntry('workout', a.id)];
     saveState();
-    addPhase(); queuePhaseNext(phaseShelf()[0].id);  // addPhase() shelves now; queue it to schedule                                  // starts today, at the boundary
-    const p2 = STATE.phases[1];
+    insertBlockAfter(PHT(0).id); closeBlock();       // the next block starts today, at the boundary
+    const p2 = PHT(1);
     return {
       rotationInherited: p2.workoutRotationDays,
       onDay14: plannedWorkoutsOn(t).map(e => e.refId),                  // old slot 4: empty
@@ -114,16 +120,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     };
   });
   console.log('3. continuity:', JSON.stringify(cont));
-  if (cont.rotationInherited !== 5) throw new Error('A new phase inherits the rotation length');
+  if (cont.rotationInherited !== 5) throw new Error('A new block inherits the rotation length');
   if (cont.onDay14.length) throw new Error('Day 14 was old slot 4 -- empty -- and must stay so');
-  if (cont.onDay15.join() !== cont.aid) throw new Error('Day 15 is where the OLD rotation put A; the new phase must agree');
+  if (cont.onDay15.join() !== cont.aid) throw new Error('Day 15 is where the OLD rotation put A; the new block must agree');
   if (cont.onDay20.join() !== cont.aid) throw new Error('Five days on, A again');
 
   // ---- 4. The log key is a per-workout session ordinal ----
   const ords = await page.evaluate(() => {
     const t = todayStr();
     STATE.logs = {};
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     createWorkout('weights', 'Hypertrophy (RP Strength)');
     const w = STATE.workouts[STATE.workouts.length - 1];
     const d1 = t, d2 = shiftDate(t, 2), d3 = shiftDate(t, 4);
@@ -143,7 +149,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 5. The same workout twice in one rotation is refused ----
   const dup = await page.evaluate(() => {
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     VIEW.plannerDate = null;
     createWorkout('weights', 'Hypertrophy (RP Strength)'); const a = STATE.workouts[STATE.workouts.length - 1];
     createWorkout('weights', 'Hypertrophy (RP Strength)'); const b = STATE.workouts[STATE.workouts.length - 1];
@@ -163,15 +169,17 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // Monday AND Saturday, so the list needs twice the quantity. Seven weekday buckets would say once.
   const shop = await page.evaluate(() => {
     const t = todayStr();                        // a Monday under the pinned clock
-    STATE.phases = []; ensurePerpetualPhase();
-    STATE.phaseOrigin = t;
-    const p = STATE.phases[0];
+    freshPhase();
+    activeProgram().startDate = t;
+    const p = PHT(0);
     p.workoutRotationDays = 5; p.exercisePlan = emptyRotationPlan(5);
-    p.mealRotation = 'workout'; p.mealPlan = emptyRotationPlan(5);
+    // Meals live on the NUTRITION block, with their own rotation length.
+    const nb = PHN(0);
+    nb.mealRotation = 'workout'; nb.mealRotationDays = 5; nb.mealPlan = emptyRotationPlan(5);
     const mealId = uid();
     STATE.diet.meals.push({ id: mealId, name: 'Rotation Meal', items: [{ id: uid(), foodId: 'chicken_breast', qty: 200, unit: 'g' }],
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    p.mealPlan[0] = [mealPlanEntry(mealId)];
+    nb.mealPlan[0] = [mealPlanEntry(mealId)];
     saveState();
     const items = generateShoppingListItems(t);
     return { items, hits: [0, 1, 2, 3, 4, 5, 6].map(i => plannedMealsOn(shiftDate(t, i)).length) };
@@ -199,7 +207,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   console.log('7. weekly volume:', JSON.stringify(vol));
   if (vol.chest !== 5) throw new Error(`Both sessions in the week count, and only those: expected 5 sets, got ${vol.chest}`);
 
-  await page.evaluate(() => { STATE.phases = []; ensurePerpetualPhase(); STATE.logs = {}; STATE.workouts = []; saveState(); });
+  await page.evaluate(() => { freshPhase(); STATE.logs = {}; STATE.workouts = []; saveState(); });
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('test_rotations.js: PASS');
   await browser.close();

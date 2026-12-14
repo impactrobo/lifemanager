@@ -28,9 +28,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const snapshot = await page.evaluate(() => ({
     workouts: JSON.parse(JSON.stringify(STATE.workouts)),
     logs: JSON.parse(JSON.stringify(STATE.logs)),
-    exercisePlan: JSON.parse(JSON.stringify(currentPhase().phase.exercisePlan)),
+    exercisePlan: JSON.parse(JSON.stringify(currentTrainingBlock().exercisePlan)),
     meals: JSON.parse(JSON.stringify(STATE.diet.meals)),
-    mealPlan: JSON.parse(JSON.stringify(currentPhase().phase.mealPlan)),
+    mealPlan: JSON.parse(JSON.stringify(currentNutritionBlock().mealPlan)),
     habits: JSON.parse(JSON.stringify(STATE.life.habits)),
     habitLog: JSON.parse(JSON.stringify(STATE.life.habitLog)),
     anchors: JSON.parse(JSON.stringify(STATE.life.anchors)),
@@ -40,8 +40,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // 1. With nothing planned, the band doesn't render at all — same conditional convention as the
   // Home boxes, rather than an empty panel on every day.
   const emptyBand = await page.evaluate(() => {
-    currentPhase().phase.exercisePlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
-    currentPhase().phase.mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    currentTrainingBlock().exercisePlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    currentNutritionBlock().mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
     STATE.life.habits = []; STATE.life.habitLog = {};
     saveState();
     return renderDayUntimedItems(todayStr());
@@ -55,18 +55,18 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // Anchor the rotation on this week's Sunday so slot == weekday -- the workout plan below is
     // written by weekday, and a plan is keyed by position in the rotation from the phase's start.
     // (Meals in 'week' mode are weekday-keyed regardless, which is why only workouts went missing.)
-    STATE.phaseOrigin = shiftDate(today, -weekday);
+    activeProgram().startDate = shiftDate(today, -weekday);
     STATE.life.anchors = []; STATE.life.schedules = [];
     const w1 = createWorkout('weights', 'P-Zero (GZCL)'); w1.name = 'Lower Body';
     const w2 = createWorkout('cardio', 'Time/Dist/Cal'); w2.name = 'Zone 2 Ride';
-    currentPhase().phase.exercisePlan[weekday] = [planEntry('workout', w1.id), planEntry('workout', w2.id)];
+    currentTrainingBlock().exercisePlan[weekday] = [planEntry('workout', w1.id), planEntry('workout', w2.id)];
     // Only the cardio one is logged, and it's logged *today*.
     STATE.logs[logKey(STATE.currentCycle, w2.id)] = { date: today, entries: {}, notes: '', complete: true };
     STATE.diet.meals = [
       { id: 'm1', name: 'Oats & Whey', unitSystem: 'metric', items: [], createdAt: 1, updatedAt: 1 },
       { id: 'm2', name: 'Chicken & Rice', unitSystem: 'metric', items: [], createdAt: 1, updatedAt: 1 },
     ];
-    currentPhase().phase.mealPlan[weekday] = [{ id: 'mp1', mealId: 'm1' }, { id: 'mp2', mealId: 'm2' }];
+    currentNutritionBlock().mealPlan[weekday] = [{ id: 'mp1', mealId: 'm1' }, { id: 'mp2', mealId: 'm2' }];
     STATE.life.habits = [
       { id: 'h1', name: 'No drinking', startDate: '2026-09-01', endDate: null, createdAt: 1 },
       { id: 'h2', name: 'Read 20 min', startDate: '2026-09-01', endDate: null, createdAt: 2 },
@@ -154,9 +154,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.evaluate((snap) => {
     STATE.workouts = snap.workouts;
     STATE.logs = snap.logs;
-    currentPhase().phase.exercisePlan = snap.exercisePlan;
+    currentTrainingBlock().exercisePlan = snap.exercisePlan;
     STATE.diet.meals = snap.meals;
-    currentPhase().phase.mealPlan = snap.mealPlan;
+    currentNutritionBlock().mealPlan = snap.mealPlan;
     STATE.life.habits = snap.habits;
     STATE.life.habitLog = snap.habitLog;
     STATE.life.anchors = snap.anchors;

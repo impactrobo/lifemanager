@@ -131,7 +131,7 @@ function renderTrainScreen() {
   // renderTrainGrid() returns its own complete `.screen` with the title already in it -- splice the
   // strip in after that title rather than wrapping, so the page has one header, not two. Same move
   // renderFitnessSetup() makes with its panel switcher.
-  return renderTrainGrid().replace('</div>', '</div>' + strip);
+  return renderTrainGrid().replace('</div>', '</div>' + strip + renderOutOfPhaseBanner('workouts'));
 }
 function renderTrainGrid() {
   const weights = workoutsByType('weights');

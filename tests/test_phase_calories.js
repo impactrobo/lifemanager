@@ -11,7 +11,7 @@
 // eating less over time. The app re-reads that weekly and OFFERS the new figure. Accepting and
 // declining are both answers, and declining is not re-asked tomorrow.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -41,11 +42,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
         calories: 2400, cardioCalories: null });
     }
     STATE.diet.tdee = 2600;
-    STATE.phaseOrigin = shiftDate(t, -70);
-    STATE.phases = [
+    activeProgram().startDate = shiftDate(t, -70);
+    adoptPhaseTimeline([
       { id: 'p1', label: 'Opening cut', weeks: 10, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.75 }), calorieTarget: 2400, calorieSetOn: shiftDate(t, -70), createdAt: 1 },
       { id: 'p2', label: 'Push to race', weeks: 12, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 }), calorieTarget: 2150, calorieSetOn: shiftDate(t, -12), createdAt: 2 },
-    ];
+    ]);
     saveState();
   });
   await seed();
@@ -62,17 +63,17 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       beforeTheGoal: pick(shiftDate(s[0].startDate, -10)),
     };
     // A phase with no target of its own doesn't shadow the fallback -- it defers to it.
-    const keep = STATE.phases[1].calorieTarget;
-    STATE.phases[1].calorieTarget = null;
+    const keep = PHN(1).calorieTarget;
+    PHN(1).calorieTarget = null;
     out.phaseWithNoTarget = pick(t);
-    STATE.phases[1].calorieTarget = keep;
+    PHN(1).calorieTarget = keep;
     // And with nothing set anywhere, the honest answer is nothing, not zero.
     const tdee = STATE.diet.tdee;
     STATE.diet.tdee = null;
-    STATE.phases.forEach(p => { p.calorieTarget = null; });
+    activeProgram().nutrition.blocks.forEach(p => { p.calorieTarget = null; });
     out.nothingSetAnywhere = pick(t);
     STATE.diet.tdee = tdee;
-    STATE.phases[0].calorieTarget = 2400; STATE.phases[1].calorieTarget = 2150;
+    PHN(0).calorieTarget = 2400; PHN(1).calorieTarget = 2150;
     return out;
   });
   console.log('resolver:', resolved);
@@ -101,9 +102,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // A maintain phase eats at maintenance — the delta is zero, not "no target".
   const maintainSeed = await page.evaluate(() => {
-    STATE.phases[1].weightGoal.direction = 'maintain';
+    PHN(1).weightGoal.direction = 'maintain';
     const s = phaseCalorieSeed(phaseTimeline()[1]);
-    STATE.phases[1].weightGoal.direction = 'deficit';
+    PHN(1).weightGoal.direction = 'deficit';
     return s;
   });
   console.log('maintain seed:', maintainSeed);
@@ -117,9 +118,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const s = phaseCalorieSeed(phaseTimeline()[1]);
     let toasted = null;
     const realToast = showToast; showToast = (m) => { toasted = m; };
-    const before = STATE.phases[1].calorieTarget;
+    const before = PHN(1).calorieTarget;
     seedPhaseCalorieTarget('p2');
-    const after = STATE.phases[1].calorieTarget;
+    const after = PHN(1).calorieTarget;
     showToast = realToast;
     STATE.weightLog = keep;
     return { seed: s, toasted, changed: before !== after };
@@ -136,20 +137,20 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     out.current = phaseCalorieDrift(s()[1]);
     out.past = phaseCalorieDrift(s()[0]);          // a finished phase is history, not a decision
     // Set only moments ago: nothing to say yet, however far the estimate has moved.
-    STATE.phases[1].calorieSetOn = todayStr();
+    PHN(1).calorieSetOn = todayStr();
     out.setToday = phaseCalorieDrift(s()[1]);
-    STATE.phases[1].calorieSetOn = shiftDate(todayStr(), -(PHASE_CALORIE_RECHECK_DAYS - 1));
+    PHN(1).calorieSetOn = shiftDate(todayStr(), -(PHASE_CALORIE_RECHECK_DAYS - 1));
     out.sixDaysAgo = phaseCalorieDrift(s()[1]);
-    STATE.phases[1].calorieSetOn = shiftDate(todayStr(), -PHASE_CALORIE_RECHECK_DAYS);
+    PHN(1).calorieSetOn = shiftDate(todayStr(), -PHASE_CALORIE_RECHECK_DAYS);
     out.sevenDaysAgo = phaseCalorieDrift(s()[1]);
     // Parked right next to the seed: a handful of calories is inside the estimate's own error.
     const seeded = phaseCalorieSeed(s()[1]).target;
-    STATE.phases[1].calorieTarget = seeded - (PHASE_CALORIE_DRIFT_MIN - 10);
+    PHN(1).calorieTarget = seeded - (PHASE_CALORIE_DRIFT_MIN - 10);
     out.tinyDrift = phaseCalorieDrift(s()[1]);
-    STATE.phases[1].calorieTarget = seeded - (PHASE_CALORIE_DRIFT_MIN + 10);
+    PHN(1).calorieTarget = seeded - (PHASE_CALORIE_DRIFT_MIN + 10);
     out.realDrift = phaseCalorieDrift(s()[1]);
-    STATE.phases[1].calorieTarget = 2150;
-    STATE.phases[1].calorieSetOn = shiftDate(todayStr(), -12);
+    PHN(1).calorieTarget = 2150;
+    PHN(1).calorieSetOn = shiftDate(todayStr(), -12);
     return out;
   });
   console.log('drift:', drift);
@@ -167,11 +168,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const suggested = phaseCalorieDrift(phaseTimeline()[1]).suggested;
     // Declining keeps the number and resets the clock, so it isn't asked again tomorrow.
     dismissPhaseCalorieDrift('p2');
-    const declined = { target: STATE.phases[1].calorieTarget, setOn: STATE.phases[1].calorieSetOn,
+    const declined = { target: PHN(1).calorieTarget, setOn: PHN(1).calorieSetOn,
                        reoffered: phaseCalorieDrift(phaseTimeline()[1]) };
-    STATE.phases[1].calorieSetOn = shiftDate(t, -12);
+    PHN(1).calorieSetOn = shiftDate(t, -12);
     updatePhaseCalorieTarget('p2', suggested);
-    const accepted = { target: STATE.phases[1].calorieTarget, setOn: STATE.phases[1].calorieSetOn,
+    const accepted = { target: PHN(1).calorieTarget, setOn: PHN(1).calorieSetOn,
                        reoffered: phaseCalorieDrift(phaseTimeline()[1]) };
     return { suggested, declined, accepted, today: t };
   });
@@ -184,14 +185,14 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 6. Editing by hand stamps the clock too — the re-check counts from YOUR last decision ----
   const manual = await page.evaluate(() => {
-    STATE.phases[1].calorieSetOn = shiftDate(todayStr(), -30);
+    PHN(1).calorieSetOn = shiftDate(todayStr(), -30);
     updatePhaseCalorieTarget('p2', 2222);
-    const set = { target: STATE.phases[1].calorieTarget, setOn: STATE.phases[1].calorieSetOn };
+    const set = { target: PHN(1).calorieTarget, setOn: PHN(1).calorieSetOn };
     updatePhaseCalorieTarget('p2', '');
-    const cleared = { target: STATE.phases[1].calorieTarget, setOn: STATE.phases[1].calorieSetOn,
+    const cleared = { target: PHN(1).calorieTarget, setOn: PHN(1).calorieSetOn,
                       resolver: calorieTargetForDate(todayStr()).source };
     updatePhaseCalorieTarget('p2', -50);
-    const negative = STATE.phases[1].calorieTarget;
+    const negative = PHN(1).calorieTarget;
     updatePhaseCalorieTarget('p2', 2150);
     return { set, cleared, negative };
   });
@@ -212,7 +213,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     ensureDietLogState();
     NAV.dietLogDate = todayStr();
     addFoodToLog(allFoods()[0].id);
-    switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('meals'); selectComposePhase(currentPhase().phase.id); /* COMPOSE: pick the phase first, then its plan renders */
+    switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('current'); editBlockPlan(currentNutritionBlock().id); /* COMPOSE: pick the phase first, then its plan renders */
   });
   await settle(page);
   const screens = await page.evaluate(() => {
@@ -240,8 +241,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // so the offer is guaranteed to be showing. Carrying state forward from the steps above would
     // make this assertion depend on arithmetic they were free to change.
     const seeded = phaseCalorieSeed(phaseTimeline()[1]).target;
-    STATE.phases[1].calorieTarget = seeded - 200;
-    STATE.phases[1].calorieSetOn = shiftDate(todayStr(), -12);
+    PHN(1).calorieTarget = seeded - 200;
+    PHN(1).calorieSetOn = shiftDate(todayStr(), -12);
     saveState();
     switchTab('train'); setFitnessSubtab('goal');
   });
@@ -250,30 +251,31 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // editor stacked at once. Counting across the whole screen would only ever see the open card, so
   // this opens each phase in turn and sums what its own card renders.
   const ui = await page.evaluate(async () => {
-    const stateOf = id => (phaseTimeline().find(e => e.phase.id === id) || {}).state;
+    // One block editor at a time; open each nutrition block in turn and sum what it renders.
     let calRows = 0, driftBoxes = 0, driftButtons = 0;
-    for (const ph of STATE.phases) {
-      setPhasesSubtab(stateOf(ph.id) === 'past' ? 'archived' : 'goal');
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      openPhaseCard(ph.id);
+    setPhasesSubtab('current');
+    for (const ph of activeProgram().nutrition.blocks) {
+      openBlock(ph.id);
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       calRows += document.querySelectorAll('.phase-cal').length;
       driftBoxes += document.querySelectorAll('.phase-drift').length;
       // Two buttons side by side, not stacked in a column beside the text.
       driftButtons += document.querySelectorAll('.phase-drift-actions .btn').length;
+      closeBlock();
     }
     return { calRows, driftBoxes, driftButtons };
   });
   console.log('goal screen:', ui);
-  if (ui.calRows !== 2) throw new Error('Every phase should carry a calorie row');
+  // The finished block is a record (its summary is PAST's job), so only the running one edits calories.
+  if (ui.calRows !== 1) throw new Error('The running nutrition block should carry a calorie row, got ' + ui.calRows);
   if (ui.driftBoxes !== 1) throw new Error('Exactly one drift offer — only the current phase can have drifted');
   if (ui.driftButtons !== 2) throw new Error('The offer needs both an accept and a decline');
 
   await page.reload();
   await settle(page);
   const persisted = await page.evaluate(() => ({
-    targets: STATE.phases.map(p => p.calorieTarget),
-    stamps: STATE.phases.map(p => p.calorieSetOn),
+    targets: activeProgram().nutrition.blocks.map(p => p.calorieTarget),
+    stamps: activeProgram().nutrition.blocks.map(p => p.calorieSetOn),
     resolves: calorieTargetForDate(todayStr()).calories,
   }));
   console.log('after reload:', persisted);
@@ -282,7 +284,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // A save predating the feature has phases with no calorie fields at all — they must read as unset.
   const legacy = await page.evaluate(() => {
-    STATE.phases.forEach(p => { delete p.calorieTarget; delete p.calorieSetOn; });
+    activeProgram().nutrition.blocks.forEach(p => { delete p.calorieTarget; delete p.calorieSetOn; });
     saveState();
     return { resolver: calorieTargetForDate(todayStr()).source,
              seedStillWorks: phaseCalorieSeed(phaseTimeline()[1]) !== null,
@@ -294,7 +296,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (legacy.drift !== null) throw new Error('A phase with no target has nothing to drift from');
 
   await page.evaluate(() => {
-    STATE.phases = []; STATE.phaseOrigin = null; STATE.weightLog = []; STATE.diet.foodLog = {}; saveState();
+    freshPhase(); STATE.weightLog = []; STATE.diet.foodLog = {}; saveState();
   });
 
   await browser.close();

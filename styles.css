@@ -717,6 +717,31 @@ button.hit-mark { padding: 0; background: none; font: inherit; color: inherit; c
 }
 .hold-phase { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
 
+/* ---------- Phases & Blocks screen (app-phase-screen.js) ---------- */
+.phase-head { margin-top: 14px; }
+.phase-name-input { width: 100%; font-size: 18px; font-weight: 700; background: transparent; border: 1px solid transparent; padding: 4px 6px; margin: -4px -6px 2px; color: var(--text); }
+.phase-name-input:focus { border-color: var(--border); }
+.phase-head-meta { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+.block-track { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.block-card {
+  flex: 0 0 auto; width: 168px; text-align: left; scroll-snap-align: start; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px;
+  color: var(--text); font: inherit; display: flex; flex-direction: column; gap: 3px;
+}
+.block-card.phase-state-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.block-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.block-kind { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); text-transform: uppercase; }
+.block-t-deload .block-kind, .block-t-activeRest .block-kind { color: var(--warn, var(--accent)); }
+.block-n-maintain .block-kind, .block-n-open .block-kind { color: var(--text-dim); }
+.block-label { font-weight: 700; font-size: 14px; line-height: 1.25; }
+.block-when { font-size: 11px; color: var(--text-dim); }
+.block-line { font-size: 11px; color: var(--text-faint); line-height: 1.35; }
+.block-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.out-of-phase { border-color: var(--warn, var(--accent)); margin-top: 14px; background: color-mix(in srgb, var(--warn, var(--accent)) 10%, transparent); }
+.out-of-phase-head { font-weight: 800; letter-spacing: 0.08em; font-size: 13px; color: var(--warn, var(--accent)); margin-bottom: 4px; }
+.out-of-phase-body { font-size: 12px; color: var(--text-dim); line-height: 1.45; margin-bottom: 8px; }
+.out-of-phase-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
 /* ---------- Skill ladders (app-ladders.js) ---------- */
 .ladder-block { position: relative; }
 .ladder-block > .tier-head { padding-top: 30px; }

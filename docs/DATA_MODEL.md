@@ -135,8 +135,9 @@ STATE = {
 
   // STALE BELOW (goals): STATE.goals is gone -- migratePhasesToOneTimeline() folded it into one
   // phase timeline anchored at STATE.phaseOrigin, each phase holding diet + training. Coming next:
-  // STATE.programs (Phases & Blocks, docs/PHASE_BLOCKS_SPEC.md; converter + resolvers in
-  // src/app-programs.js, not persisted until stage 3):
+  // STATE.programs (Phases & Blocks, docs/PHASE_BLOCKS_SPEC.md; src/app-programs.js). PERSISTED since
+  // stage 3a: migratePhasesToPrograms() converts phases/phaseOrigin/phaseShelf once (marker
+  // STATE.programsMigrated), files them under STATE.legacyPhaseBackup, and deletes the old keys.
   //   programs: [{ id, name, startDate, status, targetWeightLb, targetDate,
   //     nutrition: { offsetDays, blocks: [{ id, kind, label, weeks|null, weightGoal, calorieTarget,
   //                  calorieSetOn, pinned, mealPlan, mealRotation, mealRotationDays }] },
