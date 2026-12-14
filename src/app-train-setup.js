@@ -575,6 +575,7 @@ function renderWorkoutBuilder() {
       </label>
       <div class="field-row" style="margin-bottom:4px;">
         <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="startNewWorkout()">+ SAVE / NEW WORKOUT</button>
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="duplicateWorkout('${w.id}')">&#10697; DUPLICATE</button>
         <button class="btn btn-ghost btn-sm" style="flex:1; color:var(--bad);" onclick="deleteWorkout('${w.id}')">&minus; DELETE WORKOUT</button>
       </div>
       ${presetsForType(VIEW.builderType).length ? `<div class="field-row" style="margin-bottom:4px;">${presetButton(VIEW.builderType)}</div>` : ''}
@@ -599,6 +600,39 @@ function setBuilderSelected(id) {
 }
 // "+ NEW WORKOUT" -- weights/cardio need a style choice first (it fixes the workout's shape for
 // good, see createWorkout()); mobility/warmup have only one shape, so they're created immediately.
+// ---- Duplicate ----
+// "Upper A" -> "Upper A v2" (or v3, ...): a deep copy with a new id, so the copy can be edited and
+// swapped into a later block while the original's logs keep meaning exactly what they meant. Every
+// exercise gets a new id too, because log entries are keyed by exercise id -- a shared id would make
+// the copy's first session read the original's history as its own. Lift links, ladder slots and
+// cues come along: they hang off lifts and ladders, not off the workout.
+function duplicateName(name) {
+  const base = String(name || 'Workout').replace(/\s+v\d+$/i, '');
+  const taken = new Set((STATE.workouts || []).map(w => w.name));
+  for (let n = 2; n < 100; n++) { const c = base + ' v' + n; if (!taken.has(c)) return c; }
+  return base + ' copy';
+}
+function duplicateWorkout(id) {
+  const src = getWorkout(id);
+  if (!src) return null;
+  const w = JSON.parse(JSON.stringify(src));
+  w.id = uid();
+  w.name = duplicateName(src.name);
+  w.nameCustomized = true;
+  // A copy isn't part of a generated program (C25K etc.): it's yours to change.
+  w.programTag = null; w.programSlotIdx = null;
+  if (Array.isArray(w.exercises)) w.exercises.forEach(ex => { ex.id = uid(); });
+  delete w.presetKey;
+  const i = STATE.workouts.indexOf(src);
+  STATE.workouts.splice(i + 1, 0, w);
+  VIEW.builderType = w.type;
+  if (VIEW.builderSelected) VIEW.builderSelected[w.type] = w.id;
+  saveState();
+  render();
+  showToast(`Made \u201c${w.name}\u201d`);
+  return w;
+}
+
 function startNewWorkout() {
   if (VIEW.builderType === 'weights' || VIEW.builderType === 'cardio') {
     UI.builderStylePickerOpen = true;
@@ -767,12 +801,12 @@ function setPlanEntryRef(day, entryId, value) {
   const sep = (value || '').indexOf(':');
   const kind = sep > 0 ? value.slice(0, sep) : '';
   const refId = sep > 0 ? value.slice(sep + 1) : '';
-  // The same workout twice in one rotation is refused. A training-design rule, not a data one:
-  // the log key is a per-workout session ordinal, so two slots holding one workout would log as
-  // two sessions perfectly well -- but a rotation is one pass through the plan, and doing A twice
-  // per pass is a plan that should be written as a shorter rotation. Practice may repeat; it isn't
-  // logged that way.
-  if (kind === 'workout' && refId) {
+  // The same WEIGHTS workout twice in one rotation is refused. A training-design rule, not a data
+  // one: the log key is a per-workout session ordinal, so two slots holding one workout would log
+  // as two sessions perfectly well -- but doing Upper A twice per pass is a plan that should be
+  // written as a shorter rotation. Cardio, mobility and warm-ups are the exception (see
+  // workoutRepeatable()): "45 min uphill treadmill" five times a week is one session done five times.
+  if (kind === 'workout' && refId && !workoutRepeatable(getWorkout(refId))) {
     const plan = plannerPlan();
     const dup = Object.keys(plan).some(d => (plan[d] || []).some(e => e.id !== entryId && e.kind === 'workout' && e.refId === refId));
     if (dup) { showToast('That workout is already in this rotation'); render(); return; }
@@ -784,6 +818,11 @@ function setPlanEntryRef(day, entryId, value) {
   if (entry.kind !== 'skill') entry.minutes = null;
   saveState(); render();
 }
+// Which workouts may sit in more than one slot of a rotation. Lifting sessions need recovery between
+// them and are written once per pass; conditioning, mobility and warm-ups are routinely repeated.
+const REPEATABLE_WORKOUT_TYPES = ['cardio', 'mobility', 'warmup'];
+function workoutRepeatable(w) { return !!(w && REPEATABLE_WORKOUT_TYPES.includes(w.type)); }
+
 function setPlanEntryMinutes(day, entryId, value) {
   const entry = (plannerPlan()[day] || []).find(e => e.id === entryId);
   if (!entry) return;
@@ -1058,6 +1097,9 @@ function applyAutoFill() {
   let placed = 0, skipped = 0;
   VIEW.autofillDays.forEach((slot, i) => {
     const w = sessions[i % sessions.length];
+    // Program auto-fill places each session ONCE even for cardio: C25K's D1/D2/D3 are distinct
+    // sessions, and filling a fourth slot with D1 again would scramble the program. Repeating a cardio
+    // workout is a deliberate choice made in the slot editor (setPlanEntryRef), not something to infer.
     const already = Object.keys(plan).some(d => (plan[d] || []).some(e => e.kind === 'workout' && e.refId === w.id));
     if (already) { skipped++; return; }
     if (!Array.isArray(plan[slot])) plan[slot] = [];

@@ -383,6 +383,12 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Repeatable cardio / mobility / warm-ups + Duplicate workout (2026-12-13).** Phases & Blocks
+  spec, stage 1. A cardio, mobility or warm-up workout may now sit in several slots of one rotation
+  ("45 min uphill treadmill" 5× a week); weights keep the once-per-rotation rule
+  (`workoutRepeatable()` in `setPlanEntryRef()`; program auto-fill still places each session once). Builder → **DUPLICATE** makes
+  "<name> v2" (v3…), a deep copy with new workout and exercise ids so the original's history stays
+  its own; ladder slots, lift links and cues come along. Covered by `test_repeats_duplicate.js`.
 - **Bodyweight skill ladders (2026-12-13).** Spec section 1. `src/app-ladder-data.js` holds 18
   ladders / 120 steps generated from the Blueprint doc (pull-up, muscle-up, one-arm chin, push-up,
   dip, handstand balance, HSPU, L-sit→V-sit, core, pistol, shrimp, Nordic, plyometrics, back/front

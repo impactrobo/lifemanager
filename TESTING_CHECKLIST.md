@@ -1164,3 +1164,7 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Log a ladder hold with the hold timer; rate form; the Move up? pop-out appears after the second qualifying session
 - [ ] Setup typed on the log opens pre-filled next session; MOVE UP renames the exercise in every workout using that ladder
 - [ ] Builder → LADDERS scrolls into view in the pill row on a narrow screen
+
+## Repeats + Duplicate workout (2026-12-13)
+- [ ] Planner: put the same cardio workout on 5 days; each day's session logs separately on the Daily screen
+- [ ] Builder → DUPLICATE: the v2 opens, edits to it don't change the original, and the original's history is unchanged
