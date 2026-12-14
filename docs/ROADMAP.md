@@ -383,6 +383,12 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks 5: OFF days and swaps (2026-12-14).** `src/app-day-off.js`. Each day on the Daily
+  screen has ⋯: MARK OFF (one day or a range; Holiday / Travel / Sick = maintenance calories, planned
+  workouts and meals skipped, rotation keeps its dates; Custom picks calories and workouts) and SWAP
+  (replace that day's workout with one from the rotation or any workout; UNDO). OFF days are the
+  calendar's day-off mark with a `reason`, so Home's day view agrees; `calorieTargetForDate()` checks
+  them first. Swaps are `STATE.workoutSwaps`, applied in `plannedWorkoutsOn()`. Covered by `test_day_off.js`.
 - **Phases & Blocks 4: block types that set their own calories (2026-12-14).** `src/app-block-kinds.js`.
   Nutrition blocks get a Type (Cut / Maintain / Bulk / Diet break / Reverse / No target). Un-pinned
   (AUTO) blocks set calories themselves: maintenance (rolling TDEE, else entered TDEE) for Maintain /

@@ -585,6 +585,10 @@ interface ScheduleException {
    *  still has a morning routine. This is the opt-in for a genuinely blank day. */
   skipAnchors: boolean;
   label: string;
+  /** Stage 5 OFF-day reason. custom carries its own calories / training. */
+  reason?: 'holiday' | 'travel' | 'sick' | 'custom';
+  calories?: 'maintenance' | 'plan' | number;
+  training?: 'skip' | 'keep';
   createdAt: number;
 }
 interface ScheduleBlock {
@@ -803,6 +807,8 @@ interface AppState {
   /** Phases & Blocks (docs/PHASE_BLOCKS_SPEC.md): each program is a Phase with a nutrition track and a
    *  training track of blocks. Start dates are derived from block lengths. See src/app-programs.js. */
   programs: Program[];
+  /** One-off workout swaps: on `date`, planned workout `fromId` is replaced by `toId`. */
+  workoutSwaps: { id: string; date: string; fromId: string; toId: string }[];
   /** Set once the old phase timeline (phases / phaseOrigin / phaseShelf) has been converted. */
   programsMigrated?: string;
   /** The old phase timeline, kept verbatim after conversion. Never read by the app. */

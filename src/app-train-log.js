@@ -202,7 +202,8 @@ function renderTrainGrid() {
             not on the screen where you configure landmarks once and leave. */''}
       <div class="divider"></div>
       ${renderSetVolumeSection()}
-    </div>`;
+    </div>
+    ${renderDaySheet()}`;
 }
 // One day of the week: what the rotation puts there, each tile opening THAT day's session.
 function renderTrainDay(dateStr, today) {
@@ -217,19 +218,25 @@ function renderTrainDay(dateStr, today) {
     const status = sessionStatus(w, dateStr);
     const openFn = w.type === 'cardio' ? 'openCardioLog' : 'openWorkoutLog';
     const ic = w.type === 'cardio' ? cardioIcon(w) : (w.t1 ? workoutIcon(w) : rpWorkoutIcon(w));
-    return `<div class="workout-cell ${status}" onclick="${openFn}('${w.id}','${dateStr}')">
-      <div class="wname">${escapeHtml(w.name)}</div>
+    return `<div class="workout-cell ${status}${e.swappedFrom ? ' swapped' : ''}" onclick="${openFn}('${w.id}','${dateStr}')">
+      <div class="wname">${e.swappedFrom ? '<span class="swap-mark" title="Swapped for this day">\u21c4</span> ' : ''}${escapeHtml(w.name)}</div>
       ${ic ? `<div class="cell-icon">${ic}</div>` : ''}
     </div>`;
   }).join('');
-  const rest = eff.source === 'activeRest' ? 'light activity'
+  const off = dayOffFor(dateStr);
+  const rest = off ? `OFF \u00b7 ${escapeHtml(off.label)}`
+             : eff.source === 'activeRest' ? 'light activity'
              : eff.source === 'activeRestDeload' ? 'deload week' : 'rest';
-  return `<div class="panel" style="padding:10px 12px;${isToday ? ' border-color:var(--accent);' : ''}">
+  return `<div class="panel train-day${off ? ' train-day-off' : ''}" style="padding:10px 12px;${isToday ? ' border-color:var(--accent);' : ''}">
     <div class="row" style="margin-bottom:${tiles ? '8px' : '0'};">
       <span style="font-size:13px; font-weight:700;">${label}</span>
-      ${isToday ? '<span class="phase-chip phase-chip-current">TODAY</span>' : ''}
+      <span style="display:flex; gap:6px; align-items:center;">
+        ${off && tiles ? `<span class="dayoff-chip">OFF</span>` : ''}
+        ${isToday ? '<span class="phase-chip phase-chip-current">TODAY</span>' : ''}
+        <button class="btn btn-sm btn-ghost day-more" onclick="openDaySheet('${dateStr}')" aria-label="Day options" title="Off day / swap">\u22ef</button>
+      </span>
     </div>
-    ${tiles ? `<div class="workout-grid">${tiles}</div>` : `<div style="font-size:11px; color:var(--text-faint);">${rest}</div>`}
+    ${tiles ? `<div class="workout-grid">${tiles}</div>` : `<div class="${off ? 'dayoff-text' : ''}" style="font-size:11px; color:var(--text-faint);">${rest}</div>`}
   </div>`;
 }
 // Done / partial / empty for a workout on a date, read off that date's session if there is one.

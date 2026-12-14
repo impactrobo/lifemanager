@@ -3936,3 +3936,18 @@ textarea.tmpl-input { line-height: 1.5; }
 .block-card.block-t-retest .block-kind { color: var(--warn, var(--accent)); }
 .retest-banner { border: 1px solid var(--warn, var(--accent)); margin: 10px 0; }
 .retest-head { font-weight: 700; letter-spacing: .1em; color: var(--warn, var(--accent)); margin-bottom: 4px; }
+
+/* ---- Phases stage 5: OFF days and swaps on the Daily screen ---- */
+.train-day .day-more { padding: 0 8px; min-height: 24px; line-height: 1; font-size: 16px; }
+.train-day-off { border-style: dashed; }
+.dayoff-text { color: var(--warn, var(--accent)) !important; font-weight: 700; letter-spacing: .04em; }
+.dayoff-chip { font-size: 9px; letter-spacing: .08em; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--warn, var(--accent)); color: var(--warn, var(--accent)); }
+.dayoff-card { border: 1px solid var(--warn, var(--accent)); border-radius: 8px; padding: 10px 12px; }
+.dayoff-head { font-weight: 700; letter-spacing: .06em; color: var(--warn, var(--accent)); margin-bottom: 4px; }
+.dayoff-card .btn { margin-top: 8px; }
+.dayoff-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.swap-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.swap-name { flex: 1; min-width: 0; font-size: 13px; }
+.swap-name s { color: var(--text-faint); }
+.swap-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.workout-cell .swap-mark { color: var(--accent); }

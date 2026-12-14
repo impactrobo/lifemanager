@@ -348,6 +348,8 @@ function pgRateForDate(dateStr, programs) {
 // nutrition block's target, then TDEE. (Stage 4 adds auto targets for Cut / Bulk / Diet break /
 // Reverse; a converted block is pinned, so it reads exactly its old number.)
 function pgCalorieTargetForDate(dateStr, programs) {
+  const offKcal = dayOffCalories(dateStr);
+  if (offKcal) return { calories: offKcal.calories, source: 'dayoff', entry: null };
   if (pgDateIsMaintenanceWeek(dateStr, programs)) {
     const rolling = rollingTdeeEstimate();
     const maintenance = rolling ? rolling.estimate : STATE.diet.tdee;

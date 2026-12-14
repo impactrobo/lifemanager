@@ -1,6 +1,6 @@
 # Phases & Blocks — spec
 
-**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. Stage 3b (NEW PHASE with a timeframe, blocks inside it, planned Phases) shipped. Stage 3c (Past Phases summaries + SO FAR) shipped. Stage 4 (block types: auto/pinned calories, Diet break, Reverse ramp, Retest) shipped. 5 to come.**
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. Stage 3b (NEW PHASE with a timeframe, blocks inside it, planned Phases) shipped. Stage 3c (Past Phases summaries + SO FAR) shipped. Stage 4 (block types: auto/pinned calories, Diet break, Reverse ramp, Retest) shipped. Stage 5 (OFF days + one-off swaps) shipped.**
 
 > **3b decisions (2026-12-14), superseding the guided-setup section below:** a Phase is a TIMEFRAME
 > (start + length in weeks) created with NEW PHASE; its tracks start EMPTY and you build blocks inside
@@ -124,6 +124,12 @@ After setup, the Phase screen shows the same two-track timeline. Tap a block to 
 its length, insert or delete it. The step-by-step flow is only for creating a Phase.
 
 ## Date overrides (on the calendar, not in the Phase)
+
+> **As built (stage 5):** there is no separate `dayOverrides`. An OFF day IS the calendar's existing
+> day-off mark (`STATE.life.scheduleExceptions` with `scheduleId: null`) plus a `reason`
+> (holiday / travel / sick / custom; custom carries `calories` and `training`), so schedule, workouts,
+> meals and calories can't disagree. A rest day is skipped, not shifted. Swaps live in
+> `STATE.workoutSwaps`. Set from the Daily screen's ⋯ per day. See `src/app-day-off.js`.
 
 A holiday or a trip is tied to a date, so it lives on the calendar day and doesn't move when a
 block is extended.
