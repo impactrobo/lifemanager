@@ -1,6 +1,6 @@
 # Phases & Blocks — spec
 
-**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped; stages 2–5 to come.** It replaces "week flags" (section 6) and
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers — not yet wired in) shipped. Stages 3–5 to come.** It replaces "week flags" (section 6) and
 reshapes "date overrides" (section 10) in `docs/TRAINING_PROGRAM_SPEC.md`, and covers the Phase
 builder overhaul those raised.
 
@@ -138,22 +138,31 @@ block is extended.
 
 ## Migration (runs once in `migrateState()`, idempotent)
 
+> **Corrected in stage 2.** The first draft of this table was written from `DATA_MODEL.md`, which was
+> stale: goals were already gone (`migratePhasesToOneTimeline()`), and today's app has **one timeline
+> of phases** anchored at `STATE.phaseOrigin`. Each phase holds *both* the diet (`weightGoal`,
+> `calorieTarget`, `mealPlan`) *and* the training plan (`exercisePlan`, rotation, deload settings).
+> The conversion is `programsFromLegacy()` in `src/app-programs.js`.
+
 | Today | Becomes |
 | --- | --- |
-| Active weight goal + active exercise goal | **One** active Phase. `startDate` = the earlier goal start. The later track gets `offsetDays` for the gap, and in that gap the base plan applies (`STATE.exercisePlan` / `STATE.diet.mealPlan`), same as now. |
-| Only one active goal | A Phase with that track filled in. The other track is empty, so the base plan applies. |
-| Weight phase | Nutrition block. `direction` maps to the block kind. `calorieTarget` is **pinned**, so no number you set changes. |
-| Exercise phase | Training block. Its plan and rotation are kept. |
-| `deloadTrailing` (last week deload) | The block shortened by 1 week, followed by a 1-week **Deload** block. The same dates result. |
-| `activeRestWeeks` (leading) | An **Active rest** block before it. |
-| Perpetual phase (`weeks: null`) | An open-ended **last** block, allowed only in last position. |
-| Shelved phases | **Saved blocks**, a small library you can insert into any track. |
-| Archived goals and their phases | **Archived** Phases, for history. |
-| `exTargets.goalId` | `phaseId` |
+| `STATE.phases` + `STATE.phaseOrigin` | **One** active Phase ("My plan") starting at `phaseOrigin`, with both tracks starting the same day. |
+| Each phase's diet | **One nutrition block**, same weeks. The kind comes from `weightGoal.direction` (Cut / Maintain / Bulk). With no weight goal it's **No target**. A `calorieTarget` you'd set is **pinned**, and per-week rates (`weekRates`) carry over. |
+| Each phase's training | Training blocks totalling the same weeks: **[Deload (active rest wk 1)] [Active rest] [Training] [Deload]**. |
+| `activeRestWeeks` (leading) | A Deload block (runs the *outgoing* plan, lighter), plus an Active rest block for any further weeks. |
+| `deloadTrailing` (last week, on by default) | A 1-week Deload block that runs the Training block's plan on its rotation. |
+| 8-day (or any non-7) rotation after active rest | The Training block keeps its old anchor (`rotationAnchorDays`), so no workout moves a day. |
+| Active rest + deload filling the whole phase | The Deload block carries that phase's plan itself (`planFrom: 'own'`). |
+| Meals on the workout rotation | The nutrition block keeps that rotation length, anchored at its own start (= the old phase start). |
+| Perpetual last phase | An open-ended last block on both tracks. |
+| Finite last phase | Carries on past its end, as now. Calories go to maintenance (TDEE), which is today's behaviour and the spec's "OUT OF PHASE" rule. |
+| `STATE.phaseShelf` | **Saved blocks**: a nutrition + training pair each. |
+| Target weight / date | None exists today, so these start empty. New Phases can set them. |
 
 - Workout logs are keyed by workout and session number, so **no log moves**.
-- The dates every existing block covers are identical before and after migration.
-  `test_phase_migration.js` asserts this date by date across a seeded save.
+- `test_programs_equivalence.js` converts three deliberately awkward timelines and checks **every
+  day** against today's resolvers. It checks planned workouts and meals, deload, maintenance,
+  active rest, deload style, calories and planned rate, and every day matches.
 
 ## Code shape
 
@@ -174,8 +183,9 @@ block is extended.
 ## Build stages (one PR each)
 
 1. **Repeats + Duplicate workout.** Small and independent. Ships first.
-2. **Model + migration + resolvers.** The new data and the read path. The old screens keep working
-   through the adapters. Full date-by-date migration test.
+2. **Model + converter + resolvers** *(shipped)*. `src/app-programs.js`. Not persisted or wired in
+   yet. Proven equal to today's resolvers day by day. Stage 3 switches over when the new screens land,
+   so the old editors never have to write to two models at once.
 3. **Phase screen + guided setup.** The two-track timeline, the step-by-step creation flow, and the
    OUT OF PHASE banner. The old goal/phase editors are removed.
 4. **Block kinds:**

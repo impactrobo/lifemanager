@@ -383,6 +383,12 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks stage 2: model, converter, resolvers (2026-12-13).** `src/app-programs.js`:
+  `programsFromLegacy()` splits today's phase timeline into one program with a nutrition track and a
+  training track (active rest and trailing deloads become Deload / Active rest blocks; non-7-day
+  rotations keep their anchor), plus `pg*` date resolvers. Not persisted or wired in. Stage 3
+  switches over. `test_programs_equivalence.js` checks every day of three awkward timelines against
+  today's resolvers and requires them to match exactly.
 - **Repeatable cardio / mobility / warm-ups + Duplicate workout (2026-12-13).** Phases & Blocks
   spec, stage 1. A cardio, mobility or warm-up workout may now sit in several slots of one rotation
   ("45 min uphill treadmill" 5× a week); weights keep the once-per-rotation rule
