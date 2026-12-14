@@ -184,20 +184,6 @@ function renderBandEditor() {
     </div>`;
 }
 
-// ---------------- CUES ----------------
-// A collapsed list under an exercise's target line. Native <details>, so it opens and closes with no
-// state of ours and stays closed by default on every render. Cues the original routine didn't give
-// (source 'standard') carry a dagger, matching the blueprint doc. The full Cues feature (personal
-// cues, lifts, step-aware ladders) is spec section 4; this renders what an exercise already carries.
-function renderCuesDropdown(cues) {
-  const list = (cues || []).filter(c => c && c.text);
-  if (!list.length) return '';
-  return `<details class="cues-dd">
-    <summary>CUES (${list.length})</summary>
-    <ul>${list.map(c => `<li>${escapeHtml(c.text)}${c.source === 'standard' ? ' <span class="cue-std" title="Standard coaching cue; not from the routine\u2019s source">\u2020</span>' : ''}</li>`).join('')}</ul>
-  </details>`;
-}
-
 // ---------------- RATING + PAIN (per exercise, per session) ----------------
 function setEntryQuality(workoutId, entryKey, q) {
   const entry = getLog(trainCycle(), workoutId).entries[entryKey];

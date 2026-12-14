@@ -718,10 +718,16 @@ button.hit-mark { padding: 0; background: none; font: inherit; color: inherit; c
 .hold-phase { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
 
 /* ---------- Workout presets (app-workout-presets.js) ---------- */
-.cues-dd { margin: 0 0 8px; font-size: 12px; }
-.cues-dd summary { cursor: pointer; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); list-style: revert; }
-.cues-dd ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-dim); line-height: 1.45; }
-.cue-std { color: var(--text-faint); }
+.cue-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.cue-row .cue-input { flex: 1; min-width: 0; }
+.cue-input { font-size: 12px; padding: 6px 8px; }
+textarea.cue-input { min-height: 0; resize: none; line-height: 1.4; margin: 0; }
+.cue-row { align-items: flex-start; }
+.cue-add { width: 100%; margin-bottom: 6px; }
+.cue-std { color: var(--text-faint); font-size: 12px; }
+.cue-btn { background: none; border: 1px solid var(--border); color: var(--text-dim); border-radius: 6px; width: 28px; height: 28px; padding: 0; font-size: 14px; line-height: 1; flex-shrink: 0; cursor: pointer; }
+.cue-btn-gap { width: 28px; flex-shrink: 0; }
+.cue-del { color: var(--bad); }
 .preset-card {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2);

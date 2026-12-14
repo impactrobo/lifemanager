@@ -447,7 +447,7 @@ function renderLiftMaxCard(lift) {
       ${!entry.t1 ? `<button class="btn btn-ghost btn-sm" onclick="addLiftMaxScheme('${lift.id}','t1')">+ T1 MAX</button>` : ''}
       ${!entry.t2 ? `<button class="btn btn-ghost btn-sm" onclick="addLiftMaxScheme('${lift.id}','t2')">+ T2 MAX</button>` : ''}
     </div>
-    ${renderLiftNoteRow(lift.id)}
+    ${renderCuesRow('lift:' + lift.id)}
   </div>`;
 }
 
@@ -1094,7 +1094,8 @@ function renderWeightWorkoutEditor(w) {
             <option value="ultra" ${w.t1.variant==='ultra'?'selected':''}>Ultra (singles)</option>
           </select>
         </div>
-        ${renderTierTempoField(w.id, 't1', w.t1.tempo)}` : ''}
+        ${renderTierTempoField(w.id, 't1', w.t1.tempo)}
+        ${w.t1.liftId ? renderCuesRow('lift:' + w.t1.liftId) : ''}` : ''}
       <div style="display:flex; gap:8px;">
         ${w.t1Revealed < 1 ? `<button class="btn btn-ghost btn-sm" onclick="addT1Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
         ${w.t1Revealed > 0 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeT1Exercise('${w.id}')">&minus; REMOVE LAST EXERCISE</button>` : ''}
@@ -1113,7 +1114,8 @@ function renderWeightWorkoutEditor(w) {
             ${tierLiftOptions(w[tk].liftId)}
           </select>
         </div>
-        ${renderTierTempoField(w.id, tk, w[tk].tempo)}`;
+        ${renderTierTempoField(w.id, tk, w[tk].tempo)}
+        ${w[tk].liftId ? renderCuesRow('lift:' + w[tk].liftId) : ''}`;
       }).join('')}
       <div style="display:flex; gap:8px;">
         ${w.t2Revealed < 3 ? `<button class="btn btn-ghost btn-sm" onclick="addT2Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
@@ -1137,6 +1139,7 @@ function renderWeightWorkoutEditor(w) {
               ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
             </select>
             ${renderTierTempoField(w.id, 't3:' + ti, t.tempo)}
+            ${renderCuesRow('t3:' + w.id + ':' + ti)}
           </div>`).join('')}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px;">
@@ -1217,6 +1220,7 @@ function renderRpWorkoutEditor(w) {
           ${renderTempoInput(`updateRpExTempo('${w.id}','${ex.id}',this.value)`, ex.tempo)}
         </div>`}
       </div>
+      <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
     </div>`).join('');
 
   return `

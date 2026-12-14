@@ -972,7 +972,7 @@ function defaultState() {
     // object because updateRp() and a few saves still reference the container.
     program: {},
     // Training maxes, sparse and keyed by liftId: { [liftId]: { t1: {...}, t2: {...} } }. A lift
-    // you have never tested has no entry. Same pattern as liftNotes -- LIFT_LIBRARY is a source
+    // you have never tested has no entry. Same pattern as liftCues -- LIFT_LIBRARY is a source
     // constant with nowhere to put per-user data. See app-lifts.js "LIFT MAXES".
     liftMaxes: {},
     // Your own shorthand for a library lift, sparse and keyed by liftId. Overrides `short`, never

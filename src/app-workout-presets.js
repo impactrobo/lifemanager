@@ -334,6 +334,10 @@ function createWorkoutFromPreset(key) {
   w.name = p.name;
   w.presetKey = p.key;
   w.exercises = p.drills.map(exerciseFromPresetDrill);
+  // A drill whose exact name is already a library lift links to it straight away, so cues you have
+  // written for it show here too (an exact name isn't a guess -- see liftByExactName()). Its shipped
+  // cues stay as seeds and only show while that lift has none (see cuesFor() in app-cues.js).
+  w.exercises.forEach(ex => { const l = liftByExactName(ex.name); if (l) ex.liftId = l.id; });
   VIEW.builderType = p.type;
   VIEW.builderSelected[p.type] = w.id;
   UI.builderPresetPickerOpen = false;

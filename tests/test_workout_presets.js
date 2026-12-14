@@ -115,16 +115,13 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     return {
       pickerHasStarting: picker.includes('Starting Stretching') && picker.includes('ADD FROM A PRESET'),
       pickerGroups: picker.includes('>MOBILITY<'),
-      cueBlocks: document.querySelectorAll('details.cues-dd').length,
+      cueBlocks: document.querySelectorAll('.cues-row').length,
       holdButtons: document.querySelectorAll('.hold-btn').length,
-      dagger: renderCuesDropdown([{ text: 'x', source: 'standard' }]).includes('†'),
-      noDaggerForSource: !renderCuesDropdown([{ text: 'x', source: 'source' }]).includes('†'),
     };
   });
   check(ui.pickerHasStarting && ui.pickerGroups, 'preset picker should list mobility presets by group', failures);
-  check(ui.cueBlocks === 9, 'Starting Stretching log should show a CUES dropdown per stretch, got ' + ui.cueBlocks, failures);
+  check(ui.cueBlocks === 9, 'Starting Stretching log should show a Cues row per stretch, got ' + ui.cueBlocks, failures);
   check(ui.holdButtons === 12, 'Starting Stretching = 9 holds, 3 per side → 12 hold sets, got ' + ui.holdButtons, failures);
-  check(ui.dagger && ui.noDaggerForSource, 'standard cues should carry a dagger, sourced cues none', failures);
 
   await browser.close();
   const all = failures.concat(errors);

@@ -53,6 +53,10 @@ STATE = {
   // that now. migrateCategoriesToLiftMaxes() (app-lifts.js) dissolves an old save's categories into
   // liftMaxes below and deletes the key; it runs in migrateState() and, like every migration there,
   // is in-memory and idempotent -- the result persists with the next natural saveState().
+  liftCues: {                               // SPARSE, keyed by liftId -- no key = no cues (src/app-cues.js)
+    // [liftId]: [ { text, source: 'personal' | 'source' | 'standard' } ]   order = display order
+  },                                        // replaced liftNotes: loadState() turns each note into cues
+                                            // (one per line) and deletes STATE.liftNotes
   liftMaxes: {                              // SPARSE, keyed by liftId -- a lift never tested has no entry
     [liftId]: {
       t1: { testType: '1RM'|'5RM'|..., testWeightLb, conv, adjustments: [ { id, fromDate, deltaLb } ] },
@@ -79,7 +83,8 @@ STATE = {
   // An optional `deloadStyle` overrides the phase's for that one session.
   // Set extras (2026-12-13, app-set-extras.js), all optional so older logs need no migration:
   //   exercise-list exercise: setType may be 'hold' | 'negative'; holdSec (hold target), negSec
-  //   cues: [{text, source: 'source'|'standard'|'personal'}] (optional; preset drills carry them, shown as a CUES dropdown on the log)
+  //   cues: [{text, source}] (optional SEED cues from a preset; shown only while the exercise has no
+  //   linked lift with cues of its own, and moved into STATE.liftCues on the first cue edit)
   //   workout.presetKey: the WORKOUT_PRESETS key it was created from (optional, informational only)
   //     (lowering seconds per negative), tempo ('3-1-1-0').
   //   GZCL slot (t1 / t2a-c / t3[i]): tempo.
