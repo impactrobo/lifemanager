@@ -621,6 +621,7 @@ function renderCurrentPhaseTab() {
         ${!isViewingPlanned ? `<button class="btn btn-sm" onclick="openNewPhase()">+ NEW PHASE</button>` : ''}
       </div>
     </div>
+    ${renderPhaseBar(p)}
     ${renderTrack('NUTRITION', 'nutrition', nTl, p)}
     ${renderTrack('TRAINING', 'training', tTl, p)}
     ${!isViewingPlanned && started ? `<div class="subtle-label" style="margin:24px 0 6px;">SO FAR</div>${renderProgramSummary(p, { overallTitle: 'This Phase so far' })}` : ''}
@@ -672,6 +673,7 @@ function renderBlockEditorModal() {
         </div>
         <div class="phase-modal-body">
         <div class="phase-when">${isN ? 'Nutrition' : 'Training'} block · ${blockWhen(e)}</div>
+        ${renderPhaseBar(r.program, { compact: true, highlight: b.id })}
         ${past ? '<div class="phase-cal-note">A finished block keeps what it ran.</div>' : `
         <div class="phase-controls">
           <label class="field"><span class="lbl">Weeks</span>

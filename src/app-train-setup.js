@@ -1726,12 +1726,13 @@ function renderBody() {
   // what was wrong was the surface, not the data.
   const subnav = subNav(
     tab('body', 'BODY') + tab('labs', 'LABS') +
-    tab('volume', 'SET VOLUME') + tab('compare', 'COMPARE') + tab('pr', 'PR LOG'),
+    tab('volume', 'SET VOLUME') + tab('compare', 'COMPARE') + tab('tests', 'TESTS') + tab('pr', 'PR LOG'),
     { marginTop: false });
   let body;
   if (NAV.bodySubtab === 'labs') body = renderLabPanels();
   else if (NAV.bodySubtab === 'compare') body = renderCompareView();
   else if (NAV.bodySubtab === 'pr') body = renderPrLog();
+  else if (NAV.bodySubtab === 'tests') body = renderTestsTab();
   else if (NAV.bodySubtab === 'volume') body = renderVolume();
   // Anything else -- including the retired 'weight' and 'measurements' riding in on a saved nav
   // snapshot -- lands on the tab that absorbed them.
