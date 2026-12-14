@@ -148,6 +148,7 @@ function updateWeightGoalRate(id, value) {
   // Stored rounded to two decimals so the screen and the arithmetic agree -- otherwise the card
   // would show 0.84 while the projection quietly used 0.83671.
   g.ratePctPerWeek = Math.round(n * 100) / 100;
+  autoReseedBlock(id);
   saveState(); render();
 }
 

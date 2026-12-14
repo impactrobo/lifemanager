@@ -3925,3 +3925,14 @@ textarea.tmpl-input { line-height: 1.5; }
 .tm-missing-name .mono { font-size:11px; opacity:.8; margin-left:4px; }
 .tm-missing-used { color:var(--text-faint); font-size:11px; font-weight:400; margin-top:2px; }
 .tm-missing-row .btn { flex-shrink:0; }
+
+/* ---- Phases stage 4: AUTO / PINNED calories, Reverse ramp, Retest ---- */
+.cal-mode { font-size: 9px; letter-spacing: .08em; padding: 1px 5px; border-radius: 3px; margin-left: 4px; border: 1px solid var(--border); color: var(--text-dim); }
+.cal-mode-pin { border-color: var(--accent); color: var(--accent); }
+.reverse-ramp { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.reverse-ramp span { display: inline-flex; flex-direction: column; align-items: center; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; font-family: var(--mono, monospace); color: var(--text); font-size: 12px; }
+.reverse-ramp i { font-style: normal; font-size: 9px; color: var(--text-faint); letter-spacing: .06em; }
+.block-card.block-t-retest { border-color: var(--warn, var(--accent)); box-shadow: inset 3px 0 0 var(--warn, var(--accent)); }
+.block-card.block-t-retest .block-kind { color: var(--warn, var(--accent)); }
+.retest-banner { border: 1px solid var(--warn, var(--accent)); margin: 10px 0; }
+.retest-head { font-weight: 700; letter-spacing: .1em; color: var(--warn, var(--accent)); margin-bottom: 4px; }

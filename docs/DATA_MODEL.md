@@ -141,6 +141,8 @@ STATE = {
   //   programs: [{ id, name, startDate, status, targetWeightLb, targetDate,
   //     nutrition: { offsetDays, blocks: [{ id, kind, label, weeks|null, weightGoal, calorieTarget,
   //                  calorieSetOn, pinned, mealPlan, mealRotation, mealRotationDays }] },
+  //     (stage 4: pinned=false means AUTO -- calorieTarget is re-derived from kind/rate/maintenance;
+  //      a 'reverse' block keeps calorieTarget null and ramps weekly -- see app-block-kinds.js)
   //     training:  { offsetDays, blocks: [{ id, kind: 'training'|'deload'|'retest'|'activeRest', label,
   //                  weeks|null, exercisePlan, workoutRotationDays, rotationAnchorDays, deloadStyle,
   //                  planFrom?: 'previous'|'own', restLead?, keepNutrition? }] } }]

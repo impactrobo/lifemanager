@@ -1180,6 +1180,11 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + BLOCK on Nutrition fills the Phase; shorten it and the gap note updates
 - [ ] NEW PHASE starting in the future appears under UP NEXT, opens, and its blocks can be planned
 
+## Phases & Blocks 4 (2026-12-14)
+- [ ] Add + REVERSE after a cut: the editor lists weekly steps ending at maintenance; MEALS / diet log show this week's step
+- [ ] Type a calorie number: chip flips to PINNED; change Type → number stays; AUTO → number re-derives
+- [ ] Add + RETEST: card is highlighted and the Daily workout screen shows RETEST WEEK during it
+
 ## Phases & Blocks 3c (2026-12-14)
 - [ ] After a few logged sessions, Phases → CURRENT → SO FAR shows bodyweight and each exercise's first → last
 - [ ] (When a Phase is replaced) PAST shows it with overall + per-block summaries; tapping a block opens/closes it

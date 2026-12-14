@@ -321,7 +321,7 @@ function setTrainingBlockKind(id, kind) {
   const b = r.block;
   b.kind = kind;
   if (kind === 'deload') { if (!b.exercisePlan) b.planFrom = 'previous'; }
-  if (kind === 'training' && !b.exercisePlan) {
+  if ((kind === 'training' || kind === 'retest') && !b.exercisePlan) {
     // Becoming a real training block: start from the plan it was running.
     const src = planSourceEntry(programTrackTimeline(r.program, 'training'), Math.max(0, r.index - 1));
     b.exercisePlan = src && src.block.exercisePlan ? copyRotationPlan(src.block.exercisePlan, rotationDaysOf(src.block)) : EMPTY_WEEK_PLAN();
@@ -339,10 +339,10 @@ function insertBlockAfter(id, kind) {
   const blocks = r.program[r.track].blocks;
   const src = r.block;
   const e = blockEntry(id);
-  let newWeeks = kind === 'deload' ? 1 : (r.index === blocks.length - 1 ? defaultNewBlockWeeks(r.program, r.track) : Math.min(4, defaultNewBlockWeeks(r.program, r.track)));
+  let newWeeks = kind === 'deload' || kind === 'retest' ? 1 : (r.index === blocks.length - 1 ? defaultNewBlockWeeks(r.program, r.track) : Math.min(4, defaultNewBlockWeeks(r.program, r.track)));
   if (src.weeks == null) {
     src.weeks = e && e.state === 'current' ? blockMinWeeks(e) : PHASE_DEFAULT_WEEKS;
-    if (kind !== 'deload') newWeeks = null;
+    if (kind !== 'deload' && kind !== 'retest') newWeeks = null;
   }
   // Where the new block starts, so a copied rotation can CONTINUE from the day the old one reached
   // rather than restarting at day 1 (an A/rest/B/rest split shouldn't hiccup at a block boundary).
@@ -361,7 +361,8 @@ function insertBlockAfter(id, kind) {
   } else {
     const plan = planSourceEntry(srcTl, r.index);
     nb = newTrainingBlock({
-      label: 'Block ' + (blocks.filter(b => b.kind === 'training').length + 1),
+      kind: kind === 'retest' ? 'retest' : 'training',
+      label: kind === 'retest' ? 'Retest' : 'Block ' + (blocks.filter(b => b.kind === 'training').length + 1),
       weeks: newWeeks,
       exercisePlan: plan && plan.block.exercisePlan
         ? copyRotationPlan(plan.block.exercisePlan, rotationDaysOf(plan.block), trainingSlotFor(plan, newStart))
@@ -381,12 +382,12 @@ function addBlockToTrack(track, kind, programId) {
   if (!p) return;
   const blocks = p[track].blocks;
   if (!blocks.length) {
-    const weeks = kind === 'deload' ? 1 : (Number(p.weeks) > 0 ? Number(p.weeks) : null);
+    const weeks = kind === 'deload' || kind === 'retest' ? 1 : (Number(p.weeks) > 0 ? Number(p.weeks) : null);
     const nb = track === 'nutrition'
       ? newNutritionBlock({ weeks, label: 'Nutrition' })
       : newTrainingBlock(kind === 'deload'
           ? { kind: 'deload', label: 'Deload', weeks: 1, planFrom: 'previous' }
-          : { weeks, label: 'Block 1' });
+          : kind === 'retest' ? { kind: 'retest', weeks: 1, label: 'Retest' } : { weeks, label: 'Block 1' });
     if (nb.kind === 'deload') { delete nb.exercisePlan; delete nb.workoutRotationDays; delete nb.rotationAnchorDays; }
     blocks.push(nb);
     UI.blockOpen = nb.id;
@@ -516,7 +517,12 @@ function nutritionBlockLine(e) {
   const b = e.block;
   const g = phaseWeightGoal(b);
   const rate = g && g.direction !== 'maintain' ? `${fmt(Math.abs(Number(g.ratePctPerWeek) || 0), 2)} %bw/wk` : '';
-  const kcal = b.calorieTarget != null ? `${Math.round(b.calorieTarget)} kcal` : 'kcal: TDEE';
+  const kind = nutritionKindOf(b);
+  const ramp = kind === 'reverse' && !b.pinned ? reverseRamp(e) : null;
+  const auto = b.calorieTarget == null && kind !== 'open' ? autoBlockCalories(e) : null;
+  const kcal = ramp ? `${ramp.from} \u2192 ${ramp.to} kcal`
+    : b.calorieTarget != null ? `${Math.round(b.calorieTarget)} kcal${b.pinned ? ' \u00b7 pinned' : ''}`
+    : auto ? `${auto.target} kcal` : 'kcal: TDEE';
   return [rate, kcal].filter(Boolean).join(' · ');
 }
 function trainingBlockLine(e) {
@@ -557,7 +563,10 @@ function renderTrack(title, track, timeline, program) {
     <div class="row" style="margin:20px 0 8px;">
       <div class="subtle-label" style="margin-bottom:0;">${title}</div>
       <div style="display:flex; gap:6px;">
-        ${track === 'training' ? `<button class="btn btn-sm btn-ghost" onclick="addBlockToTrack('training','deload','${pid}')">+ DELOAD</button>` : ''}
+        ${track === 'training' ? `<button class="btn btn-sm btn-ghost" onclick="addBlockToTrack('training','deload','${pid}')">+ DELOAD</button>
+          <button class="btn btn-sm btn-ghost" onclick="addBlockToTrack('training','retest','${pid}')">+ RETEST</button>`
+          : `<button class="btn btn-sm btn-ghost" onclick="addNutritionKindBlock('dietBreak','${pid}')">+ DIET BREAK</button>
+          <button class="btn btn-sm btn-ghost" onclick="addNutritionKindBlock('reverse','${pid}')">+ REVERSE</button>`}
         <button class="btn btn-sm" onclick="addBlockToTrack('${track}', undefined, '${pid}')">+ BLOCK</button>
       </div>
     </div>
@@ -714,7 +723,7 @@ function renderTrainingBlockBody(e, past) {
     <div class="phase-controls" style="margin-top:6px;">
       <label class="field"><span class="lbl">Type</span>
         <select ${past ? 'disabled' : ''} onchange="setTrainingBlockKind('${b.id}', this.value)">
-          ${TRAINING_BLOCK_KINDS.filter(k => k.key !== 'retest').map(k => `<option value="${k.key}"${b.kind === k.key ? ' selected' : ''}>${k.label}</option>`).join('')}
+          ${TRAINING_BLOCK_KINDS.map(k => `<option value="${k.key}"${b.kind === k.key ? ' selected' : ''}>${k.label}</option>`).join('')}
         </select></label>
       ${b.exercisePlan ? `<label class="field"><span class="lbl">Rotation (days)</span>
         <input type="number" min="${ROTATION_DAYS_MIN}" max="${ROTATION_DAYS_MAX}" step="1" value="${rotationDaysOf(b)}"
