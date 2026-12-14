@@ -1153,7 +1153,7 @@ function renderWeightWorkoutEditor(w) {
 
 // ---------------- RP-STYLE WORKOUT BUILDER ----------------
 function renderRpWorkoutEditor(w) {
-  const exRows = w.exercises.map((ex, i) => `
+  const exRows = w.exercises.map((ex, i) => ex.ladderId ? renderLadderBuilderCard(w, ex, i) : `
     <div class="panel" style="${i>0?'':''}">
       <div class="row" style="margin-bottom:8px;">
         <div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, 'Search, e.g. bench press')}</div>
@@ -1227,7 +1227,7 @@ function renderRpWorkoutEditor(w) {
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${exRows}
     <div style="display:flex; gap:8px;">
-      ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>` : ''}
+      ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>${renderLadderAddRow(w)}` : ''}
     </div>
     ${w.exercises.length === 0 ? `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet — add one above.</div></div>` : ''}`;
 }

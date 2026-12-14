@@ -440,6 +440,8 @@ function migrateState() {
   // each old note becomes personal cues, one per line, then the old map is dropped. Idempotent -- a
   // line already present isn't added twice -- so a stale synced copy still carrying liftNotes is safe.
   if (!STATE.liftCues || typeof STATE.liftCues !== 'object' || Array.isArray(STATE.liftCues)) STATE.liftCues = {};
+  // Skill-ladder positions, setups and target edits, sparse by ladder id. See src/app-ladders.js.
+  if (!STATE.ladders || typeof STATE.ladders !== 'object' || Array.isArray(STATE.ladders)) STATE.ladders = {};
   if (STATE.liftNotes && typeof STATE.liftNotes === 'object') {
     Object.keys(STATE.liftNotes).forEach(id => {
       const lines = String(STATE.liftNotes[id] || '').split(/\n+/).map(x => x.trim()).filter(Boolean);

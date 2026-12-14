@@ -141,7 +141,8 @@ function defaultTransientUi() {
     bodyDetailOpen: false,       // the circumferences disclosure
     bathroomSheet: null,         // the date whose stool/urine readings the bathroom sheet is showing
     builderStylePickerOpen: false,
-    builderPresetPickerOpen: false, // the ADD FROM A PRESET list in the workout builder (app-workout-presets.js)
+    builderPresetPickerOpen: false,
+    ladderAddFor: null,             // workout id whose + ADD LADDER chooser is open (app-ladders.js) // the ADD FROM A PRESET list in the workout builder (app-workout-presets.js)
     autofillPickerOpen: false,
     cloudSyncModalOpen: false,
     // Which phase the editor has open, or null/PHASE_NONE_OPEN for none. Lived in VIEW until

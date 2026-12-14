@@ -53,6 +53,13 @@ STATE = {
   // that now. migrateCategoriesToLiftMaxes() (app-lifts.js) dissolves an old save's categories into
   // liftMaxes below and deletes the key; it runs in migrateState() and, like every migration there,
   // is in-memory and idempotent -- the result persists with the next natural saveState().
+  ladders: {                                // SPARSE, keyed by ladder id (LADDERS in src/app-ladder-data.js)
+    // [ladderId]: { step: stepId|null (null = first step), setup: {[stepId]: text},
+    //   targets: {[stepId]: {sets?, lo?, hi?, unlock?}}, moves: [{date, from, to, why}],
+    //   snooze: {[stepId]: '<logKey>|<entryKey>'} }
+  },
+  // A ladder SLOT is an exercise-list exercise with ex.ladderId + ex.ladderStep; its name/sets/targets
+  // are written from the current step. Logged entries on it carry { ladderId, ladderStep, setup }.
   liftCues: {                               // SPARSE, keyed by liftId -- no key = no cues (src/app-cues.js)
     // [liftId]: [ { text, source: 'personal' | 'source' | 'standard' } ]   order = display order
   },                                        // replaced liftNotes: loadState() turns each note into cues

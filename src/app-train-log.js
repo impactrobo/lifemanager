@@ -497,7 +497,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const displayedDelta = entry.applied ? entry.appliedDeltaLb : null;
 
   return `
-    <div class="tier-block${exBlockClass(workout.id, entryKey, entry, tSets)}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
+    <div class="tier-block${exBlockClass(workout.id, entryKey, entry, tSets)}${ex.ladderId ? ' ladder-block' : ''}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
+      ${ex.ladderId ? renderLadderBadge(ex) : ''}
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, entryKey, `
         <div>
@@ -507,6 +508,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
+        ${ex.ladderId ? renderLadderPanel(workout, log, ex, entry) : ''}
         ${renderCuesRow('ex:' + workout.id + ':' + ex.id)}
         ${needsSeed && !isBand && !isBW && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
@@ -1495,6 +1497,7 @@ function renderExerciseSetup() {
   if (NAV.setupSubtab === 'tm') body = renderTMSetup();
   else if (NAV.setupSubtab === 'builder') body = renderWorkoutBuilder();
   else if (NAV.setupSubtab === 'viewWorkouts') body = renderViewWorkouts();
+  else if (NAV.setupSubtab === 'ladders') body = renderLaddersScreen();
   // Anything else -- 'general', 'plan', 'planner', 'lifts' -- is a retired subtab riding in on a saved nav
   // snapshot, and lands on EXERCISES. GENERAL held the program cycle length, which rotations made
   // meaningless; its other tenants (units, rounding, rest behaviour) had already moved to where
@@ -1510,6 +1513,7 @@ function renderExerciseSetup() {
       <button class="${NAV.setupSubtab==='builder'?'active':''}" onclick="setSetupSubtab('builder')">WORKOUT</button>
       <button class="${NAV.setupSubtab==='viewWorkouts'?'active':''}" onclick="setSetupSubtab('viewWorkouts')">ALL WORKOUTS</button>
       <button class="${NAV.setupSubtab==='tm'?'active':''}" onclick="setSetupSubtab('tm')">EXERCISES</button>
+      <button class="${NAV.setupSubtab==='ladders'?'active':''}" onclick="setSetupSubtab('ladders')">LADDERS</button>
     `)}
     ${body}
   </div>`;
