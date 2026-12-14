@@ -528,6 +528,8 @@ function renderWorkoutBuilder() {
       <button style="flex:1 1 45%; ${VIEW.builderType==='warmup' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('warmup')"><span class="ic">${icon('warmup')}</span>WARMUP</button>
     </div>`;
 
+  if (UI.builderPresetPickerOpen) return typeToggle + renderPresetPicker(VIEW.builderType);
+
   if (UI.builderStylePickerOpen) {
     const styles = VIEW.builderType === 'weights' ? WEIGHTS_STYLES : CARDIO_STYLES;
     return typeToggle + `
@@ -556,7 +558,8 @@ function renderWorkoutBuilder() {
       </div>
       <div style="margin:14px 0 4px; text-align:center;">
         <button class="btn btn-primary" onclick="startNewWorkout()">+ NEW WORKOUT</button>
-      </div>`;
+      </div>
+      ${presetsForType(VIEW.builderType).length ? `<div style="margin:8px 0 4px; display:flex;">${presetButton(VIEW.builderType)}</div>` : ''}`;
   }
 
   const w = getWorkout(VIEW.builderSelected[VIEW.builderType]);
@@ -574,6 +577,7 @@ function renderWorkoutBuilder() {
         <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="startNewWorkout()">+ SAVE / NEW WORKOUT</button>
         <button class="btn btn-ghost btn-sm" style="flex:1; color:var(--bad);" onclick="deleteWorkout('${w.id}')">&minus; DELETE WORKOUT</button>
       </div>
+      ${presetsForType(VIEW.builderType).length ? `<div class="field-row" style="margin-bottom:4px;">${presetButton(VIEW.builderType)}</div>` : ''}
     </div>`;
 
   let editor;
@@ -586,6 +590,7 @@ function renderWorkoutBuilder() {
 function setBuilderType(type) {
   VIEW.builderType = type;
   UI.builderStylePickerOpen = false;
+  UI.builderPresetPickerOpen = false;
   render();
 }
 function setBuilderSelected(id) {
@@ -1218,7 +1223,7 @@ function renderRpWorkoutEditor(w) {
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${exRows}
     <div style="display:flex; gap:8px;">
-      ${w.exercises.length < MAX_RP_EXERCISES ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>` : ''}
+      ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>` : ''}
     </div>
     ${w.exercises.length === 0 ? `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet — add one above.</div></div>` : ''}`;
 }
@@ -1228,7 +1233,7 @@ function updateRpWorkoutField(id, field, val) {
 }
 function addRpEx(workoutId) {
   const w = getRpWorkout(workoutId);
-  if (w.exercises.length >= MAX_RP_EXERCISES) return;
+  if (w.exercises.length >= maxRpExercises(w)) return;
   w.exercises.push(blankRpExercise());
   saveState(); render();
 }

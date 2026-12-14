@@ -508,6 +508,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
         ${renderLiftNoteRow(ex.liftId)}
+        ${renderCuesDropdown(ex.cues)}
         ${needsSeed && !isBand && !isBW && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
           : isHold

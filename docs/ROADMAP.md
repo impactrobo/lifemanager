@@ -383,6 +383,16 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Preset routines: warm-ups, mobility, grip, plyometrics (2026-12-13).** *"Let's do 1 and 2…
+  some should be 'warm ups' as well."* Workout Builder → Mobility / Warmup / Weights → **+ FROM
+  PRESET** creates an ordinary, editable workout from `WORKOUT_PRESETS` (`src/app-workout-presets.js`):
+  5 warm-ups (Molding Mobility, GMB wrists, Limber 11, …), 10 mobility routines (Daily 10, Molding
+  Mobility joints, Starting Stretching, Skill Day A–D, splits, …), and 8 Free Entry weights sessions
+  (4 grip, 4 plyometrics). Holds become Hold sets (hold timer), per-side drills double their sets and
+  get "(L/R)", and each drill's cues show as a collapsed CUES list on the log (dagger = standard cue,
+  not from the source). Mobility/warm-up workouts may now hold 24 exercises (lifting stays at 8).
+  Morning/evening slots from the spec were dropped: workouts already go on the calendar, and a phase
+  day can hold several. Covered by `test_workout_presets.js`.
 - **Richer set logging: Hold / Negative schemes, tempo, bands, form + pain (2026-12-13).** *"Let's do
   #1… well need all the aspects listed of course. And will need to add an optional tempo field for.
   Bands incorporation will need to have some additional input for the colors or numbers, but can

@@ -1147,3 +1147,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Band picker and MY BANDS editor are usable one-handed on a phone
 - [ ] Per-set tempo row fits on a narrow phone without overflowing
 
+
+## Workout presets (2026-12-13)
+- [ ] Builder → Mobility → + FROM PRESET → ADD a routine on the phone; it opens in the builder and is renameable
+- [ ] A preset's hold drills run the hold timer on the log; CUES dropdowns open/close with a tap
+- [ ] Drop a preset routine into a phase day alongside a lifting workout; both show that day
