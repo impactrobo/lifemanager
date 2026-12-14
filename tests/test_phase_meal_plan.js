@@ -72,7 +72,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const dates = await page.evaluate(() => {
     // Give the perpetual phase a length so something can follow it, then add a second.
     STATE.phases[0].weeks = 8;
-    STATE.phaseOrigin = shiftDate(todayStr(), -28);   // today sits inside phase 1
+    activeProgram().startDate = shiftDate(todayStr(), -28);   // today sits inside phase 1
     addPhase(); queuePhaseNext(phaseShelf()[0].id);  // addPhase() shelves now; queue it to schedule
     STATE.phases[1].weeks = 8;
     saveState();

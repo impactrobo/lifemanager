@@ -911,8 +911,10 @@ function renderRotationHeader(entry, kind) {
 // So: a select, always visible, naming the phase you're writing into. It is the same pattern for
 // meals (renderMealPlannerScope) deliberately -- two planners that pick their target differently
 // would be two things to learn.
-function phaseScopeOptions(selectedId) {
-  return phaseTimeline().map(s => {
+// Workouts are planned onto TRAINING blocks, meals onto NUTRITION blocks -- the two tracks have their
+// own lengths now, so each planner lists its own track.
+function phaseScopeOptions(selectedId, track) {
+  return (track === 'nutrition' ? phaseTimeline() : trainingTimeline()).map(s => {
     const when = s.state === 'current' ? 'now'
                : s.state === 'past' ? 'past'
                : fmtGoalDate(s.startDate);
@@ -932,7 +934,7 @@ function renderPlannerScope() {
     <div class="planner-scope">
       <label class="field" style="margin-bottom:0;">
         <span class="lbl">Adding to which phase</span>
-        <select onchange="setPlannerDate(this.value)">${phaseScopeOptions(selectedId)}</select>
+        <select onchange="setPlannerDate(this.value)">${phaseScopeOptions(selectedId, 'training')}</select>
       </label>
       ${note ? `<div style="margin-top:8px;">${note}</div>` : ''}
     </div>`;

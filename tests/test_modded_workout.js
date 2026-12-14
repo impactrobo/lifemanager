@@ -132,9 +132,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // A COMPLETED week: the in-progress headline returns early with "so far", so asserting the
     // modded mention needs a week that has actually finished — which is the reviews default anyway.
     const mon = shiftDate(mondayOf(todayStr()), -7);
-    STATE.phaseOrigin = shiftDate(mon, -1);          // the Sunday before, so slot 1 = Monday
-    STATE.phases = [{ id: 'p1', label: 'B', weeks: null, rotationDays: 7, mealRotation: 'week', weightGoal: null,
-                      exercisePlan: { 1: [{ id: uid(), kind: 'workout', refId: 'wMod' }] } }];
+    activeProgram().startDate = shiftDate(mon, -1);          // the Sunday before, so slot 1 = Monday
+    adoptPhaseTimeline([{ id: 'p1', label: 'B', weeks: null, rotationDays: 7, mealRotation: 'week', weightGoal: null,
+                      exercisePlan: { 1: [{ id: uid(), kind: 'workout', refId: 'wMod' }] } }]);
     STATE.logs = {};
     STATE.logs['1_wMod'] = { date: mon, modded: true,
       entries: { t1: { sets: [{ weight: 200, reps: 5 }] } }, notes: '' };

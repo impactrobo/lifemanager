@@ -123,7 +123,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // whether your finger reaches the control, so that is what gets asserted.
   const OVERLAYS = [
     { name: 'phase editor', sel: '.phase-modal',
-      open: () => { switchTab('train'); setFitnessSubtab('phases'); openPhaseCard((STATE.phases || [])[0].id); },
+      open: () => { switchTab('train'); setFitnessSubtab('phases'); openBlock(activeProgram().nutrition.blocks[0].id); },
       hit: '.phase-modal-head .phase-label' },
     { name: 'AM/PM log sheet', sel: '.home-popup-backdrop',
       open: () => { switchTab('home'); openLogPopup(Object.keys(LOG_FIELDS)[0]); } },
@@ -146,7 +146,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (!r.found) throw new Error(`${o.name} did not open — the fixture is wrong, not the app`);
     if (r.insideApp) throw new Error(`${o.name} is still inside #app, where a stacking context buries it under the bars`);
     if (!r.inOverlayRoot) throw new Error(`${o.name} should have been hoisted to #overlayRoot`);
-    await page.evaluate(() => { closePhaseCard && UI.phaseOpen !== undefined && (UI.phaseOpen = PHASE_NONE_OPEN); UI.logPopup = null; LINK_PICKER = null; render(); });
+    await page.evaluate(() => { UI.blockOpen = null; UI.logPopup = null; LINK_PICKER = null; render(); });
     await settle(page);
   }
   // ...and closing really does clear the host, rather than leaving an invisible layer over the app.
@@ -170,7 +170,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     { name: 'Back button', go: () => { switchTab('home'); }, back: () => { goBack(); } },
   ];
   for (const t of leaveAndReturn) {
-    await page.evaluate(() => { switchTab('train'); setFitnessSubtab('phases'); openPhaseCard((STATE.phases || [])[0].id); });
+    await page.evaluate(() => { switchTab('train'); setFitnessSubtab('phases'); openBlock(activeProgram().nutrition.blocks[0].id); });
     await settle(page);
     const opened = await page.evaluate(() => !!document.querySelector('.phase-modal'));
     if (!opened) throw new Error('Setup: the editor should be open before leaving');
@@ -199,9 +199,13 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // render rebuilds the overlay from markup — a brand-new scroll container, starting at 0. Scroll
   // down to a field, change it, and you are thrown back to the top. Same problem
   // _captureSubnavScroll() solves for the sub-nav strips, one layer up.
+  // A short phone, so the block editor is taller than its box (the check needs a scrollable body).
+  await page.setViewportSize({ width: 390, height: 600 });
   await page.evaluate(() => {
     switchTab('train'); setFitnessSubtab('phases');
-    addPhase();   // opens the editor on the phase it just made — the "making NEW" path
+    const nb = activeProgram().nutrition.blocks[0];
+    setPhaseWeightGoal(nb.id, 'deficit'); updateWeightGoalRate(nb.id, 0.75); nb.weeks = 8;   // a full editor, taller than its box
+    openBlock(nb.id);   // the block editor
   });
   await settle(page);
   const scrollable = await page.evaluate(() => {
@@ -214,7 +218,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const parked = await page.evaluate(() => document.querySelector('.phase-modal-body').scrollTop);
   // A real edit, through the app's own handler rather than a direct render() call.
   await page.evaluate(() => {
-    const b = [...document.querySelectorAll('.phase-actions button')].find(x => /\+1 WK/.test(x.textContent));
+    const b = [...document.querySelectorAll('.phase-modal-body button')].find(x => /stepBlockWeeks\([^)]*,1\)/.test(x.getAttribute('onclick') || ''));
     b.click();
   });
   await settle(page);
@@ -228,15 +232,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ...and a flick that runs out of modal must not scroll the page underneath it.
   if (kept.contains !== 'contain') throw new Error('The modal must contain its overscroll, got ' + kept.contains);
 
+  await page.setViewportSize({ width: 390, height: 844 });
   // Closing and opening a DIFFERENT phase starts at the top rather than inheriting that offset.
-  await page.evaluate(() => { closePhaseCard(); });
+  await page.evaluate(() => { closeBlock(); });
   await settle(page);
-  await page.evaluate(() => { openPhaseCard((STATE.phases || [])[0].id); });
+  await page.evaluate(() => { openBlock(activeProgram().nutrition.blocks[0].id); });
   await settle(page);
   const fresh = await page.evaluate(() => document.querySelector('.phase-modal-body').scrollTop);
   console.log('2c. a newly opened phase starts at:', fresh);
   if (fresh !== 0) throw new Error('A freshly opened editor starts at the top, not where the last one was: ' + fresh);
-  await page.evaluate(() => { closePhaseCard(); });
+  await page.evaluate(() => { closeBlock(); });
   await settle(page);
 
   // ---- 3. The reported case, in every aesthetic ----
@@ -248,7 +253,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     await page.evaluate((a) => {
       setAesthetic(a);
       switchTab('train'); setFitnessSubtab('phases');
-      openPhaseCard((STATE.phases || [])[0].id);
+      openBlock(activeProgram().nutrition.blocks[0].id);
     }, aes);
     await settle(page);
     const probe = await page.evaluate(() => {
@@ -278,7 +283,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     throw new Error('The phase editor is buried under the bars in these aesthetics: ' + JSON.stringify(bad, null, 1));
   }
 
-  await page.evaluate(() => { UI.phaseOpen = PHASE_NONE_OPEN; setAesthetic('cyberpunk'); saveState(); });
+  await page.evaluate(() => { UI.blockOpen = null; setAesthetic('cyberpunk'); saveState(); });
 
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('test_overlay_layering.js: PASS');

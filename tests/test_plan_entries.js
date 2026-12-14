@@ -93,10 +93,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 3. It runs on every load, so it must be a no-op the second time ----
   const idempotent = await page.evaluate(() => {
-    const before = JSON.stringify(currentPhase().phase.exercisePlan);
-    migrateWeekPlanEntries(currentPhase().phase.exercisePlan);
-    migrateWeekPlanEntries(currentPhase().phase.exercisePlan);
-    return { same: JSON.stringify(currentPhase().phase.exercisePlan) === before };
+    const before = JSON.stringify(currentTrainingBlock().exercisePlan);
+    migrateWeekPlanEntries(currentTrainingBlock().exercisePlan);
+    migrateWeekPlanEntries(currentTrainingBlock().exercisePlan);
+    return { same: JSON.stringify(currentTrainingBlock().exercisePlan) === before };
   });
   console.log('idempotent:', idempotent);
   if (!idempotent.same) throw new Error('Running the migration again must change nothing');
@@ -132,21 +132,21 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const w = STATE.workouts[STATE.workouts.length - 1];
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
-    currentPhase().phase.exercisePlan = EMPTY_WEEK_PLAN();
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', w.id)];
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
+    currentTrainingBlock().exercisePlan = EMPTY_WEEK_PLAN();
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', w.id)];
     STATE.life.scheduleExceptions = [];
     saveState();
     const model = dayModel(todayStr());
-    const copied = copyWeekPlan(currentPhase().phase.exercisePlan);
+    const copied = copyWeekPlan(currentTrainingBlock().exercisePlan);
     return {
       dayModelWorkouts: model.workouts.map(x => x.id),
       hasPlan: hasWeekdayPlan(wd, todayStr()),
-      count: weekPlanCount(currentPhase().phase.exercisePlan),
+      count: weekPlanCount(currentTrainingBlock().exercisePlan),
       // A copy must be a COPY: sharing the object would make editing a new block rewrite the old one.
       copiedRef: copied[wd][0].refId,
       copiedKind: copied[wd][0].kind,
-      freshId: copied[wd][0].id !== currentPhase().phase.exercisePlan[wd][0].id,
+      freshId: copied[wd][0].id !== currentTrainingBlock().exercisePlan[wd][0].id,
       wid: w.id,
     };
   });
@@ -162,7 +162,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const w = STATE.workouts.find(x => x.id === 'wPlanTest');
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
     const planWith = () => { const p = EMPTY_WEEK_PLAN(); p[wd] = [planEntry('workout', w.id)]; return p; };
     // Two phases, both holding the workout: a sweep that only reached the current one would pass
     // against a single phase and leave a dangling reference in every other.
@@ -208,21 +208,21 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     skill.lists = [l];
     const wd = new Date().getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wPlanTest' && w.id !== 'wPlanTest2');
     STATE.workouts.push({ id: 'wPlanTest', name: 'Plan Test', type: 'weights', t3: [] });
     // A second workout for the kind-switch below: the same workout twice in one rotation is
     // refused (a rotation is one pass through the plan), and wPlanTest is already on this day.
     STATE.workouts.push({ id: 'wPlanTest2', name: 'Plan Test 2', type: 'weights', t3: [] });
-    currentPhase().phase.exercisePlan = EMPTY_WEEK_PLAN();
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wPlanTest'), planEntry('skill', skill.id, 25)];
+    currentTrainingBlock().exercisePlan = EMPTY_WEEK_PLAN();
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wPlanTest'), planEntry('skill', skill.id, 25)];
     saveState();
     const model = dayModel(todayStr());
     return {
       skillId: skill.id, wd,
       workouts: model.workouts.map(w => w.id),
       practice: model.practice.map(p => ({ name: p.skill.name, minutes: p.minutes })),
-      count: weekPlanCount(currentPhase().phase.exercisePlan),
+      count: weekPlanCount(currentTrainingBlock().exercisePlan),
       // The starter reads the plan rather than being handed a number.
       plannedMins: plannedPracticeMinutes(skill.id),
       noPlanMins: plannedPracticeMinutes('nope'),
@@ -258,7 +258,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // The Planner offers skills, round-trips the "kind:id" value, and keeps minutes with the kind.
   const planner = await page.evaluate(a => {
     VIEW.plannerDate = null;
-    const entry = currentPhase().phase.exercisePlan[a.wd][1];
+    const entry = currentTrainingBlock().exercisePlan[a.wd][1];
     const picker = renderPlanWorkoutEntry(a.wd, planEntry('workout', null));
     const filled = renderPlanWorkoutEntry(a.wd, entry);
     // Switching a skill entry to a workout must drop minutes -- they mean nothing on a workout.
@@ -292,9 +292,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const clip = await page.evaluate(a => {
     copyDayWorkoutPlan(a.wd);
     const target = (a.wd + 3) % 7;
-    currentPhase().phase.exercisePlan[target] = [];
+    currentTrainingBlock().exercisePlan[target] = [];
     pasteDayWorkoutPlan(target);
-    return currentPhase().phase.exercisePlan[target].map(e => ({ kind: e.kind, refId: e.refId, minutes: e.minutes }));
+    return currentTrainingBlock().exercisePlan[target].map(e => ({ kind: e.kind, refId: e.refId, minutes: e.minutes }));
   }, onPlan);
   console.log('pasted:', JSON.stringify(clip));
   if (clip.length !== 2) throw new Error('Both entries paste');
@@ -305,7 +305,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // silently dropping a day you committed to would be the app deciding rather than reporting.
   const archived = await page.evaluate(a => {
     archiveSkill(a.skillId);
-    const row = renderPlanWorkoutEntry(a.wd, currentPhase().phase.exercisePlan[a.wd].find(e => e.kind === 'skill'));
+    const row = renderPlanWorkoutEntry(a.wd, currentTrainingBlock().exercisePlan[a.wd].find(e => e.kind === 'skill'));
     const model = dayModel(todayStr());
     unarchiveSkill(a.skillId);
     return { renders: /Guitar/.test(row), flagged: /ARCHIVED/.test(row), stillOnDay: model.practice.length };

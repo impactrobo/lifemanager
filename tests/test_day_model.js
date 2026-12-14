@@ -28,8 +28,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
 
   const snapshot = await page.evaluate(() => JSON.stringify({
-    workouts: STATE.workouts, exercisePlan: currentPhase().phase.exercisePlan, meals: STATE.diet.meals,
-    mealPlan: currentPhase().phase.mealPlan, habits: STATE.life.habits, exceptions: STATE.life.scheduleExceptions,
+    workouts: STATE.workouts, exercisePlan: currentTrainingBlock().exercisePlan, meals: STATE.diet.meals,
+    mealPlan: currentNutritionBlock().mealPlan, habits: STATE.life.habits, exceptions: STATE.life.scheduleExceptions,
   }));
 
   // A workout, a meal and a habit all live on today's weekday.
@@ -37,12 +37,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const wd = new Date(todayStr() + 'T00:00:00').getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday: this fixture writes the plan by
     // weekday, and a plan is keyed by position in the rotation from the phase's start.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wX');
     STATE.workouts.push({ id: 'wX', name: 'Lower Body', type: 'weights', style: 'P-Zero (GZCL)', exercises: [] });
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wX')];
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wX')];
     STATE.diet.meals = [{ id: 'mX', name: 'Oats', unitSystem: 'metric', items: [], createdAt: 1, updatedAt: 1 }];
-    currentPhase().phase.mealPlan[wd] = [{ id: 'mp1', mealId: 'mX' }];
+    currentNutritionBlock().mealPlan[wd] = [{ id: 'mp1', mealId: 'mX' }];
     STATE.life.habits = [{ id: 'hX', name: 'Stretches', startDate: '2020-01-01', endDate: null, createdAt: 1 }];
     STATE.life.scheduleExceptions = [];
     saveState();
@@ -98,11 +98,11 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const wd = new Date(todayStr() + 'T00:00:00').getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday: this fixture writes the plan by
     // weekday, and a plan is keyed by position in the rotation from the phase's start.
-    STATE.phaseOrigin = shiftDate(todayStr(), -wd);
-    const keptEx = currentPhase().phase.exercisePlan[wd], keptMp = currentPhase().phase.mealPlan[wd];
-    currentPhase().phase.exercisePlan[wd] = []; currentPhase().phase.mealPlan[wd] = [];
+    activeProgram().startDate = shiftDate(todayStr(), -wd);
+    const keptEx = currentTrainingBlock().exercisePlan[wd], keptMp = currentNutritionBlock().mealPlan[wd];
+    currentTrainingBlock().exercisePlan[wd] = []; currentNutritionBlock().mealPlan[wd] = [];
     const html = renderDayUntimedItems(todayStr());
-    currentPhase().phase.exercisePlan[wd] = keptEx; currentPhase().phase.mealPlan[wd] = keptMp;
+    currentTrainingBlock().exercisePlan[wd] = keptEx; currentNutritionBlock().mealPlan[wd] = keptMp;
     return { notice: /paused for this day/.test(html), habit: /Stretches/.test(html) };
   });
   console.log('day off with nothing planned:', emptyDayOff);
@@ -183,8 +183,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   await page.evaluate((snap) => {
     const s = JSON.parse(snap);
-    STATE.workouts = s.workouts; currentPhase().phase.exercisePlan = s.exercisePlan; STATE.diet.meals = s.meals;
-    currentPhase().phase.mealPlan = s.mealPlan; STATE.life.habits = s.habits; STATE.life.scheduleExceptions = s.exceptions;
+    STATE.workouts = s.workouts; currentTrainingBlock().exercisePlan = s.exercisePlan; STATE.diet.meals = s.meals;
+    currentNutritionBlock().mealPlan = s.mealPlan; STATE.life.habits = s.habits; STATE.life.scheduleExceptions = s.exceptions;
     saveState();
   }, snapshot);
 

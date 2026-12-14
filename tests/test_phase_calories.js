@@ -41,7 +41,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
         calories: 2400, cardioCalories: null });
     }
     STATE.diet.tdee = 2600;
-    STATE.phaseOrigin = shiftDate(t, -70);
+    activeProgram().startDate = shiftDate(t, -70);
     STATE.phases = [
       { id: 'p1', label: 'Opening cut', weeks: 10, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.75 }), calorieTarget: 2400, calorieSetOn: shiftDate(t, -70), createdAt: 1 },
       { id: 'p2', label: 'Push to race', weeks: 12, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.9 }), calorieTarget: 2150, calorieSetOn: shiftDate(t, -12), createdAt: 2 },
@@ -212,7 +212,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     ensureDietLogState();
     NAV.dietLogDate = todayStr();
     addFoodToLog(allFoods()[0].id);
-    switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('meals'); selectComposePhase(currentPhase().phase.id); /* COMPOSE: pick the phase first, then its plan renders */
+    switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('current'); editBlockPlan(currentNutritionBlock().id); /* COMPOSE: pick the phase first, then its plan renders */
   });
   await settle(page);
   const screens = await page.evaluate(() => {
@@ -294,7 +294,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (legacy.drift !== null) throw new Error('A phase with no target has nothing to drift from');
 
   await page.evaluate(() => {
-    STATE.phases = []; STATE.phaseOrigin = null; STATE.weightLog = []; STATE.diet.foodLog = {}; saveState();
+    STATE.phases = []; activeProgram().startDate = null; STATE.weightLog = []; STATE.diet.foodLog = {}; saveState();
   });
 
   await browser.close();

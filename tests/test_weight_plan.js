@@ -119,7 +119,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const t = todayStr();
     STATE.weightLog = [];
     for (let d = 10; d >= 0; d--) STATE.weightLog.push({ id: 'w' + d, date: shiftDate(t, -d), weightLb: 200, calories: null, cardioCalories: null });
-    STATE.phases = []; STATE.phaseOrigin = t;
+    STATE.phases = []; activeProgram().startDate = t;
     STATE.phases.push(newPhase({ id: 'v', label: 'Varied', weeks: 4,
       weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 0.5, weekRates: [0.2, 0.2, 1.8, 1.8] }) }));
     const e = phaseTimeline()[0];
@@ -142,7 +142,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // already one timeline -- so a phase saved in between had no weightGoal, and the normaliser then
   // set it to null and dropped the rate. The conversion has to run on every load, unconditionally.
   await page.evaluate(() => {
-    STATE.phases = []; STATE.phaseOrigin = todayStr();
+    STATE.phases = []; activeProgram().startDate = todayStr();
     // Exactly the shape commit 1 wrote: no kind, no goalId, no weightGoal, flat rate fields.
     STATE.phases.push({ id: 'between', label: 'Between', weeks: 8, direction: 'deficit', ratePctPerWeek: 0.9,
       calorieTarget: null, calorieSetOn: null, createdAt: 1,
@@ -170,7 +170,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const run = (rates) => {
       STATE.weightLog = [];
       STATE.phases = [];
-      STATE.phaseOrigin = shiftDate(todayStr(), -(rates.length - 1) * 7);
+      activeProgram().startDate = shiftDate(todayStr(), -(rates.length - 1) * 7);
       rates.forEach((r, i) => {
         STATE.phases.push(newPhase({
           id: 'w' + i, label: 'W' + i, weeks: 1,
@@ -198,7 +198,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       // No weight goal at all IS eating at maintenance, so it counts toward clearing.
       noGoalCounts:  (() => {
         STATE.weightLog = []; STATE.phases = [];
-        STATE.phaseOrigin = shiftDate(todayStr(), -11 * 7);
+        activeProgram().startDate = shiftDate(todayStr(), -11 * 7);
         for (let i = 0; i < 6; i++) STATE.phases.push(newPhase({ id: 'h' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.4 }) }));
         for (let i = 0; i < 6; i++) STATE.phases.push(newPhase({ id: 'n' + i, weeks: 1, weightGoal: null }));
         const s = extremeCutState();
@@ -228,7 +228,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // would simply be false.
   const plannedRun = await page.evaluate(() => {
     STATE.weightLog = []; STATE.phases = [];
-    STATE.phaseOrigin = todayStr();                  // everything below starts today or later
+    activeProgram().startDate = todayStr();                  // everything below starts today or later
     STATE.phases.push(newPhase({ id: 'now', label: 'Now', weeks: 4, weightGoal: null }));
     STATE.phases.push(newPhase({ id: 'later', label: 'Hard block', weeks: 8,
       weightGoal: newWeightGoal({ direction: 'deficit', ratePctPerWeek: 1.4 }) }));
@@ -245,7 +245,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // clearing rule encodes. Gaining too fast just makes you fatter — visible and self-correcting.
   const bulkNoFlag = await page.evaluate(() => {
     STATE.weightLog = []; STATE.phases = [];
-    STATE.phaseOrigin = shiftDate(todayStr(), -11 * 7);
+    activeProgram().startDate = shiftDate(todayStr(), -11 * 7);
     for (let i = 0; i < 12; i++) {
       STATE.phases.push(newPhase({ id: 'b' + i, weeks: 1, weightGoal: newWeightGoal({ direction: 'surplus', ratePctPerWeek: 2.0 }) }));
     }
@@ -269,7 +269,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     };
     const setup = (goal, lbPerWeek) => {
       STATE.phases = [];
-      STATE.phaseOrigin = shiftDate(t, -34);
+      activeProgram().startDate = shiftDate(t, -34);
       STATE.phases.push(newPhase({ id: 'm1', label: 'Hold', weeks: 6, weightGoal: goal }));
       seedWeights(lbPerWeek);
       return maintenanceDrift(phaseTimeline()[0]);

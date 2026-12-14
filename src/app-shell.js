@@ -154,6 +154,7 @@ function defaultTransientUi() {
     // outside, you can't scroll the screen". An open modal is "what's open right now", which is
     // exactly what this object is for; here it closes on every navigation by construction.
     phaseOpen: null,
+    blockOpen: null,                // the Phases-screen block editor (app-phase-screen.js)
   };
 }
 let UI = defaultTransientUi();
@@ -179,6 +180,7 @@ let VIEW = {
   // presentation, so it belongs here and survives a trip to another section -- coming back to a
   // half-built week and having to re-pick the phase would be the friction COMPOSE removes. Null
   // means nothing picked yet, which is the state where both plan chips are grey.
+  phasePlanEdit: null,   // { track, id }: the block whose plan the Phases screen is editing
   composePhaseId: null,
   composeTab: 'workouts',
   // FINANCIAL's two sub-navs. Per-screen presentation: which tab you were reading is not "where you

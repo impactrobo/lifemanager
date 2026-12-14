@@ -157,7 +157,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // Force a past phase with NOTHING logged in it — it must still refuse, because editing a
     // finished block rewrites the record of what you did rather than planning what you'll do.
     STATE.logs = {};
-    STATE.phaseOrigin = shiftDate(todayStr(), -60);
+    activeProgram().startDate = shiftDate(todayStr(), -60);
     STATE.phases = [
       { id: 'pPast', label: 'Done', weeks: 2, workoutRotationDays: 7, mealRotation: 'week', exercisePlan: {}, mealPlan: {} },
       { id: 'pNow', label: 'Now', weeks: null, workoutRotationDays: 7, mealRotation: 'week', exercisePlan: {}, mealPlan: {} },

@@ -37,7 +37,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     STATE.workouts = []; STATE.logs = {};
     STATE.phases = []; ensurePerpetualPhase();
     const p = STATE.phases[0];
-    STATE.phaseOrigin = shiftDate(t, -3);       // today is day 3 of the rotation
+    activeProgram().startDate = shiftDate(t, -3);       // today is day 3 of the rotation
     p.workoutRotationDays = 8;
     p.exercisePlan = emptyRotationPlan(8);
     createWorkout('weights', 'Hypertrophy (RP Strength)');
@@ -63,7 +63,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // Monday used to be key 1. On a phase starting Wednesday, Monday is five days in: slot 5.
   const migrated = await page.evaluate(() => {
     const wed = '2026-06-10';                    // a Wednesday
-    STATE.phaseOrigin = wed;
+    activeProgram().startDate = wed;
     createWorkout('weights', 'Hypertrophy (RP Strength)');
     const w = STATE.workouts[STATE.workouts.length - 1];
     // Exactly the shape a phase had before rotations: weekday-keyed, no plansKeyedBy stamp.
@@ -97,7 +97,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // 15 -- exactly where the old rotation would have put it.
   const cont = await page.evaluate(() => {
     const t = todayStr();
-    STATE.phaseOrigin = shiftDate(t, -14);
+    activeProgram().startDate = shiftDate(t, -14);
     createWorkout('weights', 'Hypertrophy (RP Strength)');
     const a = STATE.workouts[STATE.workouts.length - 1];
     STATE.phases = [newPhase({ id: 'p1', label: 'P1', weeks: 2, workoutRotationDays: 5, exercisePlan: emptyRotationPlan(5) })];
@@ -164,7 +164,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const shop = await page.evaluate(() => {
     const t = todayStr();                        // a Monday under the pinned clock
     STATE.phases = []; ensurePerpetualPhase();
-    STATE.phaseOrigin = t;
+    activeProgram().startDate = t;
     const p = STATE.phases[0];
     p.workoutRotationDays = 5; p.exercisePlan = emptyRotationPlan(5);
     p.mealRotation = 'workout'; p.mealPlan = emptyRotationPlan(5);

@@ -212,12 +212,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // A chart cannot answer "what did I weigh in week 3"; a row per week can.
   const table = await page.evaluate(() => {
     const t = todayStr();
-    STATE.phaseOrigin = shiftDate(t, -28);
+    activeProgram().startDate = shiftDate(t, -28);
     STATE.weightLog = [];
     // Four weeks: full, thin, MISSED, full.
     [[0, [0, 1, 2, 3, 4]], [1, [2]], [2, []], [3, [0, 1, 2, 3, 4, 5]]].forEach(([wk, days]) => {
       days.forEach(d => STATE.weightLog.push({
-        id: 'b' + wk + d, date: shiftDate(STATE.phaseOrigin, Number(wk) * 7 + d),
+        id: 'b' + wk + d, date: shiftDate(activeProgram().startDate, Number(wk) * 7 + d),
         weightLb: 200 - Number(wk) * 2, calories: null, cardioCalories: null,
       }));
     });

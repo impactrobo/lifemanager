@@ -64,12 +64,12 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const today = todayStr();
     const wd = new Date(today + 'T00:00:00').getDay();
     // Anchor the rotation on this week's Sunday so slot == weekday -- this fixture writes by weekday.
-    STATE.phaseOrigin = shiftDate(today, -wd);
+    activeProgram().startDate = shiftDate(today, -wd);
     STATE.workouts = STATE.workouts.filter(w => w.id !== 'wX');
     STATE.workouts.push({ id: 'wX', name: 'Lower Body', type: 'weights', style: 'P-Zero (GZCL)', exercises: [] });
-    currentPhase().phase.exercisePlan[wd] = [planEntry('workout', 'wX')];
+    currentTrainingBlock().exercisePlan[wd] = [planEntry('workout', 'wX')];
     STATE.diet.meals = [{ id: 'mX', name: 'Oats', unitSystem: 'metric', items: [], createdAt: 1, updatedAt: 1 }];
-    currentPhase().phase.mealPlan[wd] = [{ id: 'mp1', mealId: 'mX' }];
+    currentNutritionBlock().mealPlan[wd] = [{ id: 'mp1', mealId: 'mX' }];
     STATE.life.habits = [{ id: 'hX', name: 'Stretches', startDate: '2020-01-01', endDate: null, createdAt: 1 }];
     STATE.life.scheduleExceptions = [];
     saveState();
@@ -120,7 +120,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   await page.evaluate(() => {
     STATE.life.habits = [];
-    currentPhase().phase.mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    currentNutritionBlock().mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
     saveState();
   });
 

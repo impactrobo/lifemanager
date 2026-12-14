@@ -293,19 +293,6 @@ function goalRateBand(pctPerWeek, weeks) {
   return { key: band.key, label: band.label, longRun: false };
 }
 
-// ---- Screen ----
-//
-// What used to live below here was the GOAL record and everything that served it: create/archive/
-// delete, a target weight and target date, and a projection reporting whether the phases you'd
-// planned added up to that target.
-//
-// The PHASE is the record now. A goal is something a phase optionally carries, so there is no
-// separate goal to create before you can plan anything, and no target weight to fall short of --
-// where you land is the OUTPUT of the rates and lengths you chose. What's left here is the rate
-// bands and the weight-trend maths above, which the phase screen reads.
-function renderGoalTab() {
-  return `${renderStartWeightPrompt()}${renderPhases()}`;
-}
 
 // A projection has to compound from a real number. When there's nothing recent enough to use, this
 // asks for one instead of quietly projecting from a weight that might be a year old -- the one

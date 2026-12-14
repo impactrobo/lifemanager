@@ -44,7 +44,7 @@ const EXPECT = [
   ['life.schedules', 'array'], ['life.periodic', 'array'], ['life.periodicLog', 'object'],
 ['diet.meals', 'array'], ['diet.customFoods', 'array'], ['diet.foodLog', 'object'],
   ['budget.goals', 'array'], ['budget.incidentals', 'object'], ['budget.savingsCompletions', 'object'],
-  ['phases', 'array'], ['reminders', 'array'], ['notes', 'array'],
+  ['programs', 'array'], ['reminders', 'array'], ['notes', 'array'],
 ];
 
 (async () => {

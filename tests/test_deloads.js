@@ -150,7 +150,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ---- 7. The trailing week, and where it sits ----
   const window = await page.evaluate(() => {
     const t = todayStr();
-    STATE.phaseOrigin = shiftDate(t, -21);
+    activeProgram().startDate = shiftDate(t, -21);
     const plan = () => ({ 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] });
     STATE.phases = [{ id: 'b1', label: 'Block 1', weeks: 4,
       exercisePlan: plan(), createdAt: 1 }];
@@ -192,7 +192,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const rp = STATE.workouts.find(w => w.style !== 'P-Zero (GZCL)');
     // Pretend today is inside the trailing week by shortening the block to end today.
     STATE.phases[0].weeks = 4;
-    STATE.phaseOrigin = shiftDate(todayStr(), -27);
+    activeProgram().startDate = shiftDate(todayStr(), -27);
     const inWeek = dateIsDeloadWeek(todayStr());
     const out = { inWeek, gzAuto: workoutDeloadState(1, gz.id).on, rpAuto: workoutDeloadState(1, rp.id).on };
     setWorkoutDeload(1, gz.id, true);
@@ -302,7 +302,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!midSession.showsFlag || !midSession.showsWas) throw new Error('The screen should flag the deload and show what it was');
 
   await page.evaluate(() => {
-    STATE.phases = []; STATE.phaseOrigin = null; STATE.logs = {}; STATE.workouts = []; STATE.weightLog = [];
+    STATE.phases = []; activeProgram().startDate = null; STATE.logs = {}; STATE.workouts = []; STATE.weightLog = [];
     saveState();
   });
 

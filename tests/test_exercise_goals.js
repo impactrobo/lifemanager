@@ -5,7 +5,7 @@
 // start without the new block secretly being the same object as the last one. Aliasing there would
 // be invisible until the day you looked back at what you used to be doing and found it rewritten.
 //
-// The second: with no training goal, nothing changes. currentPhase().phase.exercisePlan keeps its exact meaning as
+// The second: with no training goal, nothing changes. currentTrainingBlock().exercisePlan keeps its exact meaning as
 // the plan in effect before any block exists, so the Planner, Home and the Day view behave for a
 // non-user of this feature precisely as they did before it shipped.
 const { chromium } = require('playwright');
@@ -37,7 +37,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       Object.keys(map).forEach(d => { o[d] = map[d].map(id => planEntry('workout', id)); }); return o; };
     // Six weeks back, then to that week's SUNDAY: both blocks then start on a Sunday, so slot ==
     // weekday for every date in either -- this fixture writes each block's plan by weekday.
-    STATE.phaseOrigin = shiftDate(t, -42 - new Date(t + 'T12:00:00').getDay());
+    activeProgram().startDate = shiftDate(t, -42 - new Date(t + 'T12:00:00').getDay());
     STATE.phases = [
       { id: 'b1', label: 'Hypertrophy', weeks: 6,
         exercisePlan: mk({ 1: [w[0]], 2: [w[1]], 4: [w[0]], 5: [w[2]] }), createdAt: 1 },
@@ -80,7 +80,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ---- 2. A new block COPIES the plan in effect — it must not alias it ----
   const copied = await page.evaluate(() => {
     const before = JSON.stringify(STATE.phases[1].exercisePlan);
-    const globalBefore = JSON.stringify(currentPhase().phase.exercisePlan);
+    const globalBefore = JSON.stringify(currentTrainingBlock().exercisePlan);
     addPhase('e1'); queuePhaseNext(phaseShelf()[0].id);  // seeded from block 2, in effect today;
                                                      // addPhase() shelves now, so queue it to schedule
     const fresh = STATE.phases[2];
@@ -92,7 +92,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return {
       seededFrom, seededTo,
       sourceUntouched: JSON.stringify(STATE.phases[1].exercisePlan) === before,
-      globalUntouched: JSON.stringify(currentPhase().phase.exercisePlan) === globalBefore,
+      globalUntouched: JSON.stringify(currentTrainingBlock().exercisePlan) === globalBefore,
       // Entry ids must be fresh too, or a later edit by id could hit the wrong block's row.
       idsAreFresh: !STATE.phases[1].exercisePlan[6].some(e =>
         (STATE.phases[2].exercisePlan[6] || []).some(f => f.id === e.id)),
@@ -160,7 +160,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     deleteWorkout(w[1]);                            // the cardio workout, used in both blocks
     const stillThere = (plan) => Object.keys(plan).some(d => (plan[d] || []).some(e => e.refId === w[1]));
     return {
-      global: stillThere(currentPhase().phase.exercisePlan),
+      global: stillThere(currentTrainingBlock().exercisePlan),
       b1: stillThere(STATE.phases[0].exercisePlan),
       b2: stillThere(STATE.phases[1].exercisePlan),
     };
