@@ -10,7 +10,7 @@
 //   4. Past the last finite phase the plan CARRIES rather than resolving to nothing.
 //   5. deleteMeal() sweeps EVERY phase's plan, not just the one in effect.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return route.abort();
   });
 
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
@@ -42,7 +43,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       return id;
     };
     // One perpetual phase, nothing else — the state everyone starts in.
-    STATE.phases = []; ensurePerpetualPhase();
+    freshPhase();
     const out = { cut: mk('Cut Meal'), bulk: mk('Bulk Meal') };
     saveState();
     return out;
@@ -55,10 +56,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     setPlanMealSlotMeal(day, plan[day][0].id, mealId);
     const eff = mealPlanInEffect(todayStr());
     return {
-      phases: STATE.phases.length,
-      perpetual: phaseIsPerpetual(STATE.phases[0]),
+      phases: activeProgram().nutrition.blocks.length,
+      perpetual: phaseIsPerpetual(PHN(0)),
       source: eff.source,
-      onPhase: (STATE.phases[0].mealPlan[day] || []).map(e => e.mealId),
+      onPhase: (PHN(0).mealPlan[day] || []).map(e => e.mealId),
       noGlobal: STATE.diet.mealPlan === undefined,
     };
   }, { day: MONDAY, mealId: meals.cut });
@@ -71,10 +72,10 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ---- 2 + 3. A second phase, seeded as a copy ----
   const dates = await page.evaluate(() => {
     // Give the perpetual phase a length so something can follow it, then add a second.
-    STATE.phases[0].weeks = 8;
-    activeProgram().startDate = shiftDate(todayStr(), -28);   // today sits inside phase 1
-    addPhase(); queuePhaseNext(phaseShelf()[0].id);  // addPhase() shelves now; queue it to schedule
-    STATE.phases[1].weeks = 8;
+    activeProgram().startDate = shiftDate(todayStr(), -28);   // today sits inside block 1
+    PHN(0).weeks = 8;
+    insertBlockAfter(PHN(0).id); closeBlock();      // a second nutrition block, seeded from the first
+    PHN(1).weeks = 8;
     saveState();
     const tl = phaseTimeline();
     return {
@@ -84,7 +85,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   });
   console.log('2. phases:', JSON.stringify(dates.p1), JSON.stringify(dates.p2));
 
-  const seeded = await page.evaluate(d => STATE.phases.map(p => (p.mealPlan[d] || []).map(e => e.mealId)), MONDAY);
+  const seeded = await page.evaluate(d => activeProgram().nutrition.blocks.map(p => (p.mealPlan[d] || []).map(e => e.mealId)), MONDAY);
   console.log('   seeded from the plan in effect:', JSON.stringify(seeded));
   if (seeded[0][0] !== meals.cut || seeded[1][0] !== meals.cut) {
     throw new Error(`A new phase seeds from the plan in effect, got ${JSON.stringify(seeded)}`);
@@ -97,7 +98,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const plan = mealPlannerPlan();
     setPlanMealSlotMeal(day, plan[day][0].id, bulk);
     setMealPlannerDate(null);                  // back to today
-    return STATE.phases.map(p => (p.mealPlan[day] || []).map(e => e.mealId));
+    return activeProgram().nutrition.blocks.map(p => (p.mealPlan[day] || []).map(e => e.mealId));
   }, { day: MONDAY, bulk: meals.bulk, p2Start: dates.p2.start });
   console.log('   after editing phase 2 only:', JSON.stringify(isolation));
   if (isolation[1][0] !== meals.bulk) throw new Error('Editing phase 2 did not take effect');
@@ -137,7 +138,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 5. deleteMeal() sweeps every phase ----
   const swept = await page.evaluate(({ cut, bulk, day }) => {
-    STATE.phases.forEach(p => {
+    activeProgram().nutrition.blocks.forEach(p => {
       p.mealPlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
       p.mealPlan[day] = [mealPlanEntry(cut), mealPlanEntry(bulk)];
     });
@@ -145,7 +146,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     deleteMeal(cut);
     document.querySelector('.modal-actions .btn-danger, .modal-actions .btn-primary').click();
     return {
-      phases: STATE.phases.map(p => (p.mealPlan[day] || []).map(e => e.mealId)),
+      phases: activeProgram().nutrition.blocks.map(p => (p.mealPlan[day] || []).map(e => e.mealId)),
       mealGone: !STATE.diet.meals.some(m => m.id === cut),
     };
   }, { cut: meals.cut, bulk: meals.bulk, day: MONDAY });

@@ -91,7 +91,9 @@ function splitLegacyPhase(p, index) {
   const g = p.weightGoal || null;
   const label = p.label || 'Phase';
   const nutrition = {
-    id: uid(),
+    // The old phase's id carries over to its nutrition block, so anything that stored or passes that
+    // id (calorie setters, open editors) still finds the same diet. Ids stay unique: one phase, one id.
+    id: p.id || uid(),
     kind: g ? (DIRECTION_TO_NUTRITION_KIND[g.direction] || 'maintain') : 'open',
     label,
     weeks: W,

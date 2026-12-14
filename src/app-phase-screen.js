@@ -174,19 +174,28 @@ function insertBlockAfter(id, kind) {
     src.weeks = e && e.state === 'current' ? blockMinWeeks(e) : PHASE_DEFAULT_WEEKS;
     if (kind !== 'deload') newWeeks = null;
   }
+  // Where the new block starts, so a copied rotation can CONTINUE from the day the old one reached
+  // rather than restarting at day 1 (an A/rest/B/rest split shouldn't hiccup at a block boundary).
+  const srcTl = programTrackTimeline(r.program, r.track);
+  const srcEntry = srcTl[r.index];
+  const newStart = srcEntry && srcEntry.endDate ? shiftDate(srcEntry.endDate, 1) : todayStr();
   let nb;
   if (r.track === 'nutrition') {
     nb = Object.assign(deepCopy(src), { id: uid(), label: src.label, weeks: newWeeks, mealAnchorDays: 0, calorieSetOn: src.calorieTarget != null ? todayStr() : null });
+    if (mealRotationOf(src) === 'workout' && src.mealPlan) {
+      nb.mealPlan = copyMealPlan(src.mealPlan, mealSlotsOf(src), pgMealSlotFor(srcEntry, newStart));
+    }
   } else if (kind === 'deload') {
     nb = newTrainingBlock({ kind: 'deload', label: 'Deload', weeks: 1, exercisePlan: undefined, planFrom: 'previous', deloadStyle: deepCopy(src.deloadStyle) });
     delete nb.exercisePlan; delete nb.workoutRotationDays; delete nb.rotationAnchorDays;
   } else {
-    const tl = programTrackTimeline(r.program, 'training');
-    const plan = planSourceEntry(tl, r.index);
+    const plan = planSourceEntry(srcTl, r.index);
     nb = newTrainingBlock({
       label: 'Block ' + (blocks.filter(b => b.kind === 'training').length + 1),
       weeks: newWeeks,
-      exercisePlan: plan && plan.block.exercisePlan ? copyRotationPlan(plan.block.exercisePlan, rotationDaysOf(plan.block)) : EMPTY_WEEK_PLAN(),
+      exercisePlan: plan && plan.block.exercisePlan
+        ? copyRotationPlan(plan.block.exercisePlan, rotationDaysOf(plan.block), trainingSlotFor(plan, newStart))
+        : EMPTY_WEEK_PLAN(),
       workoutRotationDays: plan ? rotationDaysOf(plan.block) : ROTATION_DAYS_DEFAULT,
       deloadStyle: deepCopy(src.deloadStyle),
     });
@@ -292,7 +301,7 @@ function editBlockPlan(id) {
   render();
 }
 function closeBlockPlan() { VIEW.phasePlanEdit = null; render(); }
-function openBlock(id) { UI.blockOpen = id; render(); }
+function openBlock(id) { UI.blockOpen = id; VIEW.phasePlanEdit = null; render(); }
 function closeBlock() { UI.blockOpen = null; render(); }
 
 // ---------------- Screen ----------------

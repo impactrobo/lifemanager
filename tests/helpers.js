@@ -60,4 +60,18 @@ function appFiles() {
   return names.map(f => ({ file: f, text: fs.readFileSync(path.join(root, f), 'utf8') }));
 }
 
-module.exports = { settle, appSource, appFiles, pinClock, PINNED_NOW };
+module.exports = {
+  installPhaseShim, settle, appSource, appFiles, pinClock, PINNED_NOW };
+
+// ---- Phases & Blocks: helpers for fixtures written in the old one-timeline shape ----
+// adoptPhaseTimeline(phases, origin) converts an old-shape phase list into the active Phase. Once it
+// has, "phase N" is the Nth NUTRITION block (its diet; it keeps the old phase id) and the Nth main
+// TRAINING block (its plan). freshPhase() puts the app back to a fresh install's one open-ended Phase.
+async function installPhaseShim(page) {
+  await page.addInitScript(() => {
+    window.PHN = (i) => activeProgram().nutrition.blocks[i];
+    window.PHT = (i) => activeProgram().training.blocks.filter(b => b.kind === 'training' || (b.kind === 'deload' && b.planFrom === 'own'))[i];
+    window.freshPhase = () => { STATE.programs = []; migratePhasesToPrograms(); };
+  });
+}
+

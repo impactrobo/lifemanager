@@ -1289,10 +1289,14 @@ function earliestLoggedDate() {
 // Runs after ensurePerpetualPhase(), because it needs each phase's start date and the auto-created
 // perpetual phase -- whose plan is a copy of the old weekday-keyed global -- has to be included.
 function migratePlansToRotationSlots() {
-  phaseTimeline().forEach(entry => {
-    const p = entry.phase;
+  // Runs only on a save that hasn't been converted to Phases & Blocks yet, so it walks the OLD phase
+  // list itself (start = phaseOrigin + the lengths before it) -- phaseTimeline() reads programs now.
+  let cursor = STATE.phaseOrigin || todayStr();
+  (STATE.phases || []).forEach(p => {
+    const startDate = cursor;
+    cursor = p.weeks == null ? cursor : shiftDate(cursor, Math.max(1, Number(p.weeks) || 1) * 7);
     if (p.plansKeyedBy === 'slot') return;
-    const startWd = new Date(entry.startDate + 'T12:00:00').getDay();
+    const startWd = new Date(startDate + 'T12:00:00').getDay();
     const old = p.exercisePlan || {};
     const fresh = emptyRotationPlan(7);
     for (let wd = 0; wd <= 6; wd++) fresh[(wd - startWd + 7) % 7] = Array.isArray(old[wd]) ? old[wd] : [];
