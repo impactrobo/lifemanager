@@ -79,6 +79,8 @@ STATE = {
   // An optional `deloadStyle` overrides the phase's for that one session.
   // Set extras (2026-12-13, app-set-extras.js), all optional so older logs need no migration:
   //   exercise-list exercise: setType may be 'hold' | 'negative'; holdSec (hold target), negSec
+  //   cues: [{text, source: 'source'|'standard'|'personal'}] (optional; preset drills carry them, shown as a CUES dropdown on the log)
+  //   workout.presetKey: the WORKOUT_PRESETS key it was created from (optional, informational only)
   //     (lowering seconds per negative), tempo ('3-1-1-0').
   //   GZCL slot (t1 / t2a-c / t3[i]): tempo.
   //   log entry: quality (1-5 | null), pain (bool), showTempo (bool, the per-set tempo row).

@@ -91,6 +91,10 @@ const RP_SET_TYPES = {
 };
 const RP_RES_TYPES = { weight: 'Weight', band: 'Band', bodyweight: 'Bodyweight' };
 const MAX_RP_EXERCISES = 8;
+// Mobility and warm-up routines run long (Molding Mobility's joint circuit is 17 drills), and a drill
+// there is a minute, not a working set -- the 8-exercise cap is about lifting sessions.
+const MAX_ROUTINE_EXERCISES = 24;
+function maxRpExercises(w) { return (w && (w.type === 'mobility' || w.type === 'warmup')) ? MAX_ROUTINE_EXERCISES : MAX_RP_EXERCISES; }
 
 // ================= LIFE TAB: reference data =================
 // Fixed daily anchors — same every day, user-editable now (Schedule -> Setup -> Set Anchors).

@@ -717,6 +717,20 @@ button.hit-mark { padding: 0; background: none; font: inherit; color: inherit; c
 }
 .hold-phase { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
 
+/* ---------- Workout presets (app-workout-presets.js) ---------- */
+.cues-dd { margin: 0 0 8px; font-size: 12px; }
+.cues-dd summary { cursor: pointer; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); list-style: revert; }
+.cues-dd ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-dim); line-height: 1.45; }
+.cue-std { color: var(--text-faint); }
+.preset-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2);
+}
+.preset-have {
+  font-size: 10px; font-weight: 700; color: var(--good); border: 1px solid var(--good);
+  border-radius: 10px; padding: 0 6px; margin-left: 4px; vertical-align: middle;
+}
+
 /* ---------- Interval timer: full-screen, appended to <body> (app-interval-timer.js) ---------- */
 .iv-overlay {
   position: fixed; inset: 0; z-index: 200; overflow-y: auto;
