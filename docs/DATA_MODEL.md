@@ -133,6 +133,16 @@ STATE = {
     custom: [ LabMarker ],  // your own markers; start unbounded, since the app has no default to
   },                        // offer for something it has never heard of
 
+  // STALE BELOW (goals): STATE.goals is gone -- migratePhasesToOneTimeline() folded it into one
+  // phase timeline anchored at STATE.phaseOrigin, each phase holding diet + training. Coming next:
+  // STATE.programs (Phases & Blocks, docs/PHASE_BLOCKS_SPEC.md; converter + resolvers in
+  // src/app-programs.js, not persisted until stage 3):
+  //   programs: [{ id, name, startDate, status, targetWeightLb, targetDate,
+  //     nutrition: { offsetDays, blocks: [{ id, kind, label, weeks|null, weightGoal, calorieTarget,
+  //                  calorieSetOn, pinned, mealPlan, mealRotation, mealRotationDays }] },
+  //     training:  { offsetDays, blocks: [{ id, kind: 'training'|'deload'|'retest'|'activeRest', label,
+  //                  weeks|null, exercisePlan, workoutRotationDays, rotationAnchorDays, deloadStyle,
+  //                  planFrom?: 'previous'|'own', restLead?, keepNutrition? }] } }]
   goals: [                 // at most ONE un-archived goal per `kind`; the UI refuses to create a second
     { id, kind: 'weight'|'exercise', name, startDate, targetDate,
       startWeightLb, targetWeightLb,   // WEIGHT goals only; canonical lb, like weightLog. An exercise
