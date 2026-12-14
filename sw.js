@@ -29,6 +29,8 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
     './src/app-block-kinds.js',
     './src/app-day-off.js',
     './src/app-retest.js',
+    './src/app-phase-bar.js',
+    './src/app-test-charts.js',
     './src/app-schedule-setup.js',
     './src/app-diet.js',
     './src/app-sync.js',

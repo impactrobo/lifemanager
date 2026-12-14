@@ -1180,6 +1180,10 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + BLOCK on Nutrition fills the Phase; shorten it and the gap note updates
 - [ ] NEW PHASE starting in the future appears under UP NEXT, opens, and its blocks can be planned
 
+## Phase bar + TESTS tab (2026-12-14)
+- [ ] Phases → CURRENT: the bar shows training (top, orange) and nutrition (bottom, green); lengthening a block past the Phase end turns the overrun red
+- [ ] Progress → TESTS: charts draw (Chart.js loads from the CDN on a real device), the skill map lights your current step
+
 ## Retest checklist (2026-12-14)
 - [ ] During a Retest block, Daily shows the RETEST card; entering a result ticks it and the count goes up
 - [ ] EDIT TESTS: add a custom test, rename one, change a unit, remove one; it's still there next retest

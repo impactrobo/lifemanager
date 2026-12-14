@@ -1412,6 +1412,7 @@ function changeVolumeWeek(delta) {
 
 function attachBodyHandlers() {
   if (NAV.bodySubtab === 'compare') setTimeout(drawCompareCharts, 0);
+  else if (NAV.bodySubtab === 'tests') setTimeout(drawTestCharts, 0);
   else if (['labs','volume','pr'].indexOf(NAV.bodySubtab) === -1) setTimeout(drawWeightChart, 0);
 }
 function setUnits(u) {

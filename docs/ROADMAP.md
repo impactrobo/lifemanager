@@ -383,6 +383,13 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phase builder bar + Progress → TESTS (2026-12-14).** `src/app-phase-bar.js`: on Phases (and compact in
+  the block editor, open block outlined) a bar the length of the Phase — training blocks top (orange shades;
+  retest striped), nutrition bottom (green shades; reverse a gradient), dashed gap for unplanned weeks, end
+  line and red overrun, week ticks. `src/app-test-charts.js`: Progress → TESTS with RELATIVE STRENGTH (max-rep
+  tests per retest vs bodyweight trend, dual axis), a card + line per test (lower-is-better flips the axis),
+  and a SKILL MAP of your ladders. Chart data is plain functions (`relativeStrengthData`, `testChartSeries`)
+  since Chart.js is CDN-blocked in tests. Covered by `test_phase_bar_tests_tab.js`.
 - **Retest checklist (2026-12-14).** `src/app-retest.js`. During a Retest block the Daily screen shows a
   RETEST card: max reps (pull-ups, dips, push-ups, T1 AMRAP with a note), one row per ladder you're on
   (records the step), power & grip, mobility. Enter results any day of the block (one per test per block);
