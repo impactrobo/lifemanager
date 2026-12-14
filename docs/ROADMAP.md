@@ -383,6 +383,15 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phases & Blocks 4: block types that set their own calories (2026-12-14).** `src/app-block-kinds.js`.
+  Nutrition blocks get a Type (Cut / Maintain / Bulk / Diet break / Reverse / No target). Un-pinned
+  (AUTO) blocks set calories themselves: maintenance (rolling TDEE, else entered TDEE) for Maintain /
+  Diet break, maintenance ± rate for Cut / Bulk, re-set when the type or rate changes; drift is still
+  offered, never applied silently. Reverse ramps weekly from the previous block's number to
+  maintenance (last week at maintenance). Typing a number PINS it; AUTO releases it. Tracks gain
+  + DIET BREAK (2 wk), + REVERSE (sized at ~125 kcal/wk) and + RETEST; Retest is a selectable training
+  type (own plan, copied) with a RETEST WEEK banner on the workout screen. `calorieTargetForDate` and
+  `pgCalorieTargetForDate` share `blockCaloriesOn()`. Covered by `test_block_kinds.js`.
 - **Phases & Blocks 3c: Past Phases and SO FAR summaries (2026-12-14).** `src/app-phase-summary.js`.
   For a Phase (overall) and each of its blocks, over the dates it actually ran (to the day before the
   next Phase began, or today): bodyweight start → end from the 7-day trend with actual vs planned

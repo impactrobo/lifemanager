@@ -353,8 +353,10 @@ function pgCalorieTargetForDate(dateStr, programs) {
     const maintenance = rolling ? rolling.estimate : STATE.diet.tdee;
     if (maintenance) return { calories: Math.round(maintenance), source: 'deload', entry: null };
   }
-  const e = programBlockForDate('nutrition', dateStr, programs);
-  if (e && e.block.calorieTarget != null) return { calories: Math.round(e.block.calorieTarget), source: 'block', entry: e };
+  const e = phaseTimelineFor(programForDate(dateStr, programs))
+    .find(t => dateStr >= t.startDate && (t.endDate == null || dateStr <= t.endDate)) || null;
+  const kcal = e ? blockCaloriesOn(e, dateStr) : null;
+  if (kcal != null) return { calories: kcal, source: 'block', entry: e };
   if (STATE.diet.tdee) return { calories: Math.round(STATE.diet.tdee), source: 'tdee', entry: null };
   return null;
 }

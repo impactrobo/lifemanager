@@ -62,16 +62,24 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
       afterEveryPhase: pick(shiftDate(s[1].endDate, 10)),
       beforeTheGoal: pick(shiftDate(s[0].startDate, -10)),
     };
-    // A phase with no target of its own doesn't shadow the fallback -- it defers to it.
+    // Stage 4: a Cut with no number of its own is AUTO -- maintenance plus its rate -- while a
+    // No-target block defers to the fallback.
     const keep = PHN(1).calorieTarget;
     PHN(1).calorieTarget = null;
     out.phaseWithNoTarget = pick(t);
+    out.autoExpected = autoBlockCalories(phaseTimeline()[1]).target;
+    const keepKind = PHN(1).kind, keepGoal = PHN(1).weightGoal;
+    PHN(1).kind = 'open'; PHN(1).weightGoal = null;
+    out.noTargetBlock = pick(t);
+    PHN(1).kind = keepKind; PHN(1).weightGoal = keepGoal;
     PHN(1).calorieTarget = keep;
     // And with nothing set anywhere, the honest answer is nothing, not zero.
     const tdee = STATE.diet.tdee;
     STATE.diet.tdee = null;
-    activeProgram().nutrition.blocks.forEach(p => { p.calorieTarget = null; });
+    const saved = activeProgram().nutrition.blocks.map(p => ({ kind: p.kind, weightGoal: p.weightGoal }));
+    activeProgram().nutrition.blocks.forEach(p => { p.calorieTarget = null; p.kind = 'open'; p.weightGoal = null; });
     out.nothingSetAnywhere = pick(t);
+    activeProgram().nutrition.blocks.forEach((p, i) => Object.assign(p, saved[i]));
     STATE.diet.tdee = tdee;
     PHN(0).calorieTarget = 2400; PHN(1).calorieTarget = 2150;
     return out;
@@ -83,7 +91,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (resolved.afterEveryPhase.src !== 'tdee' || resolved.beforeTheGoal.src !== 'tdee') {
     throw new Error('Outside every phase the fallback is STATE.diet.tdee');
   }
-  if (resolved.phaseWithNoTarget.src !== 'tdee') throw new Error('A phase with no target set defers to the fallback');
+  if (resolved.phaseWithNoTarget.src !== 'phase' || resolved.phaseWithNoTarget.cal !== resolved.autoExpected) throw new Error('A Cut with no number set is AUTO: maintenance plus its rate');
+  if (resolved.noTargetBlock.src !== 'tdee') throw new Error('A No-target block defers to the fallback');
   if (resolved.nothingSetAnywhere !== null) throw new Error('With nothing set anywhere the answer is null, not 0');
 
   // ---- 2. The seed is the rate converted to calories against the rolling TDEE ----
@@ -200,7 +209,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (manual.set.target !== 2222) throw new Error('A hand-typed target should stick');
   if (manual.set.setOn !== await page.evaluate(() => todayStr())) throw new Error('A hand edit stamps the clock');
   if (manual.cleared.target !== null || manual.cleared.setOn !== null) throw new Error('Clearing the field unsets the target and its stamp');
-  if (manual.cleared.resolver !== 'tdee') throw new Error('A cleared target hands the day back to the TDEE fallback');
+  if (manual.cleared.resolver !== 'phase') throw new Error('A cleared Cut target goes back to AUTO (maintenance plus its rate), not raw TDEE');
   if (manual.negative !== null) throw new Error('A negative calorie target is not a target');
 
   // ---- 7. Both screens name which number they're showing ----
@@ -291,7 +300,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
              drift: phaseCalorieDrift(phaseTimeline()[1]) };
   });
   console.log('phases predating calorie targets:', legacy);
-  if (legacy.resolver !== 'tdee') throw new Error('A phase with no calorieTarget field falls back, it does not resolve to undefined');
+  if (legacy.resolver !== 'phase') throw new Error('A Cut with no calorieTarget field resolves to its AUTO number, not undefined');
   if (!legacy.seedStillWorks) throw new Error('Seeding should still work on a phase that never had a target');
   if (legacy.drift !== null) throw new Error('A phase with no target has nothing to drift from');
 

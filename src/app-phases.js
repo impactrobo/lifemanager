@@ -862,9 +862,8 @@ function calorieTargetForDate(dateStr) {
     }
   }
   const entry = phaseForDate(dateStr);
-  if (entry && entry.phase.calorieTarget != null) {
-    return { calories: Math.round(entry.phase.calorieTarget), source: 'phase', label: entry.phase.label, entry };
-  }
+  const kcal = entry ? blockCaloriesOn(entry, dateStr) : null;
+  if (kcal != null) return { calories: kcal, source: 'phase', label: entry.phase.label, entry };
   // No phase, or a phase nobody set a target on: STATE.diet.tdee is maintenance, which is the right
   // thing to compare against when nothing has claimed the number.
   if (STATE.diet.tdee) return { calories: Math.round(STATE.diet.tdee), source: 'tdee', label: 'TDEE', entry: null };
@@ -1055,24 +1054,20 @@ function renderWeightPhaseBody(entry) {
   const varying = false;   // per-week rates are retired: a different rate is a different block
   return `
       <div class="phase-controls">
-        <label class="field"><span class="lbl">Weight goal</span>
-          <select onchange="setPhaseWeightGoal('${p.id}',this.value)">
-            <option value="none"${g ? '' : ' selected'}>None</option>
-            ${PHASE_DIRECTIONS.map(d => `<option value="${d.key}"${g && d.key === dir.key ? ' selected' : ''}>${d.label}</option>`).join('')}
-          </select></label>
+        ${renderNutritionKindSelect(p, false)}
         <label class="field"><span class="lbl">Rate %bw/wk</span>
           <input type="number" min="0" step="0.05"
                  value="${maintain || varying ? '' : fmt(Math.abs(Number(g.ratePctPerWeek) || 0), 2)}"
                  ${/* A rate needs a DIRECTION to be a rate at all, so the field waits for one --
                        but "—" never said that, and a disabled box with a dash in it reads as
                        broken rather than as waiting. It names what it wants now. */''}
-                 ${!g ? 'disabled placeholder="pick a goal first"'
+                 ${!g ? 'disabled placeholder="pick a type first"'
                    : maintain ? 'disabled placeholder="holding"'
                    : varying ? 'disabled placeholder="varies"' : ''} inputmode="decimal"
                  onchange="updateWeightGoalRate('${p.id}',this.value)"></label>
       </div>
 
-      ${!g ? `<div class="phase-cal-note" style="margin-top:2px;">No weight goal — calories fall back to your TDEE and nothing is watched.</div>` : ''}
+      ${!g ? `<div class="phase-cal-note" style="margin-top:2px;">No target — calories fall back to your TDEE and nothing is watched.</div>` : ''}
 
       ${!g ? '' : `<div class="goal-rows">
         <div class="goal-row">
@@ -1100,7 +1095,7 @@ function renderWeightPhaseBody(entry) {
       ${renderBandNote(entry, g)}
       ${renderDriftNote(entry)}`}
 
-      ${renderPhaseCalories(entry)}`;
+      ${renderBlockCalories(entry)}`;
 }
 
 // The band's own advisory line, under the rate it describes. Reference points, never limits -- so
