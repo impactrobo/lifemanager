@@ -1,6 +1,14 @@
 # Phases & Blocks — spec
 
-**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. 3b (guided setup + planned Phases), 3c (Past Phases summaries), 4 and 5 to come.** It replaces "week flags" (section 6) and
+**Status: approved 2026-12-13. Stage 1 (repeats + duplicate) shipped. Stage 2 (model, converter, resolvers) shipped. Stage 3a (switch-over + Current Phase screen) shipped. Stage 3b (NEW PHASE with a timeframe, blocks inside it, planned Phases) shipped. 3c (Past Phases summaries), 4 and 5 to come.**
+
+> **3b decisions (2026-12-14), superseding the guided-setup section below:** a Phase is a TIMEFRAME
+> (start + length in weeks) created with NEW PHASE; its tracks start EMPTY and you build blocks inside
+> it; unplanned weeks and blocks running past the end are SHOWN, not auto-fixed; no automatic
+> open-ended Phase on a fresh install (Phases and the planners prompt NEW PHASE; calories sit at
+> maintenance and the last plan carries); status is DERIVED from dates -- the Phase governing a date
+> is the latest one to have started by then, so a planned Phase takes over on its start date and past
+> dates keep their own Phase's plan. It replaces "week flags" (section 6) and
 reshapes "date overrides" (section 10) in `docs/TRAINING_PROGRAM_SPEC.md`, and covers the Phase
 builder overhaul those raised.
 

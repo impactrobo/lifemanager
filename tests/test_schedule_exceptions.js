@@ -7,7 +7,7 @@
 // differently-shaped day, and leaves the untimed band alone. Dated one-off events are never
 // suppressed by either: a dentist appointment booked for a holiday is still a real appointment.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -28,6 +28,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // it started failing for no reason in the code. Pinned to the shared PINNED_NOW so they stay
   // ahead of "today" for good.
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

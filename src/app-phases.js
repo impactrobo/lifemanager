@@ -120,13 +120,18 @@ function programNutritionStart() {
 // Everything positional about the phase sequence, in one walk: when each runs, what weight the plan
 // expects it to start and end at, and whether it's behind, on, or ahead of today. Every read goes
 // through here rather than recomputing a start date at the call site.
-function phaseTimeline() {
+function phaseTimeline() { return phaseTimelineFor(activeProgram()); }
+// The nutrition track of ANY Phase, with weight projections, in the old entry shape.
+function phaseTimelineFor(program) {
   const today = todayStr();
-  let weightLb = phaseOriginWeightLb();
+  const startTl = programTrackTimeline(program, 'nutrition');
+  const origin = startTl.length ? startTl[0].startDate : (program && program.startDate);
+  const t0 = origin ? trendWeightOn(origin) : null;
+  let weightLb = t0 ? t0.weightLb : null;
   // The NUTRITION track: weight projections, rates and calories are all its business. Each entry
   // keeps the old shape -- `phase` is the block -- so every caller reading entry.phase.weightGoal /
   // .calorieTarget / .label works unchanged. The training track has trainingTimeline().
-  return programTrackTimeline(activeProgram(), 'nutrition').map(t => {
+  return startTl.map(t => {
     const phase = t.block;
     const perpetual = t.perpetual;
     const weeks = t.weeks;
@@ -158,8 +163,8 @@ function phaseTimeline() {
   });
 }
 // The training track, in the same entry shape (`phase` is the block).
-function trainingTimeline() {
-  return programTrackTimeline(activeProgram(), 'training').map(t => Object.assign(t, { phase: t.block }));
+function trainingTimeline(program) {
+  return programTrackTimeline(program === undefined ? activeProgram() : program, 'training').map(t => Object.assign(t, { phase: t.block }));
 }
 
 // Which phase covers a date. The choke point every later step reads through -- the calorie target,
@@ -169,7 +174,7 @@ function trainingTimeline() {
 // No `kind` any more: there is one sequence, so at most one phase can cover a date and there is
 // nothing to disambiguate. A perpetual phase covers everything from its start onward.
 function phaseForDate(dateStr) {
-  return phaseTimeline().find(s =>
+  return phaseTimelineFor(programForDate(dateStr)).find(s =>
     dateStr >= s.startDate && (s.endDate == null || dateStr <= s.endDate)) || null;
 }
 // The phase you're in right now, which is what most callers actually mean.
@@ -186,7 +191,7 @@ function currentPhase() { return phaseForDate(todayStr()); }
 //
 // Returns null only for a date BEFORE the first phase began, which is honest: there was no plan then.
 function phaseOrCarriedForDate(dateStr) {
-  const tl = phaseTimeline();
+  const tl = phaseTimelineFor(programForDate(dateStr));
   if (!tl.length) return null;
   const hit = tl.find(s => dateStr >= s.startDate && (s.endDate == null || dateStr <= s.endDate));
   if (hit) return { entry: hit, carried: false };
@@ -205,9 +210,9 @@ function phaseOrCarriedForDate(dateStr) {
 //
 // Null while the projection can't be made -- no phases, no recent weigh-in to compound from, or a
 // perpetual phase at the end with no end weight to report.
-function phasePlanSummary() {
-  const sched = phaseTimeline();
-  if (!sched.length) return null;
+function phasePlanSummary() { return phasePlanSummaryFor(phaseTimeline()); }
+function phasePlanSummaryFor(sched) {
+  if (!sched || !sched.length) return null;
   const last = sched[sched.length - 1];
   return {
     endDate: last.endDate,

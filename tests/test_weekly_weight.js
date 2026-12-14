@@ -21,7 +21,7 @@
 //      phase origin. Same function, different origin — or two screens disagree about what a week is.
 //   6. A future week is never "missed", and a week still running is never "missed" either.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -34,6 +34,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.route('**/*', route =>
     route.request().url().startsWith('file://') ? route.continue() : route.abort());
   await pinClock(page);
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

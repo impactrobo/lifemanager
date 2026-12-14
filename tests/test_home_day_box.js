@@ -6,7 +6,7 @@
 // saved-layout migration: boxOrder/boxHidden are persisted state naming boxes that no longer
 // exist, and somebody who deliberately hid all three wanted a Home without the day on it.
 const { chromium } = require('playwright');
-const { settle } = require('./helpers');
+const { settle, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -21,6 +21,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

@@ -68,7 +68,7 @@ const frame = (page) => page.evaluate(() => new Promise(r => requestAnimationFra
       training: tr.map(e => e.block.kind + ':' + e.weeks).join(' '),
       today: plannedWorkoutsOn(todayStr()).map(e => e.refId),
       kcal: calorieTargetForDate(todayStr()).calories,
-      planned: STATE.programs.filter(x => x.status === 'planned').map(x => x.name),
+      planned: STATE.programs.filter(x => !x.startDate).map(x => x.name),
     };
   });
   const expN = (o) => `cut:${o}>${shiftDateNode(o, 55)} maintain:${shiftDateNode(o, 56)}>${shiftDateNode(o, 69)}`;
@@ -78,7 +78,7 @@ const frame = (page) => page.evaluate(() => new Promise(r => requestAnimationFra
   check(conv.nutrition === expN(seeded.origin), 'nutrition blocks sit on the old phase dates: ' + conv.nutrition, failures);
   check(conv.training === 'training:7 deload:1 training:2', 'training: the trailing deload became its own block: ' + conv.training, failures);
   check(conv.today.join() === seeded.wid && conv.kcal === 1950, "today's plan and calories unchanged", failures);
-  check(conv.planned.join() === 'Later idea', 'a shelved phase becomes a planned Phase', failures);
+  check(conv.planned.join() === 'Later idea', 'a shelved phase becomes a draft Phase (no start date yet)', failures);
   await page.reload();
   await settle(page);
   const again = await page.evaluate(() => ({ n: STATE.programs.length, blocks: activeProgram().training.blocks.length }));
@@ -173,6 +173,65 @@ const frame = (page) => page.evaluate(() => new Promise(r => requestAnimationFra
   await page.reload();
   await settle(page);
   check(await page.evaluate(() => activeProgram().name) === '6-Month Cut', 'the Phase name persists', failures);
+
+  // ---- 6. 3b: no Phase, NEW PHASE, blocks inside it, planning ahead, takeover ----
+  const nb = await page.evaluate(() => {
+    const t = todayStr();
+    const r = {};
+    STATE.programs = [];
+    STATE.settings.outOfPhaseUntil = null;
+    r.none = { out: !!(outOfPhaseState() && !outOfPhaseState().endedOn), screen: /No Phase yet/.test(renderCurrentPhaseTab()),
+               planner: /NEW PHASE/.test(renderExercisePlanTab({ scope: false })), planned: plannedWorkoutsOn(t).length };
+    openNewPhase();
+    updateNewPhaseDraft('name', '6-Month Cut'); updateNewPhaseDraft('start', t); updateNewPhaseDraft('weeks', 26);
+    createPhaseFromDraft();
+    const p = activeProgram();
+    r.created = { name: p.name, weeks: p.weeks, end: programEndDate(p) === shiftDate(t, 26 * 7 - 1), empty: !p.nutrition.blocks.length && !p.training.blocks.length,
+                  left: trackWeeksLeft(p, 'nutrition') };
+    addBlockToTrack('nutrition', undefined, p.id); closeBlock();
+    r.fills = p.nutrition.blocks[0].weeks;
+    p.nutrition.blocks[0].weeks = 10;
+    r.gapText = /16 weeks of this Phase not planned yet/.test(renderCurrentPhaseTab());
+    updateBlockWeeks(p.nutrition.blocks[0].id, 'open');
+    r.noOpenEnded = p.nutrition.blocks[0].weeks === 10;
+    addBlockToTrack('training', undefined, p.id); closeBlock();
+    p.training.blocks[0].exercisePlan[0] = [planEntry('workout', 'wNow')];
+    // Planning ahead: a Phase starting in 30 days.
+    openNewPhase();
+    updateNewPhaseDraft('name', 'Maintenance'); updateNewPhaseDraft('start', shiftDate(t, 30)); updateNewPhaseDraft('weeks', 8);
+    createPhaseFromDraft();
+    const q = STATE.programs.find(x => x.name === 'Maintenance');
+    addBlockToTrack('training', undefined, q.id); closeBlock();
+    const qb = q.training.blocks[0];
+    for (let d = 0; d < 7; d++) qb.exercisePlan[d] = [planEntry('workout', 'wNext')];
+    r.ahead = { status: programStatusOf(q), viewing: VIEW.phaseViewId === q.id, upNext: upcomingPrograms().length,
+                active: activeProgram() === p, todays: plannedWorkoutsOn(t).map(e => e.refId).join(),
+                inside: plannedWorkoutsOn(shiftDate(t, 31)).map(e => e.refId).join() };
+    viewPhase(null);
+    r.upNextShown = /UP NEXT/.test(renderCurrentPhaseTab());
+    // Takeover: once its start arrives it governs, and the old one is PAST.
+    // (Simulate time passing: the running Phase began 40 days ago, the planned one yesterday.)
+    p.startDate = shiftDate(t, -40);
+    q.startDate = shiftDate(t, -1);
+    r.takeover = { active: activeProgram() === q, oldStatus: programStatusOf(p), past: /6-Month Cut/.test(renderPastPhasesTab()) };
+    // A fixed-length Phase that ran out: EXTEND grows the Phase itself.
+    STATE.programs = [p]; p.startDate = shiftDate(t, -30); p.weeks = 2;
+    r.ranOut = !!(outOfPhaseState() && outOfPhaseState().endedOn);
+    extendActivePhase(4);
+    r.extended = { out: !!outOfPhaseState(), endOk: programEndDate(p) >= shiftDate(t, 28) };
+    return r;
+  });
+  console.log('6. 3b:', JSON.stringify(nb));
+  check(nb.none.out && nb.none.screen && nb.none.planner && nb.none.planned === 0, 'with no Phase: prompt on Phases + planner, nothing planned', failures);
+  check(nb.created.name === '6-Month Cut' && nb.created.weeks === 26 && nb.created.end && nb.created.empty && nb.created.left === 26, 'NEW PHASE: a timeframe with empty tracks', failures);
+  check(nb.fills === 26, 'the first block covers the rest of the Phase', failures);
+  check(nb.gapText, 'unplanned weeks are shown', failures);
+  check(nb.noOpenEnded, 'a Phase with a timeframe has no open-ended blocks', failures);
+  check(nb.ahead.status === 'planned' && nb.ahead.viewing && nb.ahead.upNext === 1 && nb.ahead.active, 'a future Phase is planned, opened, listed UP NEXT, and does not take over today', failures);
+  check(nb.ahead.todays === 'wNow' && nb.ahead.inside === 'wNext', 'dates inside the planned Phase use its plan; today uses the running one', failures);
+  check(nb.upNextShown, 'UP NEXT shows on CURRENT', failures);
+  check(nb.takeover.active && nb.takeover.oldStatus === 'ended' && nb.takeover.past, 'on its start date the planned Phase takes over; the old one is PAST', failures);
+  check(nb.ranOut && !nb.extended.out && nb.extended.endOk, 'EXTEND grows a fixed-length Phase past today + 4 weeks', failures);
 
   await browser.close();
   const all = failures.concat(errors);

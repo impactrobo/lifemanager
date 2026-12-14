@@ -870,7 +870,7 @@ function renderExercisePlanTab(opts) {
       ? `<div class="stack" style="margin-bottom:20px;">
           ${rotationSlotOrder(plannerEntry(), 'workout').map(renderExercisePlanDay).join('')}
         </div>`
-      : emptyState(`No phase covers ${fmtGoalDate(plannerDate())} — there is nothing to plan onto.`)}
+      : emptyState(`No Phase covers ${fmtGoalDate(plannerDate())} — there is nothing to plan onto. Create a Phase and add a training block to it.`) + `<div style="text-align:center; margin-top:8px;"><button class="btn btn-sm btn-primary" onclick="goToPhases(); openNewPhase();">+ NEW PHASE</button></div>`}
   `;
 }
 // The phase whose rotation the Planner is laying out. Null only before the first phase began.

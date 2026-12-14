@@ -17,7 +17,7 @@
 //   8. Marking a week off changes no count.
 //   9. Future days inside the week in progress are neither done nor missed.
 const { chromium } = require('playwright');
-const { settle, pinClock } = require('./helpers');
+const { settle, pinClock, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -36,6 +36,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // progress with six future days and nothing yet due — assertion 9 needs some of the current week
   // to have already happened. Mid-week also puts the reviewed week at Mon 06-08 .. Sun 06-14.
   await pinClock(page, '2026-06-17T13:30:00');
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 

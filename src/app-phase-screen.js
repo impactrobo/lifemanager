@@ -32,7 +32,7 @@ function anyPhaseById(id) { const r = programBlockById(id); return r ? r.block :
 function blockEntry(id) {
   const r = programBlockById(id);
   if (!r) return null;
-  const tl = r.track === 'nutrition' ? phaseTimeline() : trainingTimeline();
+  const tl = r.track === 'nutrition' ? phaseTimelineFor(r.program) : trainingTimeline(r.program);
   return tl.find(e => e.block.id === id) || null;
 }
 function programTrackEnd(program, track) {
@@ -43,10 +43,13 @@ function programTrackEnd(program, track) {
 }
 // The day the Phase is over: the later of its two tracks (an open-ended track never ends).
 function programEndDate(program) {
+  if (!program) return null;
+  if (Number(program.weeks) > 0) return programEnd(program);
+  // An open-ended (converted) Phase ends with the later of its two tracks.
   const a = programTrackEnd(program, 'nutrition');
   const b = programTrackEnd(program, 'training');
   const hasN = program.nutrition.blocks.length, hasT = program.training.blocks.length;
-  if ((hasN && a == null) || (hasT && b == null)) return null;
+  if ((hasN && a == null) || (hasT && b == null) || (!hasN && !hasT)) return null;
   return [a, b].filter(Boolean).sort().pop() || null;
 }
 
@@ -58,10 +61,11 @@ const OUT_OF_PHASE_DISMISS_DAYS = 7;
 function outOfPhaseState() {
   const p = activeProgram();
   const today = todayStr();
-  if (!p) return { out: true, endedOn: null };
+  const next = upcomingPrograms()[0] || null;
+  if (!p) return { out: true, endedOn: null, next };
   const end = programEndDate(p);
   if (!end || today <= end) return null;
-  return { out: true, endedOn: end, program: p };
+  return { out: true, endedOn: end, program: p, next };
 }
 function dismissOutOfPhase() {
   STATE.settings.outOfPhaseUntil = shiftDate(todayStr(), OUT_OF_PHASE_DISMISS_DAYS);
@@ -72,6 +76,13 @@ function extendActivePhase(weeks) {
   const p = activeProgram();
   if (!p) return;
   const target = shiftDate(todayStr(), (weeks || 4) * 7);
+  if (Number(p.weeks) > 0) {
+    p.weeks = Math.ceil((daysBetween(p.startDate, target) + 1) / 7);
+    delete STATE.settings.outOfPhaseUntil;
+    saveState(); render();
+    showToast('Phase extended to ' + fmtGoalDate(programEndDate(p)));
+    return;
+  }
   ['nutrition', 'training'].forEach(track => {
     const tl = programTrackTimeline(p, track);
     if (!tl.length) return;
@@ -94,10 +105,12 @@ function renderOutOfPhaseBanner(where) {
       <div class="out-of-phase-head">OUT OF PHASE</div>
       <div class="out-of-phase-body">${s.endedOn
         ? `Your Phase ended ${fmtGoalDate(s.endedOn)}. Calories are holding at maintenance and your last training plan carries on until you plan what's next.`
-        : 'No Phase is running. Calories hold at maintenance until you plan one.'}</div>
+        : 'No Phase is running. Calories hold at maintenance and any earlier plan carries on until you start one.'}${s.next
+        ? ` <b>${escapeHtml(s.next.name)}</b> starts ${fmtGoalDate(s.next.startDate)}.` : ''}</div>
       <div class="out-of-phase-actions">
-        ${where !== 'phases' ? `<button class="btn btn-sm btn-primary" onclick="goToPhases()">PLAN NEXT PHASE</button>` : ''}
-        ${s.endedOn ? `<button class="btn btn-sm" onclick="extendActivePhase(4)">EXTEND 4 WEEKS</button>` : ''}
+        ${where !== 'phases' ? `<button class="btn btn-sm btn-primary" onclick="goToPhases()">PLAN NEXT PHASE</button>`
+                             : `<button class="btn btn-sm btn-primary" onclick="openNewPhase()">+ NEW PHASE</button>`}
+        ${s.endedOn && !s.next ? `<button class="btn btn-sm" onclick="extendActivePhase(4)">EXTEND 4 WEEKS</button>` : ''}
         <button class="btn btn-sm btn-ghost" onclick="dismissOutOfPhase()">DISMISS FOR A WEEK</button>
       </div>
     </div>`;
@@ -106,10 +119,154 @@ function goToPhases() { NAV.currentTab = 'train'; NAV.fitnessSubtab = 'phases'; 
 
 // ---------------- Mutations ----------------
 function renameActivePhase(value) {
-  const p = activeProgram();
+  const p = viewedProgram() || activeProgram();
   if (!p) return;
-  p.name = String(value || '').trim() || 'My plan';
+  p.name = String(value || '').trim() || 'Phase';
   saveState(); render();
+}
+// ---- Which Phase the screen shows ----
+// The running Phase by default; a planned one when you open it from UP NEXT.
+function viewedProgram() {
+  const id = VIEW.phaseViewId;
+  const p = id && (STATE.programs || []).find(x => x.id === id);
+  return p || activeProgram();
+}
+function viewPhase(id) { VIEW.phaseViewId = id || null; UI.blockOpen = null; VIEW.phasePlanEdit = null; render(); }
+function upcomingPrograms() {
+  return datedPrograms().filter(p => p.startDate > todayStr());
+}
+function pastPrograms() {
+  const cur = activeProgram();
+  return datedPrograms().filter(p => p !== cur && p.startDate <= todayStr()).reverse();
+}
+// ---- NEW PHASE ----
+function nextMondayStr() {
+  const t = todayStr();
+  const wd = new Date(t + 'T12:00:00').getDay();
+  return shiftDate(t, ((8 - wd) % 7) || 7);
+}
+function openNewPhase() {
+  const after = (() => {
+    // Default start: the day after the running Phase ends (or the last planned one), else today.
+    const list = datedPrograms();
+    const last = list[list.length - 1];
+    const end = last && programEndDate(last);
+    return end && end >= todayStr() ? shiftDate(end, 1) : todayStr();
+  })();
+  VIEW.newPhaseDraft = { name: '', start: after, weeks: 12, targetWeight: '' };
+  UI.newPhaseOpen = true;
+  render();
+}
+function closeNewPhase() { UI.newPhaseOpen = false; render(); }
+function updateNewPhaseDraft(field, value) {
+  const d = VIEW.newPhaseDraft || (VIEW.newPhaseDraft = {});
+  if (field === 'weeks') d.weeks = Math.max(1, Math.min(104, Math.round(Number(value)) || 1));
+  else if (field === 'end') {
+    if (value && d.start && value >= d.start) d.weeks = Math.max(1, Math.ceil((daysBetween(d.start, value) + 1) / 7));
+  } else d[field] = value;
+  render();
+}
+function createPhaseFromDraft() {
+  const d = VIEW.newPhaseDraft || {};
+  if (!d.start) { showToast('Pick a start date'); return; }
+  const tw = Number(d.targetWeight);
+  const p = newProgram({
+    name: String(d.name || '').trim() || 'Phase ' + ((STATE.programs || []).length + 1),
+    startDate: d.start,
+    weeks: Math.max(1, Math.round(Number(d.weeks)) || 12),
+    targetWeightLb: tw > 0 ? displayToLb(tw) : null,
+  });
+  if (!Array.isArray(STATE.programs)) STATE.programs = [];
+  STATE.programs.push(p);
+  UI.newPhaseOpen = false;
+  VIEW.phaseViewId = p.startDate > todayStr() ? p.id : null;
+  delete STATE.settings.outOfPhaseUntil;
+  saveState(); render();
+  showToast(p.startDate > todayStr() ? `${p.name} starts ${fmtGoalDate(p.startDate)}` : `${p.name} started`);
+}
+function renderNewPhaseModal() {
+  if (!UI.newPhaseOpen) return '';
+  const d = VIEW.newPhaseDraft || {};
+  const end = d.start ? shiftDate(d.start, (Number(d.weeks) || 1) * 7 - 1) : '';
+  const cur = activeProgram();
+  const curEnd = cur && programEndDate(cur);
+  const replaces = cur && d.start && d.start <= todayStr() && !(curEnd && curEnd < d.start);
+  return `
+    <div class="modal-overlay phase-modal" onclick="if(event.target===this) closeNewPhase()">
+      <div class="phase-modal-box" role="dialog" aria-label="New phase">
+        <div class="phase-modal-head">
+          <div class="subtle-label" style="margin:0; flex:1;">NEW PHASE</div>
+          <button class="icon-btn" onclick="closeNewPhase()" title="Close" aria-label="Close">${icon('close')}</button>
+        </div>
+        <div class="phase-modal-body">
+          <label class="field"><span class="lbl">Name</span>
+            <input type="text" value="${escapeHtml(d.name || '')}" placeholder="e.g. 6-Month Cut" onchange="updateNewPhaseDraft('name', this.value)"></label>
+          <div class="field"><span class="lbl">Starts</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+              <button class="btn btn-sm ${d.start === todayStr() ? 'btn-primary' : ''}" onclick="updateNewPhaseDraft('start', todayStr())">TODAY</button>
+              <button class="btn btn-sm ${d.start === nextMondayStr() ? 'btn-primary' : ''}" onclick="updateNewPhaseDraft('start', nextMondayStr())">NEXT MONDAY</button>
+            </div>
+            <input type="date" value="${d.start || ''}" onchange="updateNewPhaseDraft('start', this.value)"></div>
+          <div class="phase-controls">
+            <label class="field"><span class="lbl">Length (weeks)</span>
+              <input type="number" min="1" max="104" step="1" value="${d.weeks || 12}" onchange="updateNewPhaseDraft('weeks', this.value)"></label>
+            <label class="field"><span class="lbl">Ends</span>
+              <input type="date" value="${end}" onchange="updateNewPhaseDraft('end', this.value)"></label>
+          </div>
+          <label class="field"><span class="lbl">Target weight (${weightUnitLabel()}, optional)</span>
+            <input type="number" step="0.1" min="0" inputmode="decimal" value="${escapeHtml(String(d.targetWeight || ''))}" onchange="updateNewPhaseDraft('targetWeight', this.value)"></label>
+          <div class="phase-cal-note">${d.start && d.start > todayStr()
+            ? `Starts ${fmtGoalDate(d.start)} — it goes under UP NEXT and takes over by itself that day.`
+            : replaces ? `Starts now and replaces <b>${escapeHtml(cur.name)}</b>, which moves to PAST.` : 'Starts now.'}
+            You'll add nutrition and training blocks inside it next.</div>
+          <div class="block-actions">
+            <button class="btn btn-primary" onclick="createPhaseFromDraft()">CREATE PHASE</button>
+            <button class="btn btn-ghost" onclick="closeNewPhase()">CANCEL</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+// ---- Editing a Phase's timeframe ----
+function programById(id) { return (STATE.programs || []).find(p => p.id === id) || null; }
+function setProgramWeeks(id, value) {
+  const p = programById(id);
+  if (!p) return;
+  const n = Math.round(Number(value));
+  if (!(n >= 1)) { render(); return; }
+  // A running Phase can't be cut short of today.
+  const min = p.startDate && p.startDate <= todayStr() ? Math.ceil((daysBetween(p.startDate, todayStr()) + 1) / 7) : 1;
+  p.weeks = Math.min(104, Math.max(min, n));
+  saveState(); render();
+}
+function stepProgramWeeks(id, delta) {
+  const p = programById(id);
+  if (p) setProgramWeeks(id, (Number(p.weeks) || PHASE_DEFAULT_WEEKS) + delta);
+}
+// Only a Phase that hasn't started can move: a started one has history on its dates.
+function setProgramStart(id, value) {
+  const p = programById(id);
+  if (!p || !value) return;
+  if (p.startDate && p.startDate <= todayStr()) { showToast('A Phase that has started keeps its start date'); render(); return; }
+  p.startDate = value;
+  saveState(); render();
+}
+function setProgramTarget(id, value) {
+  const p = programById(id);
+  if (!p) return;
+  const n = Number(value);
+  p.targetWeightLb = n > 0 ? displayToLb(n) : null;
+  saveState(); render();
+}
+function deleteProgram(id) {
+  const p = programById(id);
+  if (!p) return;
+  if (p.startDate && p.startDate <= todayStr()) { showToast('A Phase that has started stays on record'); return; }
+  showConfirm(`Delete \u201c${p.name}\u201d and all its blocks?`, () => {
+    STATE.programs = STATE.programs.filter(x => x !== p);
+    VIEW.phaseViewId = null;
+    saveState(); render();
+  });
 }
 // The shortest a block may be: a current block can't end before today, and a past block can't change.
 function blockMinWeeks(entry) {
@@ -129,6 +286,7 @@ function updateBlockWeeks(id, value) {
   if (!r || (e && e.state === 'past')) return;
   const blocks = r.program[r.track].blocks;
   if (value === 'open' || value === '') {
+    if (Number(r.program.weeks) > 0) { render(); return; }   // a Phase with a timeframe has no open-ended blocks
     if (r.index !== blocks.length - 1) { showToast('Only the last block can run open-ended'); render(); return; }
     r.block.weeks = null;
   } else {
@@ -144,6 +302,18 @@ function stepBlockWeeks(id, delta) {
   const b = anyPhaseById(id);
   if (!b) return;
   updateBlockWeeks(id, String((b.weeks == null ? PHASE_DEFAULT_WEEKS : b.weeks) + delta));
+}
+// Weeks of a Phase's track not yet covered by blocks (negative = the blocks run past its end).
+function trackWeeksLeft(program, track) {
+  if (!(Number(program.weeks) > 0)) return null;
+  const used = (program[track].blocks || []).reduce((n, b) => n + (Number(b.weeks) || 0), 0);
+  return Number(program.weeks) - used;
+}
+// A sensible length for a new block: what's left of the Phase (capped), or the default.
+function defaultNewBlockWeeks(program, track) {
+  const left = trackWeeksLeft(program, track);
+  if (left == null) return PHASE_DEFAULT_WEEKS;
+  return left > 0 ? left : 4;
 }
 function setTrainingBlockKind(id, kind) {
   const r = programBlockById(id);
@@ -169,7 +339,7 @@ function insertBlockAfter(id, kind) {
   const blocks = r.program[r.track].blocks;
   const src = r.block;
   const e = blockEntry(id);
-  let newWeeks = kind === 'deload' ? 1 : PHASE_DEFAULT_WEEKS;
+  let newWeeks = kind === 'deload' ? 1 : (r.index === blocks.length - 1 ? defaultNewBlockWeeks(r.program, r.track) : Math.min(4, defaultNewBlockWeeks(r.program, r.track)));
   if (src.weeks == null) {
     src.weeks = e && e.state === 'current' ? blockMinWeeks(e) : PHASE_DEFAULT_WEEKS;
     if (kind !== 'deload') newWeeks = null;
@@ -206,12 +376,20 @@ function insertBlockAfter(id, kind) {
   UI.blockOpen = nb.id;
   saveState(); render();
 }
-function addBlockToTrack(track, kind) {
-  const p = activeProgram();
+function addBlockToTrack(track, kind, programId) {
+  const p = programId ? (STATE.programs || []).find(x => x.id === programId) : viewedProgram();
   if (!p) return;
   const blocks = p[track].blocks;
   if (!blocks.length) {
-    blocks.push(track === 'nutrition' ? newNutritionBlock({ weeks: null }) : newTrainingBlock({ weeks: null }));
+    const weeks = kind === 'deload' ? 1 : (Number(p.weeks) > 0 ? Number(p.weeks) : null);
+    const nb = track === 'nutrition'
+      ? newNutritionBlock({ weeks, label: 'Nutrition' })
+      : newTrainingBlock(kind === 'deload'
+          ? { kind: 'deload', label: 'Deload', weeks: 1, planFrom: 'previous' }
+          : { weeks, label: 'Block 1' });
+    if (nb.kind === 'deload') { delete nb.exercisePlan; delete nb.workoutRotationDays; delete nb.rotationAnchorDays; }
+    blocks.push(nb);
+    UI.blockOpen = nb.id;
     saveState(); render(); return;
   }
   insertBlockAfter(blocks[blocks.length - 1].id, kind);
@@ -367,53 +545,99 @@ function renderBlockCard(e) {
       <div class="block-line">${escapeHtml(isN ? nutritionBlockLine(e) : trainingBlockLine(e))}</div>
     </button>`;
 }
-function renderTrack(title, track, timeline) {
-  const live = timeline.filter(e => e.state !== 'past');
+function renderTrack(title, track, timeline, program) {
+  const live = program === activeProgram() ? timeline.filter(e => e.state !== 'past') : timeline;
   const done = timeline.length - live.length;
+  const left = program ? trackWeeksLeft(program, track) : null;
+  const gap = left == null || left === 0 ? ''
+    : left > 0 ? `<div class="track-gap">${left} week${left === 1 ? '' : 's'} of this Phase not planned yet${track === 'nutrition' ? ' \u2014 calories at maintenance there' : ' \u2014 the last plan carries on there'}.</div>`
+    : `<div class="track-gap track-over">These blocks run ${-left} week${left === -1 ? '' : 's'} past the end of the Phase.</div>`;
+  const pid = program ? program.id : '';
   return `
     <div class="row" style="margin:20px 0 8px;">
       <div class="subtle-label" style="margin-bottom:0;">${title}</div>
       <div style="display:flex; gap:6px;">
-        ${track === 'training' ? `<button class="btn btn-sm btn-ghost" onclick="addBlockToTrack('training','deload')">+ DELOAD</button>` : ''}
-        <button class="btn btn-sm" onclick="addBlockToTrack('${track}')">+ BLOCK</button>
+        ${track === 'training' ? `<button class="btn btn-sm btn-ghost" onclick="addBlockToTrack('training','deload','${pid}')">+ DELOAD</button>` : ''}
+        <button class="btn btn-sm" onclick="addBlockToTrack('${track}', undefined, '${pid}')">+ BLOCK</button>
       </div>
     </div>
     ${done ? `<div class="phase-cal-note" style="margin:0 0 6px;">${done} finished block${done === 1 ? '' : 's'} earlier in this Phase.</div>` : ''}
-    <div class="block-track">${live.map(renderBlockCard).join('') || emptyState('No blocks.')}</div>`;
+    <div class="block-track">${live.map(renderBlockCard).join('') || `<div class="track-empty">No ${track} blocks yet. + BLOCK adds one${program && Number(program.weeks) > 0 ? ' covering the rest of the Phase' : ''}.</div>`}</div>
+    ${gap}`;
 }
 function renderCurrentPhaseTab() {
   if (VIEW.phasePlanEdit && programBlockById(VIEW.phasePlanEdit.id)) return renderBlockPlanEditor();
-  const p = activeProgram();
+  const p = viewedProgram();
+  const upcoming = upcomingPrograms();
+  const isViewingPlanned = p && p !== activeProgram();
   if (!p) {
-    return `${renderOutOfPhaseBanner('phases')}${emptyState('No Phase yet.')}`;
+    return `
+      ${renderOutOfPhaseBanner('phases')}
+      <div class="panel" style="margin-top:14px; text-align:center;">
+        <div style="font-weight:700; margin-bottom:4px;">No Phase yet</div>
+        <div class="phase-cal-note" style="margin-bottom:10px;">A Phase is a stretch of time — say 26 weeks — that you fill with nutrition and training blocks.</div>
+        <button class="btn btn-primary" onclick="openNewPhase()">+ NEW PHASE</button>
+      </div>
+      ${renderUpNext(upcoming, null)}
+      ${renderNewPhaseModal()}`;
   }
-  const nTl = phaseTimeline();
-  const tTl = trainingTimeline();
+  const nTl = phaseTimelineFor(p);
+  const tTl = trainingTimeline(p);
   const end = programEndDate(p);
+  const started = p.startDate <= todayStr();
   const weekNo = Math.floor(daysBetween(p.startDate, todayStr()) / 7) + 1;
-  const totalWeeks = end ? Math.round((daysBetween(p.startDate, end) + 1) / 7) : null;
+  const fixed = Number(p.weeks) > 0;
   return `
     ${renderStartWeightPrompt()}
-    ${renderOutOfPhaseBanner('phases')}
-    ${renderExtremeCutNotice()}
+    ${isViewingPlanned ? `<div class="row" style="margin-top:14px;"><span class="phase-chip phase-chip-future">UP NEXT</span>
+      <button class="btn btn-sm btn-ghost" onclick="viewPhase(null)">&lsaquo; BACK TO CURRENT</button></div>` : renderOutOfPhaseBanner('phases')}
+    ${isViewingPlanned ? '' : renderExtremeCutNotice()}
     <div class="panel phase-head">
-      <input class="phase-name-input" value="${escapeHtml(p.name || 'My plan')}" aria-label="Phase name"
-        onchange="renameActivePhase(this.value)">
-      <div class="phase-head-meta">Started ${fmtGoalDate(p.startDate)}${todayStr() >= p.startDate ? ` · week ${weekNo}${totalWeeks ? ' of ' + totalWeeks : ''}` : ''}${end ? ` · ends ${fmtGoalDate(end)}` : ' · open-ended'}</div>
-      ${renderPhaseSummary(phasePlanSummary())}
+      <input class="phase-name-input" value="${escapeHtml(p.name || 'Phase')}" aria-label="Phase name" onchange="renameActivePhase(this.value)">
+      <div class="phase-head-meta">${started ? 'Started' : 'Starts'} ${fmtGoalDate(p.startDate)}${started && (!end || todayStr() <= end) ? ` \u00b7 week ${weekNo}${fixed ? ' of ' + p.weeks : ''}` : ''}${end ? ` \u00b7 ends ${fmtGoalDate(end)}` : ' \u00b7 open-ended'}</div>
+      ${fixed ? `<div class="phase-controls phase-time">
+        ${started ? '' : `<label class="field"><span class="lbl">Start</span><input type="date" value="${p.startDate}" onchange="setProgramStart('${p.id}', this.value)"></label>`}
+        <label class="field"><span class="lbl">Length (weeks)</span>
+          <span style="display:flex; gap:4px; align-items:center;">
+            <button class="btn btn-sm" onclick="stepProgramWeeks('${p.id}',-1)">&minus;</button>
+            <input type="number" min="1" max="104" step="1" style="width:64px; text-align:center;" value="${p.weeks}" onchange="setProgramWeeks('${p.id}', this.value)">
+            <button class="btn btn-sm" onclick="stepProgramWeeks('${p.id}',1)">+</button>
+          </span></label>
+        <label class="field"><span class="lbl">Target (${weightUnitLabel()})</span>
+          <input type="number" step="0.1" min="0" inputmode="decimal" placeholder="none" value="${p.targetWeightLb ? fmt(lbToDisplay(p.targetWeightLb), 1) : ''}" onchange="setProgramTarget('${p.id}', this.value)"></label>
+      </div>` : ''}
+      ${nTl.length ? renderPhaseSummary(phasePlanSummaryFor(nTl)) : ''}
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+        ${isViewingPlanned ? `<button class="btn btn-sm btn-danger" onclick="deleteProgram('${p.id}')">DELETE PHASE</button>` : ''}
+        ${!isViewingPlanned ? `<button class="btn btn-sm" onclick="openNewPhase()">+ NEW PHASE</button>` : ''}
+      </div>
     </div>
-    ${renderTrack('NUTRITION', 'nutrition', nTl)}
-    ${renderTrack('TRAINING', 'training', tTl)}
-    ${renderBlockEditorModal()}`;
+    ${renderTrack('NUTRITION', 'nutrition', nTl, p)}
+    ${renderTrack('TRAINING', 'training', tTl, p)}
+    ${isViewingPlanned ? '' : renderUpNext(upcoming, p)}
+    ${renderBlockEditorModal()}
+    ${renderNewPhaseModal()}`;
+}
+function renderUpNext(list, current) {
+  if (!list.length) return '';
+  return `
+    <div class="subtle-label" style="margin:24px 0 6px;">UP NEXT</div>
+    <div class="stack">${list.map(p => `
+      <button class="panel up-next-card" onclick="viewPhase('${p.id}')">
+        <div style="font-weight:700;">${escapeHtml(p.name)}</div>
+        <div class="phase-cal-note">Starts ${fmtGoalDate(p.startDate)}${programEndDate(p) ? ' \u00b7 ends ' + fmtGoalDate(programEndDate(p)) : ''} \u00b7 ${p.nutrition.blocks.length + p.training.blocks.length} block${p.nutrition.blocks.length + p.training.blocks.length === 1 ? '' : 's'}</div>
+      </button>`).join('')}</div>`;
 }
 function renderPastPhasesTab() {
-  const past = (STATE.programs || []).filter(p => ['ended', 'archived'].includes(programStatusOf(p)));
+  const past = pastPrograms();
   if (!past.length) {
-    return `<div style="margin-top:18px;">${emptyState('Nothing here yet — a Phase lands in PAST once it has ended.')}</div>`;
+    return `<div style="margin-top:18px;">${emptyState('Nothing here yet \u2014 a Phase lands in PAST once another one takes over.')}</div>`;
   }
-  return `<div class="stack" style="margin-top:14px;">${past.map(p => `
-    <div class="panel"><div style="font-weight:700;">${escapeHtml(p.name || 'Phase')}</div>
-      <div class="phase-cal-note">${p.startDate ? fmtGoalDate(p.startDate) : ''}${programEndDate(p) ? ' – ' + fmtGoalDate(programEndDate(p)) : ''}</div></div>`).join('')}</div>`;
+  return `<div class="stack" style="margin-top:14px;">${past.map(p => {
+    const end = programEndDate(p);
+    return `<div class="panel"><div style="font-weight:700;">${escapeHtml(p.name || 'Phase')}</div>
+      <div class="phase-cal-note">${fmtGoalDate(p.startDate)}${end ? ' \u2013 ' + fmtGoalDate(end) : ''} \u00b7 ${p.nutrition.blocks.length} nutrition, ${p.training.blocks.length} training block${p.training.blocks.length === 1 ? '' : 's'}</div></div>`;
+  }).join('')}</div>`;
 }
 
 // ---------------- Block editor (bottom sheet) ----------------

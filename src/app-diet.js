@@ -1099,7 +1099,7 @@ function renderMealPlanTab(opts) {
       ? `<div class="stack" style="margin-bottom:20px;">
           ${rotationSlotOrder(mealPlannerEntry(), 'meal').map(renderMealPlanDay).join('')}
         </div>`
-      : emptyState(`No phase covers ${fmtGoalDate(mealPlannerDate())} — there is nothing to plan onto.`)}
+      : emptyState(`No Phase covers ${fmtGoalDate(mealPlannerDate())} — there is nothing to plan onto. Create a Phase and add a nutrition block to it.`) + `<div style="text-align:center; margin-top:8px;"><button class="btn btn-sm btn-primary" onclick="goToPhases(); openNewPhase();">+ NEW PHASE</button></div>`}
   `;
 }
 // The phase whose meal rotation the editor is laying out. Null only before the first phase began.

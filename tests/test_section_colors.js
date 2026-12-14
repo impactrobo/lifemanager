@@ -11,7 +11,7 @@
 // not the current hex values — a test asserting "habits are #819FFF" would just be the same
 // hand-copied literal in a second place.
 const { chromium } = require('playwright');
-const { settle, appSource } = require('./helpers');
+const { settle, appSource, installPhaseShim } = require('./helpers');
 const path = require('path');
 
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -26,6 +26,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (url.startsWith('file://')) return route.continue();
     return route.abort();
   });
+  await installPhaseShim(page);
   await page.goto(APP_PATH);
   await settle(page);
 
