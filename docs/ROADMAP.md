@@ -383,6 +383,20 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Bodyweight skill ladders (2026-12-13).** Spec section 1. `src/app-ladder-data.js` holds 18
+  ladders / 120 steps generated from the Blueprint doc (pull-up, muscle-up, one-arm chin, push-up,
+  dip, handstand balance, HSPU, L-sit→V-sit, core, pistol, shrimp, Nordic, plyometrics, back/front
+  lever, planche, rings, iron cross); `src/app-ladders.js` the logic. Builder → **+ ADD LADDER**
+  puts a ladder slot in any exercise-list workout: an ordinary exercise written from your current
+  step (name, hold/negative/straight, sets ×2 per side, targets, step cues), so the hold timer,
+  negatives, cues and form/pain all just work. Moving a step rewrites every slot on that ladder.
+  On the log a ladder exercise gets a ladder badge (top right, step n/N), a panel with the unlock
+  target and a **Setup** field (saved per session, carried to the next — micro-progression such as
+  ring height), and a pop-out **Move up?** (unlock met two sessions running, form 4+, no pain) or
+  **Step back?** (pain flag, or 3 sessions under prescription). Builder → **LADDERS** lists every
+  ladder with a progress strip, every step, SET buttons, and the current step's editable targets.
+  Built-in ladders only (editing targets, not steps), by choice. Not yet: GZCL-slot ladders,
+  `bwMultiple` relative load, dashboards. Covered by `test_ladders.js`.
 - **Cues per exercise + last session's Notes in grey (2026-12-13).** *"Cues should save to the
   specific exercises themselves, and persist outside of phases. 'Notes' are per-workout and carry
   over as grey text into the next workout."* `src/app-cues.js`. Cues live on the LIFT

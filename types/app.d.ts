@@ -789,6 +789,8 @@ interface AppState {
   liftMaxes: Record<string, { t1?: LiftMax; t2?: LiftMax }>;
   /** Cues per lift (app-cues.js); replaced liftNotes. Sparse: no key = no cues. */
   liftCues?: Record<string, { text: string; source?: string }[]>;
+  /** Skill-ladder progress (app-ladders.js). Sparse: no key until a ladder is touched. */
+  ladders?: Record<string, { step: string | null; setup: Record<string, string>; targets: Record<string, { sets?: number; lo?: number; hi?: number; unlock?: number }>; moves: { date: string; from: string | null; to: string; why: string }[]; snooze: Record<string, string> }>;
   /** Per-user shorthand for a lift, keyed by liftId and sparse. Overrides the library `short`,
    *  never `name`, so two nicknames can never make one lift read as two. */
   liftNicknames: Record<string, string>;

@@ -21,6 +21,8 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
     './src/app-set-extras.js',
     './src/app-workout-presets.js',
     './src/app-cues.js',
+    './src/app-ladder-data.js',
+    './src/app-ladders.js',
     './src/app-schedule-setup.js',
     './src/app-diet.js',
     './src/app-sync.js',

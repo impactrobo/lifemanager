@@ -1158,3 +1158,9 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Add a cue on the log with the keyboard's Enter/Done; it appears in the Builder and Setup → Lifts too
 - [ ] Editing a preset drill's cue shows the "Added … to your exercises" toast once, not on every edit
 - [ ] Next session of a workout: the empty Notes box shows "Last time: …" in grey and clears on typing
+
+## Skill ladders (2026-12-13)
+- [ ] Builder → + ADD LADDER on the phone; the ladder card shows; the badge sits clear of the set counter on the log
+- [ ] Log a ladder hold with the hold timer; rate form; the Move up? pop-out appears after the second qualifying session
+- [ ] Setup typed on the log opens pre-filled next session; MOVE UP renames the exercise in every workout using that ladder
+- [ ] Builder → LADDERS scrolls into view in the pill row on a narrow screen
