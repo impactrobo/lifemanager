@@ -221,10 +221,3 @@ function addNutritionKindBlock(kind, programId) {
 
 // ---------------- Retest ----------------
 function dateIsRetestWeek(dateStr) { return pgTrainingKindForDate(dateStr || todayStr()) === 'retest'; }
-function renderRetestBanner() {
-  if (!dateIsRetestWeek(todayStr())) return '';
-  return `<div class="panel retest-banner" role="status">
-    <div class="retest-head">RETEST WEEK</div>
-    <div class="out-of-phase-body">Test your maxes, ladder holds and benchmarks this week. The results show up in Phases → SO FAR, start to end.</div>
-  </div>`;
-}

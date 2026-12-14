@@ -179,6 +179,7 @@ function renderRangeSummary(title, from, to, opts) {
   const parts = [];
   if (o.bodyweight !== false) parts.push(renderBodyweightLine(summaryBodyweight(from, to, o.nutritionBlock)));
   if (o.exercises !== false) parts.push(renderExerciseRows(summaryExercises(from, to)));
+  if (o.exercises !== false) parts.push(renderRetestSummary(from, to));
   return `<details class="sum-block"${o.open ? ' open' : ''}>
     <summary><span class="sum-title">${escapeHtml(title)}</span><span class="sum-dates">${fmtGoalDate(from)} – ${fmtGoalDate(to)}</span></summary>
     ${parts.join('')}

@@ -1001,6 +1001,9 @@ function defaultState() {
     programs: [],
     // One-off swaps on the Daily screen: [{ id, date, fromId, toId }] (app-day-off.js).
     workoutSwaps: [],
+    // The retest checklist (app-retest.js): null = the shipped defaults; results are history.
+    retestTests: null,
+    retestResults: [],
     // Lifts you ADDED. The shipped LIFT_LIBRARY is never copied in here -- allLifts()
     // concatenates them, so the shipped list can grow between releases with no migration.
     lifts: [],

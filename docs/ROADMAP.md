@@ -383,6 +383,12 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Retest checklist (2026-12-14).** `src/app-retest.js`. During a Retest block the Daily screen shows a
+  RETEST card: max reps (pull-ups, dips, push-ups, T1 AMRAP with a note), one row per ladder you're on
+  (records the step), power & grip, mobility. Enter results any day of the block (one per test per block);
+  each row shows last result and the change (bridge is lower-is-better). EDIT TESTS adds / removes /
+  renames tests and changes units; lengths stored in cm. Results appear in Phases SO FAR / PAST.
+  Milestones not built. Covered by `test_retest.js`.
 - **Phases & Blocks 5: OFF days and swaps (2026-12-14).** `src/app-day-off.js`. Each day on the Daily
   screen has ⋯: MARK OFF (one day or a range; Holiday / Travel / Sick = maintenance calories, planned
   workouts and meals skipped, rotation keeps its dates; Custom picks calories and workouts) and SWAP

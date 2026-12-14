@@ -278,6 +278,11 @@ everything out (the existing derived-dates rule).
 
 ## 9. Retests and milestones
 
+> **Checklist shipped (2026-12-14)** as `src/app-retest.js`: a RETEST card on Daily during a Retest block,
+> editable test list (`STATE.retestTests`, null = defaults), skills from your ladders, results with
+> history (`STATE.retestResults`, lengths in cm) shown on the card and in Phases SO FAR / PAST.
+> Milestones (targets scored hit / close / missed) not built.
+
 - A retest week adds a checklist session: max strict pull-ups, max dips, max push-ups, T1 AMRAP,
   skill step + hold, vertical jump (wall reach) and broad jump (best of 3), max hang and plate
   pinch, mobility benchmarks (deep squat, knee-to-wall, pike, pancake, shoulder flexion, bridge,

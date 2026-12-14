@@ -378,3 +378,9 @@ STATE = {
 `[{ id, date, fromId, toId }]` -- on `date`, planned workout `fromId` is replaced by `toId`. OFF days are
 `life.scheduleExceptions` (scheduleId null) with `reason` ('holiday'|'travel'|'sick'|'custom') and, for
 custom, `calories` ('maintenance'|'plan'|number) and `training` ('skip'|'keep').
+
+
+## STATE.retestTests / STATE.retestResults (retest checklist)
+`retestTests`: null (= DEFAULT_RETEST_TESTS) or `[{ id, group, name, kind: 'reps'|'sec'|'len'|'deg', lower?, hint? }]`.
+`retestResults`: `[{ id, testId, date, value, note, step? }]` -- one per test per Retest block; lengths in cm;
+skills use testId `ladder:<id>` and record the step tested. See `src/app-retest.js`.

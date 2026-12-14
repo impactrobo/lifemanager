@@ -3951,3 +3951,22 @@ textarea.tmpl-input { line-height: 1.5; }
 .swap-name s { color: var(--text-faint); }
 .swap-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .workout-cell .swap-mark { color: var(--accent); }
+
+/* ---- Retest checklist ---- */
+.retest-card { border: 1px solid var(--warn, var(--accent)); margin: 10px 0; }
+.rt-count { font-family: var(--mono, monospace); font-size: 12px; color: var(--text-dim); }
+.rt-group { font-size: 10px; letter-spacing: .1em; color: var(--text-faint); margin: 12px 0 2px; }
+.rt-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.rt-check { width: 16px; flex-shrink: 0; color: var(--good, var(--accent)); font-weight: 700; }
+.rt-main { flex: 1; min-width: 0; }
+.rt-name { font-size: 13px; color: var(--text); }
+.rt-hint { font-size: 11px; color: var(--text-faint); }
+.rt-prev { font-size: 11px; color: var(--text-faint); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rt-value { width: 72px; flex-shrink: 0; text-align: right; }
+.rt-done .rt-name { color: var(--text-dim); }
+.rt-delta { font-family: var(--mono, monospace); font-size: 11px; color: var(--text-dim); }
+.rt-delta.rt-up { color: var(--good, var(--accent)); }
+.rt-delta.rt-down { color: var(--bad, var(--warn, var(--accent))); }
+.rt-edit .rt-name-input { flex: 1; min-width: 0; }
+.rt-edit select { width: 84px; flex-shrink: 0; }
+.rt-note { width: 100%; margin-top: 4px; font-size: 12px; padding: 4px 8px; }
