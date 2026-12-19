@@ -138,7 +138,8 @@ STATE = {
   // STATE.programs (Phases & Blocks, docs/PHASE_BLOCKS_SPEC.md; src/app-programs.js). PERSISTED since
   // stage 3a: migratePhasesToPrograms() converts phases/phaseOrigin/phaseShelf once (marker
   // STATE.programsMigrated), files them under STATE.legacyPhaseBackup, and deletes the old keys.
-  //   programs: [{ id, name, startDate, status, targetWeightLb, targetDate,
+  //   programs: [{ id, name, startDate, status, targetWeightLb, targetDate, endedOn?,  (endedOn: END PHASE's
+  //     last day run -- caps programEnd()/programTrackTimeline(); absent = runs its natural length)
   //     nutrition: { offsetDays, blocks: [{ id, kind, label, weeks|null, weightGoal, calorieTarget,
   //                  calorieSetOn, pinned, mealPlan, mealRotation, mealRotationDays }] },
   //     (stage 4: pinned=false means AUTO -- calorieTarget is re-derived from kind/rate/maintenance;

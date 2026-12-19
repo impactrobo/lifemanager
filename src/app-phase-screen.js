@@ -45,6 +45,7 @@ function programTrackEnd(program, track) {
 function programEndDate(program) {
   if (!program) return null;
   if (Number(program.weeks) > 0) return programEnd(program);
+  if (program.endedOn) return program.endedOn;   // the timelines are already cut there
   // An open-ended (converted) Phase ends with the later of its two tracks.
   const a = programTrackEnd(program, 'nutrition');
   const b = programTrackEnd(program, 'training');
@@ -76,6 +77,7 @@ function extendActivePhase(weeks) {
   const p = activeProgram();
   if (!p) return;
   const target = shiftDate(todayStr(), (weeks || 4) * 7);
+  delete p.endedOn;   // extending an ENDED Phase un-ends it
   if (Number(p.weeks) > 0) {
     p.weeks = Math.ceil((daysBetween(p.startDate, target) + 1) / 7);
     delete STATE.settings.outOfPhaseUntil;
@@ -110,6 +112,7 @@ function renderOutOfPhaseBanner(where) {
       <div class="out-of-phase-actions">
         ${where !== 'phases' ? `<button class="btn btn-sm btn-primary" onclick="goToPhases()">PLAN NEXT PHASE</button>`
                              : `<button class="btn btn-sm btn-primary" onclick="openNewPhase()">+ NEW PHASE</button>`}
+        ${s.next ? `<button class="btn btn-sm btn-primary" onclick="startPhaseNow('${s.next.id}')">START ${escapeHtml(s.next.name).toUpperCase()} NOW</button>` : ''}
         ${s.endedOn && !s.next ? `<button class="btn btn-sm" onclick="extendActivePhase(4)">EXTEND 4 WEEKS</button>` : ''}
         <button class="btn btn-sm btn-ghost" onclick="dismissOutOfPhase()">DISMISS FOR A WEEK</button>
       </div>
@@ -243,13 +246,93 @@ function stepProgramWeeks(id, delta) {
   const p = programById(id);
   if (p) setProgramWeeks(id, (Number(p.weeks) || PHASE_DEFAULT_WEEKS) + delta);
 }
-// Only a Phase that hasn't started can move: a started one has history on its dates.
+// ---- Moving a Phase's start ----
+// A Phase can move while it's planned, or while it's running but UNTOUCHED: nothing it governs has
+// been logged yet (no workout sets, no food). Weigh-ins don't count -- they're not tied to a Phase,
+// and a daily weigher would otherwise never be able to fix a Phase they built and never started.
+function programIsUntouched(p) {
+  if (!p || !p.startDate) return true;
+  const today = todayStr();
+  if (p.startDate > today) return true;
+  if (sessionsLoggedBetween(p.startDate, today).length) return false;
+  const food = (STATE.diet && STATE.diet.foodLog) || {};
+  return !Object.keys(food).some(d => d >= p.startDate && d <= today && (food[d] || []).length);
+}
+function programIsRunning(p) { return !!p && p === activeProgram() && !!p.startDate && p.startDate <= todayStr(); }
+// Ended, or past its natural end with nothing after it yet.
+function runningPhaseIsOver() { return !!outOfPhaseState(); }
+function programCanShiftStart(p) {
+  if (!p || p.endedOn) return false;
+  if (p.startDate && p.startDate > todayStr()) return true;
+  return programIsRunning(p) && programIsUntouched(p);
+}
+// Earliest date the Start picker allows. Never the past (that would rewrite another Phase's
+// history); a planned Phase can't jump to today while the running one is still going -- that's
+// what END PHASE then START NOW is for.
+function programStartMin(p) {
+  const today = todayStr();
+  if (programIsRunning(p)) return today;
+  return activeProgram() && !runningPhaseIsOver() ? shiftDate(today, 1) : today;
+}
+// Moves p to newStart and every Phase queued after it by the same number of days, so the gaps
+// between them hold and nothing overlaps.
+function shiftProgramStart(p, newStart) {
+  const old = p.startDate;
+  const delta = daysBetween(old, newStart);
+  if (!delta) return 0;
+  const today = todayStr();
+  datedPrograms().forEach(o => {
+    if (o === p || o.startDate <= old || o.startDate <= today) return;
+    o.startDate = shiftDate(o.startDate, delta);
+    if (o.targetDate) o.targetDate = shiftDate(o.targetDate, delta);
+  });
+  p.startDate = newStart;
+  if (p.targetDate) p.targetDate = shiftDate(p.targetDate, delta);
+  delete STATE.settings.outOfPhaseUntil;
+  return delta;
+}
 function setProgramStart(id, value) {
   const p = programById(id);
-  if (!p || !value) return;
-  if (p.startDate && p.startDate <= todayStr()) { showToast('A Phase that has started keeps its start date'); render(); return; }
-  p.startDate = value;
+  if (!p || !value || value === p.startDate) return;
+  if (!programCanShiftStart(p)) { showToast('Something is logged in this Phase \u2014 its start date stays'); render(); return; }
+  const min = programStartMin(p);
+  if (value < min) {
+    showToast(min === todayStr() ? "A Phase can't start in the past" : 'End the current Phase first, then START NOW');
+    render(); return;
+  }
+  const later = upcomingPrograms().filter(o => o !== p && o.startDate > p.startDate).length;
+  shiftProgramStart(p, value);
+  // A running Phase pushed into the future becomes UP NEXT: keep it on screen.
+  VIEW.phaseViewId = p.startDate > todayStr() ? p.id : null;
   saveState(); render();
+  showToast(`${p.name} starts ${fmtGoalDate(p.startDate)}${later ? ` \u00b7 ${later} later Phase${later === 1 ? '' : 's'} moved too` : ''}`);
+}
+// ---- END PHASE / START NOW ----
+// Ends the running Phase as of yesterday, keeping its record: from today you're OUT OF PHASE
+// (maintenance calories, last training plan carries on), and the next Phase can START NOW.
+function endActivePhase() {
+  const p = activeProgram();
+  const today = todayStr();
+  if (!p || runningPhaseIsOver()) return;
+  if (p.startDate >= today) { showToast('It started today \u2014 delete it instead'); return; }
+  showConfirm(`End \u201c${p.name}\u201d? It moves to PAST with everything logged in it. From today, calories hold at maintenance until you start another Phase.`, () => {
+    p.endedOn = shiftDate(today, -1);
+    delete STATE.settings.outOfPhaseUntil;
+    VIEW.phaseViewId = null;
+    saveState(); render();
+    showToast(`${p.name} ended`);
+  });
+}
+// The first UP NEXT Phase starts today -- only once the running one is over. Later queued Phases
+// move up by the same amount.
+function startPhaseNow(id) {
+  const p = programById(id);
+  if (!p || p !== upcomingPrograms()[0]) return;
+  if (!runningPhaseIsOver()) { showToast('End the current Phase first'); return; }
+  shiftProgramStart(p, todayStr());
+  VIEW.phaseViewId = null;
+  saveState(); render();
+  showToast(`${p.name} started`);
 }
 function setProgramTarget(id, value) {
   const p = programById(id);
@@ -258,11 +341,16 @@ function setProgramTarget(id, value) {
   p.targetWeightLb = n > 0 ? displayToLb(n) : null;
   saveState(); render();
 }
+// A planned Phase, or the RUNNING one (for when it's beyond fixing). A Phase in PAST stays on record.
+// Deleting removes the plan only: workouts, weigh-ins and food are logged by date and stay.
 function deleteProgram(id) {
   const p = programById(id);
   if (!p) return;
-  if (p.startDate && p.startDate <= todayStr()) { showToast('A Phase that has started stays on record'); return; }
-  showConfirm(`Delete \u201c${p.name}\u201d and all its blocks?`, () => {
+  const running = programIsRunning(p) && !p.endedOn;   // an ENDED Phase keeps its record
+  if (p.startDate && p.startDate <= todayStr() && !running) { showToast('A finished Phase stays on record'); return; }
+  showConfirm(running
+    ? `Delete \u201c${p.name}\u201d, the Phase you're in? Its plan, blocks and targets are gone for good. Logged workouts, weigh-ins and food stay.`
+    : `Delete \u201c${p.name}\u201d and all its blocks?`, () => {
     STATE.programs = STATE.programs.filter(x => x !== p);
     VIEW.phaseViewId = null;
     saveState(); render();
@@ -596,6 +684,11 @@ function renderCurrentPhaseTab() {
   const started = p.startDate <= todayStr();
   const weekNo = Math.floor(daysBetween(p.startDate, todayStr()) / 7) + 1;
   const fixed = Number(p.weeks) > 0;
+  const running = !isViewingPlanned && started;
+  const canShift = programCanShiftStart(p);
+  const startField = canShift ? `<label class="field"><span class="lbl">Start</span><input type="date" min="${programStartMin(p)}" value="${p.startDate}" onchange="setProgramStart('${p.id}', this.value)"></label>` : '';
+  const canStartNow = isViewingPlanned && p === upcoming[0] && runningPhaseIsOver();
+  const canEnd = running && p.startDate < todayStr() && !runningPhaseIsOver();
   return `
     ${renderStartWeightPrompt()}
     ${isViewingPlanned ? `<div class="row" style="margin-top:14px;"><span class="phase-chip phase-chip-future">UP NEXT</span>
@@ -604,8 +697,8 @@ function renderCurrentPhaseTab() {
     <div class="panel phase-head">
       <input class="phase-name-input" value="${escapeHtml(p.name || 'Phase')}" aria-label="Phase name" onchange="renameActivePhase(this.value)">
       <div class="phase-head-meta">${started ? 'Started' : 'Starts'} ${fmtGoalDate(p.startDate)}${started && (!end || todayStr() <= end) ? ` \u00b7 week ${weekNo}${fixed ? ' of ' + p.weeks : ''}` : ''}${end ? ` \u00b7 ends ${fmtGoalDate(end)}` : ' \u00b7 open-ended'}</div>
-      ${fixed ? `<div class="phase-controls phase-time">
-        ${started ? '' : `<label class="field"><span class="lbl">Start</span><input type="date" value="${p.startDate}" onchange="setProgramStart('${p.id}', this.value)"></label>`}
+      ${fixed && !p.endedOn ? `<div class="phase-controls phase-time">
+        ${startField}
         <label class="field"><span class="lbl">Length (weeks)</span>
           <span style="display:flex; gap:4px; align-items:center;">
             <button class="btn btn-sm" onclick="stepProgramWeeks('${p.id}',-1)">&minus;</button>
@@ -614,11 +707,14 @@ function renderCurrentPhaseTab() {
           </span></label>
         <label class="field"><span class="lbl">Target (${weightUnitLabel()})</span>
           <input type="number" step="0.1" min="0" inputmode="decimal" placeholder="none" value="${p.targetWeightLb ? fmt(lbToDisplay(p.targetWeightLb), 1) : ''}" onchange="setProgramTarget('${p.id}', this.value)"></label>
-      </div>` : ''}
+      </div>` : startField ? `<div class="phase-controls phase-time">${startField}</div>` : ''}
+      ${running && canShift ? `<div class="phase-cal-note" style="margin-top:4px;">Nothing logged yet, so the start can still move. Phases queued after it move with it.</div>` : ''}
       ${nTl.length ? renderPhaseSummary(phasePlanSummaryFor(nTl)) : ''}
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-        ${isViewingPlanned ? `<button class="btn btn-sm btn-danger" onclick="deleteProgram('${p.id}')">DELETE PHASE</button>` : ''}
+        ${canStartNow ? `<button class="btn btn-sm btn-primary" onclick="startPhaseNow('${p.id}')">START NOW</button>` : ''}
         ${!isViewingPlanned ? `<button class="btn btn-sm" onclick="openNewPhase()">+ NEW PHASE</button>` : ''}
+        ${canEnd ? `<button class="btn btn-sm" onclick="endActivePhase()">END PHASE</button>` : ''}
+        ${isViewingPlanned || (running && !p.endedOn) ? `<button class="btn btn-sm btn-danger" onclick="deleteProgram('${p.id}')">DELETE PHASE</button>` : ''}
       </div>
     </div>
     ${renderPhaseBar(p)}

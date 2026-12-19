@@ -214,9 +214,11 @@ function programForDate(dateStr, programs) {
   return hit;
 }
 // A Phase's own end: start + its length. Null for an open-ended (converted) Phase.
+// END PHASE stamps `endedOn` (the last day it ran); that caps everything else.
 function programEnd(p) {
   if (!p || !p.startDate || !(Number(p.weeks) > 0)) return null;
-  return shiftDate(p.startDate, Number(p.weeks) * 7 - 1);
+  const natural = shiftDate(p.startDate, Number(p.weeks) * 7 - 1);
+  return p.endedOn && p.endedOn < natural ? p.endedOn : natural;
 }
 // Every block of one track with its dates. Same rules as phaseTimeline(): inclusive end, a perpetual
 // (weeks == null) block has no end and must be last.
@@ -231,9 +233,18 @@ function programTrackTimeline(program, trackKey) {
     const startDate = cursor;
     const endDate = perpetual ? null : shiftDate(startDate, weeks * 7 - 1);
     cursor = endDate ? shiftDate(endDate, 1) : null;
-    return { program, track: trackKey, block, index, weeks, startDate, endDate, perpetual,
-      state: today < startDate ? 'future' : (endDate && today > endDate) ? 'past' : 'current' };
-  });
+    return { program, track: trackKey, block, index, weeks, startDate, endDate, perpetual };
+  })
+    // An ended Phase (END PHASE) stops at endedOn: blocks after it drop out and the one spanning it
+    // is cut there -- so nutrition falls to maintenance and training carries on, as at a natural end.
+    .filter(e => !program.endedOn || e.startDate <= program.endedOn)
+    .map(e => {
+      if (program.endedOn && (e.endDate == null || e.endDate > program.endedOn)) {
+        e.endDate = program.endedOn; e.perpetual = false;
+      }
+      e.state = today < e.startDate ? 'future' : (e.endDate && today > e.endDate) ? 'past' : 'current';
+      return e;
+    });
 }
 // The block covering a date (no carry), or null.
 function programBlockForDate(trackKey, dateStr, programs) {
