@@ -383,6 +383,14 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Phase lifecycle: shift start / END PHASE / START NOW / delete running (2026-12-19).** In
+  `src/app-phase-screen.js`. A planned Phase, or a running one with nothing logged yet (no workout sets, no
+  food — weigh-ins don't count), gets a Start picker; moving it moves every later queued Phase by the same
+  days; never into the past. END PHASE stamps `program.endedOn` = yesterday, which `programEnd()` and
+  `programTrackTimeline()` cap at (so today goes OUT OF PHASE: maintenance calories, last plan carries on).
+  START NOW on the first UP NEXT Phase (and in the out-of-phase banner) unlocks only once the running one is
+  over. DELETE now also works on the running Phase (plan only; logs stay) but not an ended/past one. EXTEND
+  un-ends. Covered by `test_phase_lifecycle.js`.
 - **Phase builder bar + Progress → TESTS (2026-12-14).** `src/app-phase-bar.js`: on Phases (and compact in
   the block editor, open block outlined) a bar the length of the Phase — training blocks top (orange shades;
   retest striped), nutrition bottom (green shades; reverse a gradient), dashed gap for unplanned weeks, end

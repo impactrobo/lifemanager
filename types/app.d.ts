@@ -867,6 +867,8 @@ interface Program {
   targetDate: string | null;
   nutrition: { offsetDays: number; blocks: any[] };
   training: { offsetDays: number; blocks: any[] };
+  /** END PHASE: the last day it ran. Caps programEnd()/programTrackTimeline(). */
+  endedOn?: string | null;
   createdAt?: number;
   migratedFrom?: string;
 }
