@@ -388,7 +388,7 @@ on an architecture split + a large wave of Maximalist aesthetics.
   food — weigh-ins don't count), gets a Start picker; moving it moves every later queued Phase by the same
   days; never into the past. END PHASE stamps `program.endedOn` = yesterday, which `programEnd()` and
   `programTrackTimeline()` cap at (so today goes OUT OF PHASE: maintenance calories, last plan carries on).
-  START NOW on the first UP NEXT Phase (and in the out-of-phase banner) unlocks only once the running one is
+  START NOW (confirm first) on the first UP NEXT Phase (and in the out-of-phase banner) unlocks only once the running one is
   over. DELETE now also works on the running Phase (plan only; logs stay) but not an ended/past one. EXTEND
   un-ends. Covered by `test_phase_lifecycle.js`.
 - **Phase builder bar + Progress → TESTS (2026-12-14).** `src/app-phase-bar.js`: on Phases (and compact in
