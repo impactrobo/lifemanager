@@ -7,8 +7,8 @@
 // END PHASE. Ends the running Phase as of yesterday and keeps it: from today you're OUT OF PHASE
 // (calories at maintenance, nutrition timeline cut), and it lands in PAST once the next one starts.
 //
-// START NOW. The first UP NEXT Phase starts today -- but only once the running one is over. Later
-// queued Phases move up with it.
+// START NOW. The first UP NEXT Phase starts today -- but only once the running one is over, and only
+// after a confirm (cancel changes nothing). Later queued Phases move up with it.
 //
 // DELETE. The running Phase can be deleted too (the plan only: logs stay). An ENDED or past one can't.
 const { chromium } = require('playwright');
@@ -111,8 +111,12 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   const offered = (await page.locator('.phase-head').textContent()).includes('START NOW');
   const started = await page.evaluate((offered) => {
     startPhaseNow('B');
+    const waited = programById('B').startDate > todayStr();   // nothing moves until confirmed
+    closeConfirm();
+    const cancelled = programById('B').startDate > todayStr();
+    startPhaseNow('B'); confirmYes();
     const t = todayStr();
-    return { offered, b: programById('B').startDate === t, active: activeProgram() === programById('B'),
+    return { offered, waited, cancelled, b: programById('B').startDate === t, active: activeProgram() === programById('B'),
       c: programById('C').startDate === shiftDate(t, 56), aPast: pastPrograms().includes(programById('A')) };
   }, offered);
   check(Object.values(started).every(Boolean), 'START NOW starts B today, pulls C up, A goes to PAST: ' + JSON.stringify(started), failures);

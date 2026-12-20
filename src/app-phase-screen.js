@@ -329,10 +329,14 @@ function startPhaseNow(id) {
   const p = programById(id);
   if (!p || p !== upcomingPrograms()[0]) return;
   if (!runningPhaseIsOver()) { showToast('End the current Phase first'); return; }
-  shiftProgramStart(p, todayStr());
-  VIEW.phaseViewId = null;
-  saveState(); render();
-  showToast(`${p.name} started`);
+  const later = upcomingPrograms().length - 1;
+  const days = daysBetween(todayStr(), p.startDate);
+  showConfirm(`Start \u201c${p.name}\u201d today instead of ${fmtGoalDate(p.startDate)}?${later ? ` The ${later} Phase${later === 1 ? '' : 's'} queued after it move${later === 1 ? 's' : ''} up ${days} day${days === 1 ? '' : 's'} too.` : ''}`, () => {
+    shiftProgramStart(p, todayStr());
+    VIEW.phaseViewId = null;
+    saveState(); render();
+    showToast(`${p.name} started`);
+  });
 }
 function setProgramTarget(id, value) {
   const p = programById(id);
