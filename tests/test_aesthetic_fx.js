@@ -282,7 +282,24 @@ async function checkAmbientModule(page, key, baseProps) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lm-fx-'));
   // Call tsc's JS entrypoint with node rather than the `npx`/`tsc` shim — the .cmd shims
   // aren't directly spawnable on Windows without a shell.
-  const tscBin = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
+  //
+  // Resolved the way `require('playwright')` above is: the repo's own node_modules first (the
+  // version package-lock.json pins), else wherever Node finds it (NODE_PATH / a global install).
+  // This used to hard-code ROOT/node_modules, so on a machine with TypeScript installed only
+  // globally -- where `npm run typecheck` works fine -- this test died with MODULE_NOT_FOUND
+  // before checking anything. The version is printed because a different major COULD emit
+  // different JS; if the byte-compare below ever fails on a fresh checkout, compare this line
+  // with package-lock.json before assuming an fx.js is really stale.
+  let tscBin;
+  try {
+    tscBin = require.resolve('typescript/bin/tsc', { paths: [ROOT] });
+  } catch (_) {
+    try { tscBin = require.resolve('typescript/bin/tsc'); } catch (e) {
+      throw new Error('TypeScript not found -- run `npm install` (it is a devDependency), or install it globally.');
+    }
+  }
+  const tsVersion = require(path.join(path.dirname(tscBin), '..', 'package.json')).version;
+  console.log(`compiling fx.ts with TypeScript ${tsVersion} (${tscBin})`);
   // --rootDir is pinned to the repo so the temp tree mirrors aesthetics/<key>/fx.js. Without
   // it tsc infers the common source root, which changes shape as soon as there's more than
   // one FX module.
