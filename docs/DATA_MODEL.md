@@ -98,7 +98,11 @@ STATE = {
   //   log entry: quality (1-5 | null), pain (bool), showTempo (bool, the per-set tempo row).
   //   log set: tempo. For a 'hold' exercise, `reps` holds the SECONDS held.
   logs: {},               // key `${cycle}_${workoutId}` -> { date, notes, complete, deload?, deloadStyle?,
-                           //   entries: { [entryKey]: { sets: [{weight,reps}...], applied, appliedDeltaLb, appliedAdjustmentId } } }
+                           //   entries: { [entryKey]: { sets: [{weight,reps}...], applied, appliedDeltaLb, appliedAdjustmentId } },
+                           //   subs?: { [entryKey]: { liftId, name, muscle, resType, hold, forName, target,
+                           //            sets: [{weight,reps,rir}...] } } }
+                           //   `subs` (2026-12-21) = an exercise swapped for THIS session only (app-ex-subs.js).
+                           //   The original's entries[entryKey] stays empty, so its progression holds.
   mesoLogs: {},            // key `${cycle}_${mesoWorkoutId}` -> same shape, for MESO1 program logs
   cardioWorkouts: [],      // dynamic slots, parallel structure to `workouts` but for cardio
                            // (now folded into `workouts` with type 'cardio'). An Interval-style cardio
