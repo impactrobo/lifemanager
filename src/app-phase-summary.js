@@ -44,7 +44,7 @@ function summaryEntryDef(w, entryKey, entry) {
     return { group: 'ladder:' + entry.ladderId, name: ladder ? ladder.name : (ex.name || 'Ladder'), kind: 'ladder', ladder };
   }
   const name = ex.liftId ? liftName(ex.liftId) : (ex.name || 'Exercise');
-  const kind = ex.setType === 'hold' ? 'hold' : (ex.resType === 'bodyweight' || ex.resType === 'band') ? 'reps' : 'weights';
+  const kind = ex.setType === 'hold' ? 'hold' : (ex.resType === 'bodyweight' || ex.resType === 'band' || ex.resType === 'ring') ? 'reps' : 'weights';
   return { group: ex.liftId ? 'lift:' + ex.liftId : 'name:' + String(name).toLowerCase(), name, kind };
 }
 const EPLEY = (w, r) => w * (1 + r / 30);

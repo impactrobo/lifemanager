@@ -397,6 +397,18 @@ function rpExHistoryBaseWeightLb(workoutId, exId, targetCycle) {
   }
   return null;
 }
+// Ring height ('ring' resistance): the notch this set used last session -- the same set number if it
+// was logged, else that session's first set. Pre-fills the NOTCH box and is saved with the reps.
+function lastRingNotch(workoutId, exId, targetCycle, idx) {
+  for (let c = targetCycle - 1; c >= 1; c--) {
+    const log = progressionLogFor(c, workoutId);
+    const sets = log && log.entries[exId] && log.entries[exId].sets;
+    if (!sets) continue;
+    const pick = [sets[idx], sets[0]].find(x => x && x.weight !== '' && x.weight !== undefined && x.weight !== null);
+    if (pick) return pick.weight;
+  }
+  return '';
+}
 function rpExEffectiveWeightLb(workoutId, ex, cycle) {
   const base = rpExHistoryBaseWeightLb(workoutId, ex.id, cycle);
   if (base === null) return null;
@@ -412,6 +424,9 @@ function computeRpSuggestion(entry, ex, isDeload) {
   // A deload reads the CURRENT entry, not history, so progressionLogFor() can't protect it: high RIR
   // at deliberately reduced volume would otherwise come back as "sets felt easy, add weight".
   if (isDeload) return { eligible: false, missed: false, note: 'Deload — no suggestion from a week you meant to take easy.' };
+  const ring = ex && ex.resType === 'ring';
+  const harder = ring ? 'moving the rings a notch harder' : 'adding weight';
+  const thing = ring ? 'ring height' : 'weight';
   const logged = entry.sets.filter(s => s.reps !== '' && s.reps !== undefined);
   if (logged.length === 0) return { eligible: false, missed: false, note: 'Log your sets (reps + RIR) to get a suggestion.' };
   const withRir = logged.filter(s => s.rir !== '' && s.rir !== undefined && s.rir !== null);
@@ -421,12 +436,12 @@ function computeRpSuggestion(entry, ex, isDeload) {
   const diff = avgRIR - target;
   const avgRIRStr = fmt(avgRIR, 1);
   if (diff >= 1.5) {
-    return { eligible: true, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — sets felt easy. Consider adding weight next time.` };
+    return { eligible: true, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — sets felt easy. Consider ${harder} next time.` };
   }
   if (diff <= -1) {
-    return { eligible: false, missed: true, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — that ran hotter than planned. Hold this weight, or trim a set next time if it keeps happening.` };
+    return { eligible: false, missed: true, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — that ran hotter than planned. Hold this ${thing}, or trim a set next time if it keeps happening.` };
   }
-  return { eligible: false, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — right on track. Hold this weight and rep range.` };
+  return { eligible: false, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — right on track. Hold this ${thing} and rep range.` };
 }
 function renderRpExerciseBlock(workout, cycle, log, ex) {
   const entryKey = ex.id;
@@ -455,6 +470,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const setTypeInfo = RP_SET_TYPES[ex.setType] || RP_SET_TYPES.straight;
   const isBand = ex.resType === 'band';
   const isBW = ex.resType === 'bodyweight';
+  const isRing = ex.resType === 'ring';
   const isHold = ex.setType === 'hold';
   const isNeg = ex.setType === 'negative';
   const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
@@ -463,7 +479,10 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     const isSeedAnchor = needsSeed && i === 0;
     const isSeedMirror = needsSeed && i > 0;
     let wVal;
-    if (isBand || isBW) {
+    const ringPrefill = isRing && (s.weight === '' || s.weight === undefined);
+    if (isRing) {
+      wVal = ringPrefill ? lastRingNotch(workout.id, entryKey, cycle, i) : s.weight;
+    } else if (isBand || isBW) {
       wVal = s.weight !== '' && s.weight !== undefined ? s.weight : '';
     } else if (isSeedMirror) {
       wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : '';
@@ -472,15 +491,19 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     } else {
       wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(effectiveLb);
     }
-    const wDisplay = (isBand || isBW) ? wVal : (wVal === '' ? '' : fmt(wVal, 1));
+    const wDisplay = (isBand || isBW || isRing) ? wVal : (wVal === '' ? '' : fmt(wVal, 1));
     const repsVal = s.reps !== '' && s.reps !== undefined ? s.reps : '';
     const rirVal = s.rir !== '' && s.rir !== undefined && s.rir !== null ? s.rir : '';
     return `<div>
-      ${isSeedAnchor && !isBand && !isBW ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
+      ${isSeedAnchor && !isBand && !isBW && !isRing ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
       <div class="set-row-rp">
         <div class="setnum">${i+1}</div>
         ${isBand
           ? renderBandSelect(`updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)`, wDisplay)
+          : isRing
+          ? `<input type="number" inputmode="numeric" step="1" placeholder="notch" aria-label="Ring height (notch) for set ${i + 1}" value="${escapeHtml(String(wDisplay))}"
+              ${ringPrefill && wDisplay !== '' ? 'style="opacity:.65;" title="Last session\'s notch \u2014 saved when you log reps"' : ''}
+              onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`
           : isBW
           ? `<input type="text" placeholder="+/- wt" value="${escapeHtml(String(wDisplay))}" onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`
           : `<input type="number" inputmode="decimal" step="0.5" placeholder="wt" value="${wDisplay}"
@@ -517,7 +540,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       <div class="tier-body">
         ${ex.ladderId ? renderLadderPanel(workout, log, ex, entry) : ''}
         ${renderCuesRow('ex:' + workout.id + ':' + ex.id)}
-        ${needsSeed && !isBand && !isBW && !isHold && !isNeg
+        ${needsSeed && !isBand && !isBW && !isRing && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
           : isHold
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
@@ -526,7 +549,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(ex.targetRIR,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${ex.sets}&times;${ex.repMin}-${ex.repMax}</span>` : ''}</div>`}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
-          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
+          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : isRing ? 'NOTCH' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
         ${isBand && UI.bandEditorFor === entryKey ? renderBandEditor() : ''}
         ${setsHtml}
@@ -545,7 +568,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           <button class="btn btn-sm" style="background:var(--good); color:#0c1b12; border-color:var(--good);" onclick="undoRpSuggestion('${workout.id}','${entryKey}')" title="Tap to undo">SET! (tap to undo)</button>
         </div>
         <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Locked in for next time — tap SET! to undo if you made a mistake.</div>`
-        : sugg.eligible && !isBand && !isBW ? `
+        : sugg.eligible && !isBand && !isBW && !isRing ? `
         <div class="suggestion-box">
           <div><div class="sugtext">${sugg.note}</div></div>
           <div style="display:flex; align-items:center; gap:8px;">
@@ -621,13 +644,23 @@ function updateRpSet(workoutId, exId, idx, field, value) {
   if (!entry.sets[idx]) entry.sets[idx] = { weight: '', reps: '', rir: '' };
   const workout = getRpWorkout(workoutId);
   const ex = getRpExercise(workout, exId);
-  const isNumericWeight = ex && ex.resType !== 'band' && ex.resType !== 'bodyweight';
+  const isRing = !!ex && ex.resType === 'ring';
+  const isNumericWeight = ex && ex.resType !== 'band' && ex.resType !== 'bodyweight' && !isRing;
   let justFilledReps = false;
-  if (field === 'weight') entry.sets[idx].weight = value === '' ? '' : (isNumericWeight ? displayToLb(value) : value);
+  if (field === 'weight') {
+    // A ring notch is a plain number, not a load: no unit conversion.
+    entry.sets[idx].weight = value === '' ? '' : isRing ? Number(value) : (isNumericWeight ? displayToLb(value) : value);
+  }
   else if (field === 'reps') {
     const wasBlank = entry.sets[idx].reps === '' || entry.sets[idx].reps === undefined;
     entry.sets[idx].reps = sanitizeReps(value);
     justFilledReps = wasBlank && entry.sets[idx].reps !== '';
+    // The NOTCH box shows last session's notch until you change it; logging reps saves what it showed.
+    const w0 = entry.sets[idx].weight;
+    if (isRing && justFilledReps && (w0 === '' || w0 === undefined)) {
+      const last = lastRingNotch(workoutId, exId, trainCycle(), idx);
+      if (last !== '') entry.sets[idx].weight = last;
+    }
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
   saveState();

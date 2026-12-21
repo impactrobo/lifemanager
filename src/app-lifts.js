@@ -159,6 +159,26 @@ const LIFT_LIBRARY = [
   // ---- Neck ----
   { id: 'neck-harness-extension', name: 'Neck Harness Extension', short: 'Neck Ext', muscle: 'Neck' },
   { id: 'neck-curl', name: 'Plate Neck Curl', short: 'Neck Curl', muscle: 'Neck' },
+
+  // ---- Rings (2026-12-21) ----
+  // `res` is the resistance an accessory exercise defaults to when you pick one of these (see
+  // assignLiftRef): 'ring' logs a strap notch per set, because ring rows, push-ups, flys and the like
+  // get harder by moving the rings, not by adding load. The weighted ones (dips, pull-ups) take a
+  // belt. `hold` makes it a timed hold. Lifts without `res` leave the exercise's setting alone.
+  { id: 'ring-row', name: 'Ring Row', short: 'Ring Row', muscle: 'Back', res: 'ring' },
+  { id: 'ring-pull-up', name: 'Ring Pull-Up', short: 'Ring Pull-Up', muscle: 'Back', res: 'weight' },
+  { id: 'ring-chin-up', name: 'Ring Chin-Up', short: 'Ring Chin-Up', muscle: 'Back', res: 'weight' },
+  { id: 'ring-muscle-up', name: 'Ring Muscle-Up', short: 'Ring MU', muscle: 'Back', res: 'bodyweight' },
+  { id: 'ring-face-pull', name: 'Ring Face Pull', short: 'Ring Face Pull', muscle: 'R Delts', res: 'ring' },
+  { id: 'ring-biceps-curl', name: 'Ring Biceps Curl', short: 'Ring Curl', muscle: 'Biceps', res: 'ring' },
+  { id: 'ring-dip', name: 'Ring Dip', short: 'Ring Dip', muscle: 'Chest', res: 'weight' },
+  { id: 'ring-push-up', name: 'Ring Push-Up', short: 'Ring Push-Up', muscle: 'Chest', res: 'ring' },
+  { id: 'ring-archer-push-up', name: 'Archer Ring Push-Up', short: 'Archer Ring PU', muscle: 'Chest', res: 'ring' },
+  { id: 'ring-fly', name: 'Ring Fly', short: 'Ring Fly', muscle: 'Chest', res: 'ring' },
+  { id: 'ring-triceps-extension', name: 'Ring Triceps Extension', short: 'Ring Tri Ext', muscle: 'Triceps', res: 'ring' },
+  { id: 'ring-support-hold', name: 'Ring Support Hold', short: 'Ring Support', muscle: 'Triceps', res: 'bodyweight', hold: true },
+  { id: 'ring-fallout', name: 'Ring Fallout', short: 'Ring Fallout', muscle: 'Abs', res: 'ring' },
+  { id: 'ring-l-sit', name: 'Ring L-Sit', short: 'Ring L-Sit', muscle: 'Abs', res: 'bodyweight', hold: true },
 ];
 
 // Shipped list first, then anything added by hand. Concatenated rather than merged into STATE on
@@ -322,7 +342,12 @@ function assignLiftRef(ref, liftId) {
     const ex = (w.exercises || []).find(x => x.id === ref.id);
     // The name follows the lift, so the two can't drift apart afterwards. The lift is the identity
     // now; leaving a stale free-text name beside it is how you end up with two answers again.
-    if (ex) { ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle; }
+    if (ex) {
+      ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle;
+      // A lift that knows how it's loaded (the ring lifts) sets that too; others leave it alone.
+      if (lift.res && RP_RES_TYPES[lift.res]) ex.resType = lift.res;
+      if (lift.hold && ex.setType !== 'hold') ex.setType = 'hold';
+    }
   } else if (ref.kind === 't3') {
     const slot = (w.t3 || [])[Number(ref.id)];
     // `enabled` follows the name, as updateT3Name() has always done: picking a lift into an empty
@@ -647,6 +672,10 @@ function liftIdForLogEntry(workout, entryKey) {
   return (ex && ex.liftId) || null;
 }
 
+function entryLoadIsRingHeight(workout, entryKey) {
+  const ex = ((workout && workout.exercises) || []).find(e => e.id === entryKey);
+  return !!(ex && ex.resType === 'ring');
+}
 // Every set ever logged for a lift, newest first. `since` bounds it -- a goal is about what you do
 // DURING it, so a 225 from two years ago doesn't complete one set today.
 //
@@ -665,6 +694,8 @@ function liftSetHistory(liftId, since) {
     if (!workout) return;
     Object.keys(log.entries || {}).forEach(entryKey => {
       if (liftIdForLogEntry(workout, entryKey) !== liftId) return;
+      // A ring-height exercise logs a strap notch in the weight column -- not a load.
+      if (entryLoadIsRingHeight(workout, entryKey)) return;
       (log.entries[entryKey].sets || []).forEach(s => {
         const weightLb = Number(s.weight), reps = Number(s.reps);
         if (!isFinite(weightLb) || !isFinite(reps) || weightLb <= 0 || reps <= 0) return;

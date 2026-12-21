@@ -326,6 +326,10 @@ interface Lift {
   /** Short form for log rows, e.g. "BB Bench". Falls back to `name`. */
   short: string;
   muscle: string | null;
+  /** Shipped ring lifts: the resistance an accessory exercise takes when this lift is picked. */
+  res?: 'weight' | 'band' | 'bodyweight' | 'ring';
+  /** Shipped ring lifts: picked into an accessory exercise, it becomes a timed hold. */
+  hold?: boolean;
 }
 
 /** A named ambition for a lift or for cardio. Three of the four are personal bests -- monotonic,
