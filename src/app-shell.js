@@ -203,7 +203,7 @@ let VIEW = {
   dietLogActiveCategory: null,
   dietLogSearchQuery: '',
   exPlanExpanded: {},
-  sessionEditId: null,   // the Session open for editing in BUILDER > SESSIONS (app-sessions.js)
+  stackEditId: null,   // the Stack open for editing in BUILDER > STACKS (app-stacks.js)
   exPlanClipboard: null,
   // Which date the Planner is editing FOR. null = today. Lets a block that hasn't started yet
   // be filled in ahead of time without pretending today is inside it.
@@ -289,9 +289,9 @@ function initialTab() {
 }
 let NAV = {
   currentTab: initialTab(), // Settings -> Default Page, not always Home
-  // mode 'session' (app-sessions.js) adds sessionId / planEntryId, and openMemberId: the one member
+  // mode 'stack' (app-stacks.js) adds stackId / planEntryId, and openMemberId: the one member
   // whose log is open, which workoutId/cardioId/cycle then point at.
-  /** @type {{ mode: string, workoutId?: any, cardioId?: any, date?: string|null, cycle?: number|null, sessionId?: string|null, planEntryId?: string|null, openMemberId?: string|null }} */
+  /** @type {{ mode: string, workoutId?: any, cardioId?: any, date?: string|null, cycle?: number|null, stackId?: string|null, planEntryId?: string|null, openMemberId?: string|null }} */
   // {mode:'grid'} | {mode:'log'|'rpLog', workoutId} | {mode:'cardioLog', cardioId}. `date` and `cycle`
   // identify the SESSION a log screen has open: the cycle is this workout's session ordinal on that
   // date, derived once when the session is opened (see openSession() in app-train-log.js). All
@@ -1144,8 +1144,8 @@ function _doRender() {
       NAV.setupPanel = 'supplements';
       app.innerHTML = renderFitnessSetup();
     } else if (NAV.trainView.mode === 'grid') app.innerHTML = renderTrainScreen();
-    else if (NAV.trainView.mode === 'session') {
-      app.innerHTML = renderSessionLog();
+    else if (NAV.trainView.mode === 'stack') {
+      app.innerHTML = renderStackLog();
       const open = NAV.trainView.workoutId && getWorkout(NAV.trainView.workoutId);
       if (open && open.t1) attachWorkoutLogHandlers(open.id);
     }

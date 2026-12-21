@@ -825,8 +825,8 @@ interface AppState {
   lifts: Lift[];
   exTargets: ExerciseTarget[];
   skills: Skill[];
-  /** Saved groups of workouts done back to back (src/app-sessions.js). */
-  sessions: { id: string; name: string; workoutIds: string[]; createdAt?: number }[];
+  /** Saved groups of workouts done back to back (src/app-stacks.js). */
+  stacks: { id: string; name: string; workoutIds: string[]; createdAt?: number }[];
   skillSession: SkillSession | null;
   skillTargets: SkillTarget[];
   labs: LabPanel[];

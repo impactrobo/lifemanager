@@ -212,21 +212,21 @@ function renderTrainDay(dateStr, today) {
   const d = new Date(dateStr + 'T12:00:00');
   const label = `${MEAL_PLAN_DAY_LABELS[d.getDay()].slice(0, 3)} ${d.getDate()}`;
   const isToday = dateStr === today;
-  // A Session's members arrive as consecutive entries sharing a sessionEntryId (see
-  // expandSessionPlanEntries); they draw as ONE tile that opens the combined screen.
-  const seenSession = new Set();
+  // A Stack's members arrive as consecutive entries sharing a stackEntryId (see
+  // expandStackPlanEntries); they draw as ONE tile that opens the combined screen.
+  const seenStack = new Set();
   const tiles = planned.map(e => {
-    if (e.sessionEntryId) {
-      if (seenSession.has(e.sessionEntryId)) return '';
-      seenSession.add(e.sessionEntryId);
-      const s = sessionById(e.sessionId);
-      const members = planned.filter(x => x.sessionEntryId === e.sessionEntryId).map(x => getWorkout(x.refId)).filter(Boolean);
+    if (e.stackEntryId) {
+      if (seenStack.has(e.stackEntryId)) return '';
+      seenStack.add(e.stackEntryId);
+      const s = stackById(e.stackId);
+      const members = planned.filter(x => x.stackEntryId === e.stackEntryId).map(x => getWorkout(x.refId)).filter(Boolean);
       if (!s || !members.length) return '';
-      const st = sessionDayStatus(members, dateStr);
+      const st = stackDayStatus(members, dateStr);
       const lead = members.find(m => m.type === 'weights') || members[0];
-      const ic = sessionMemberIcon(lead) || members.map(sessionMemberIcon).find(Boolean) || icon('exercise');
-      return `<div class="workout-cell session-cell ${st}" onclick="openSessionLog('${s.id}','${dateStr}','${e.sessionEntryId}')">
-      <div class="wname">${escapeHtml(s.name)} <span class="session-cell-count" title="${members.length} workouts">\u00d7${members.length}</span></div>
+      const ic = stackMemberIcon(lead) || members.map(stackMemberIcon).find(Boolean) || icon('exercise');
+      return `<div class="workout-cell stack-cell ${st}" onclick="openStackLog('${s.id}','${dateStr}','${e.stackEntryId}')">
+      <div class="wname">${escapeHtml(s.name)} <span class="stack-cell-count" title="${members.length} workouts">\u00d7${members.length}</span></div>
       ${ic ? `<div class="cell-icon">${ic}</div>` : ''}
     </div>`;
     }
@@ -361,7 +361,7 @@ function renderCardioLog(cardioId) {
 
   return `
     <div class="screen">
-      ${inSessionView() ? '' : `<div class="row" style="margin-bottom:6px;">
+      ${inStackView() ? '' : `<div class="row" style="margin-bottom:6px;">
         <button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>
       </div>
       <div class="section-title" style="margin-top:6px;">${escapeHtml(cardio.name)}</div>`}
@@ -627,10 +627,10 @@ function renderRpWorkoutLog(workoutId) {
   return `
     <div class="screen">
       <div class="row" style="margin-bottom:6px;">
-        ${inSessionView() ? '<span></span>' : `<button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>`}
+        ${inStackView() ? '<span></span>' : `<button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>`}
         <button class="btn btn-ghost btn-sm" onclick="clearRpWorkoutLog('${workoutId}')" style="color:var(--bad)">CLEAR</button>
       </div>
-      ${inSessionView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
+      ${inStackView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
       <div class="subtle-label">SESSION ${cycle} &middot; ${log.date || 'not dated'}</div>
       ${renderWorkoutDeloadControl(cycle, workoutId)}
       ${renderWorkoutModdedControl(cycle, workoutId)}
@@ -905,10 +905,10 @@ function renderWorkoutLog(workoutId) {
   return `
     <div class="screen">
       <div class="row" style="margin-bottom:6px;">
-        ${inSessionView() ? '<span></span>' : `<button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>`}
+        ${inStackView() ? '<span></span>' : `<button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>`}
         <button class="btn btn-ghost btn-sm" onclick="clearWorkoutLog('${workoutId}')" style="color:var(--bad)">CLEAR</button>
       </div>
-      ${inSessionView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
+      ${inStackView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
       <div class="subtle-label">SESSION ${cycle} &middot; ${todayOrDate(log)}</div>
       ${renderWorkoutDeloadControl(cycle, workoutId)}
       ${renderWorkoutModdedControl(cycle, workoutId)}
@@ -1584,7 +1584,7 @@ function renderExerciseSetup() {
   else if (NAV.setupSubtab === 'builder') body = renderWorkoutBuilder();
   else if (NAV.setupSubtab === 'viewWorkouts') body = renderViewWorkouts();
   else if (NAV.setupSubtab === 'ladders') body = renderLaddersScreen();
-  else if (NAV.setupSubtab === 'sessions') body = renderSessionsBuilder();
+  else if (NAV.setupSubtab === 'stacks') body = renderStacksBuilder();
   // Anything else -- 'general', 'plan', 'planner', 'lifts' -- is a retired subtab riding in on a saved nav
   // snapshot, and lands on EXERCISES. GENERAL held the program cycle length, which rotations made
   // meaningless; its other tenants (units, rounding, rest behaviour) had already moved to where
@@ -1599,7 +1599,7 @@ function renderExerciseSetup() {
     ${subNav(`
       <button class="${NAV.setupSubtab==='builder'?'active':''}" onclick="setSetupSubtab('builder')">WORKOUT</button>
       <button class="${NAV.setupSubtab==='viewWorkouts'?'active':''}" onclick="setSetupSubtab('viewWorkouts')">ALL WORKOUTS</button>
-      <button class="${NAV.setupSubtab==='sessions'?'active':''}" onclick="setSetupSubtab('sessions')">SESSIONS</button>
+      <button class="${NAV.setupSubtab==='stacks'?'active':''}" onclick="setSetupSubtab('stacks')">STACKS</button>
       <button class="${NAV.setupSubtab==='tm'?'active':''}" onclick="setSetupSubtab('tm')">EXERCISES</button>
       <button class="${NAV.setupSubtab==='ladders'?'active':''}" onclick="setSetupSubtab('ladders')">LADDERS</button>
     `)}

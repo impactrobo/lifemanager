@@ -253,7 +253,7 @@ function phaseActualRate(entry) {
 // but two nullable fields where exactly one is ever set IS a discriminated union, with the rule
 // living in a comment instead of in the data. That shape is what the Skill model spent a fortnight
 // removing elsewhere; it doesn't get reintroduced here to save an afternoon.
-const PLAN_ENTRY_KINDS = ['workout', 'skill', 'session'];
+const PLAN_ENTRY_KINDS = ['workout', 'skill', 'stack'];
 
 // ---- Rotations ----
 //
@@ -357,8 +357,8 @@ function weekOfPhase(entry, dateStr) {
 function rawPlannedWorkoutsOn(dateStr) {
   const eff = exercisePlanInEffect(dateStr);
   if (!eff.slotEntry) return [];
-  // A Session entry becomes its member workouts here, so nothing downstream has to know about it.
-  return expandSessionPlanEntries(eff.plan[workoutSlotFor(eff.slotEntry, dateStr)] || []);
+  // A Stack entry becomes its member workouts here, so nothing downstream has to know about it.
+  return expandStackPlanEntries(eff.plan[workoutSlotFor(eff.slotEntry, dateStr)] || []);
 }
 // What you're actually down to do: an OFF day skips it, swaps replace (app-day-off.js).
 function plannedWorkoutsOn(dateStr) {
