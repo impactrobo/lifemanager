@@ -250,7 +250,19 @@ function renderDayUntimedItems(dateStr) {
       ${body}
     </div>`;
 
-  const workoutsHtml = !planned.length ? '' : group('PLANNED WORKOUTS', entityColor('workout'), planned.map(w => {
+  const workoutsHtml = !planned.length ? '' : group('PLANNED WORKOUTS', entityColor('workout'), day.workoutItems.map(item => {
+    if (item.kind === 'stack') {
+      // Real completion (sessionStatus), not loggedIds: opening a Stack dates every member it
+      // opens, so "has a log dated today" would count members you only looked at.
+      const n = item.members.filter(m => sessionStatus(m, dateStr) === 'done').length;
+      const all = n === item.members.length;
+      return `<div class="day-extra-row" onclick="openTodayStack('${item.stack.id}','${dateStr}','${item.entryId}')" style="cursor:pointer;">
+      <span class="day-extra-name">${stackMark()} ${escapeHtml(item.stack.name)}</span>
+      <span class="day-extra-meta">Stack &middot; ${all ? 'done' : `${n} of ${item.members.length} done`}</span>
+      ${all ? `<span class="hit-mark hit" style="flex-shrink:0;">${icon('check')}</span>` : ''}
+    </div>`;
+    }
+    const w = item.workout;
     const done = loggedIds.has(w.id);
     return `<div class="day-extra-row" onclick="openTodayWorkout('${w.id}')" style="cursor:pointer;">
       <span class="day-extra-name">${escapeHtml(w.name)}</span>

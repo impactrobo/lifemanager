@@ -388,8 +388,9 @@ on an architecture split + a large wave of Maximalist aesthetics.
   the day it expands into ordinary member entries (`expandStackPlanEntries` in `rawPlannedWorkoutsOn`), so
   completion, Home, swaps and each member's own log history are untouched. The WORKOUTS grid draws one tile for
   it, opening a combined screen: every member a collapsible header, one open at a time (the logging handlers
-  read the open member's cycle), first unfinished one open, finished ones checked. Not yet: Home / the Day view
-  still list members one by one, and a Stack has no time-of-day slot in the scheduler. Covered by
+  read the open member's cycle), first unfinished one open, finished ones checked. Home, the Day view and Compare
+  days list a Stack as ONE row (`dayWorkoutItems`, ☰-marked, "n of N done", opens the Stack screen). Not yet: a
+  Stack has no time-of-day slot in the scheduler. Covered by
   `test_stacks.js`.
 - **Ring exercises + "Ring height" resistance (2026-12-21).** 14 ring lifts in `LIFT_LIBRARY` (rows, pull/chin-ups,
   muscle-up, face pull, curl, dips, push-ups, archer push-up, fly, triceps extension, support hold, fallout,

@@ -530,6 +530,9 @@ function dayModel(dateStr) {
     // rotation length, and where in it the date falls -- so nothing here has to.
     workouts: plannedWorkoutsOn(dateStr)
       .filter(e => e.kind === 'workout' && e.refId).map(e => getWorkout(e.refId)).filter(Boolean),
+    // The same list for READING: each Stack folded into one item (see dayWorkoutItems). `workouts`
+    // above stays flat for anything that counts or checks completion per workout.
+    workoutItems: dayWorkoutItems(plannedWorkoutsOn(dateStr)),
     // Practice is its OWN list rather than being folded in with workouts: the two open different
     // screens, are done in different ways, and a guitar session on a training day isn't a workout.
     practice: plannedWorkoutsOn(dateStr)
