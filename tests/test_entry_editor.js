@@ -430,6 +430,35 @@ async function openFreshNote(page, body) {
   await settle(page);
   console.log('10. the star and the delete button are not swallowed by the card');
 
+  // ---- 11. A stale blur doesn't close a list opened after it ----
+  // The textarea's blur closes the autocomplete 150ms later. A blur from the PREVIOUS editor (or
+  // this one, before a refocus) used to close a list opened inside that window, so the pick that
+  // followed did nothing -- "[[Sourdough" was left unclosed. This was case 3b's intermittent
+  // failure under suite load. A plain blur with nothing after it must still close the list.
+  await openFreshNote(page, '');
+  const stale = await page.evaluate(async () => {
+    const ta = document.getElementById('entryBody');
+    closeEntryAutocompleteSoon();                        // a blur, close pending
+    ta.value = '[[Sourdough'; ta.setSelectionRange(11, 11);
+    VIEW.entryDraftBody = ta.value; syncEntryAutocomplete(ta);
+    await new Promise(r => setTimeout(r, 200));         // past the old timer
+    const stillOpen = !!VIEW.entryAutocomplete;
+    acceptEntryAutocomplete(0);
+    const value = document.getElementById('entryBody').value;
+    // ...and a real blur with nothing after it still closes.
+    const ta2 = document.getElementById('entryBody');
+    ta2.value = value + ' [[Sour'; ta2.setSelectionRange(ta2.value.length, ta2.value.length);
+    syncEntryAutocomplete(ta2);
+    ta2.blur(); closeEntryAutocompleteSoon();
+    await new Promise(r => setTimeout(r, 200));
+    return { stillOpen, value, closedAfterBlur: !VIEW.entryAutocomplete };
+  });
+  if (!stale.stillOpen || stale.value !== '[[Sourdough starter]]') {
+    throw new Error('a pending close from an earlier blur shut a list opened after it: ' + JSON.stringify(stale));
+  }
+  if (!stale.closedAfterBlur) throw new Error('blurring the editor should still close the list');
+  console.log('11. a stale blur does not close a list opened after it; a real blur still does');
+
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('test_entry_editor.js: PASS');
   await browser.close();

@@ -1632,7 +1632,21 @@ function closeEntryAutocomplete() {
 }
 // Blur fires before a tap on a row lands, so the close is deferred by a frame. The rows also carry
 // onmousedown="preventDefault()", which stops the blur on desktop; this covers touch.
-function closeEntryAutocompleteSoon() { setTimeout(closeEntryAutocomplete, 150); }
+//
+// The deferred close belongs to the blur that scheduled it. A "[[" typed before it fires (in a new
+// editor, or this one refocused) opens a list the timer must not shut: syncEntryAutocomplete()
+// cancels it, and the timer stands down if the editor has focus again. Without that, a blur from
+// the previous editor closed a list opened within 150ms of it, and picking a title did nothing.
+let entryAcCloseTimer = null;
+function closeEntryAutocompleteSoon() {
+  if (entryAcCloseTimer) clearTimeout(entryAcCloseTimer);
+  entryAcCloseTimer = setTimeout(() => {
+    entryAcCloseTimer = null;
+    const a = document.activeElement;
+    if (a && a.id === 'entryBody') return;
+    closeEntryAutocomplete();
+  }, 150);
+}
 // Replaces the open "[[query" with the chosen title, closed. The TITLE is written, not the id —
 // the textarea is the title view of the body, and save resolves it (see resolveEntryBodyTokens).
 function acceptEntryAutocomplete(index) {
@@ -1672,6 +1686,7 @@ function acceptEntryAutocomplete(index) {
 function syncEntryAutocomplete(ta) {
   const token = entryTokenAtCaret(ta.value, ta.selectionStart);
   if (!token) { closeEntryAutocomplete(); return; }
+  if (entryAcCloseTimer) { clearTimeout(entryAcCloseTimer); entryAcCloseTimer = null; }
   const prev = VIEW.entryAutocomplete;
   VIEW.entryAutocomplete = {
     start: token.start,
