@@ -383,6 +383,14 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Sessions: several workouts done as one (2026-12-21).** BUILDER > SESSIONS saves an ordered group of
+  workouts (warm-up, mobility, lifting, cardio) under a name. The rotation planner offers it like a workout; on
+  the day it expands into ordinary member entries (`expandSessionPlanEntries` in `rawPlannedWorkoutsOn`), so
+  completion, Home, swaps and each member's own log history are untouched. The WORKOUTS grid draws one tile for
+  it, opening a combined screen: every member a collapsible header, one open at a time (the logging handlers
+  read the open member's cycle), first unfinished one open, finished ones checked. Not yet: Home / the Day view
+  still list members one by one, and a Session has no time-of-day slot in the scheduler. Covered by
+  `test_sessions.js`.
 - **Ring exercises + "Ring height" resistance (2026-12-21).** 14 ring lifts in `LIFT_LIBRARY` (rows, pull/chin-ups,
   muscle-up, face pull, curl, dips, push-ups, archer push-up, fly, triceps extension, support hold, fallout,
   L-sit), each with a `res` default (and `hold` for the holds) that `assignLiftRef` applies when picked into an

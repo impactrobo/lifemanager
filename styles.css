@@ -4029,3 +4029,30 @@ textarea.tmpl-input { line-height: 1.5; }
 .sk-step.sk-done { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .sk-step.sk-cur { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .sk-now { font-size: 12px; color: var(--text); }
+
+/* ---- Sessions (src/app-sessions.js): several workouts done as one ---- */
+.session-card { display: block; width: 100%; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.session-card-open { cursor: default; }
+.session-member-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); }
+.session-member-row:last-child { border-bottom: 0; }
+.session-member-n { width: 20px; flex: none; font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
+.session-member-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.session-member-name i, .session-member-title i { font-style: normal; font-size: 10px; color: var(--text-faint); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.session-cell-count { font-size: 10px; color: var(--text-faint); font-family: var(--font-mono); }
+
+.session-member { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.session-member.open { border-color: var(--accent); }
+.session-member-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 12px; text-align: left;
+  background: none; border: 0; color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.session-member-title { flex: 1 1 auto; min-width: 0; }
+.session-step {
+  width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); font-size: 12px; font-family: var(--font-mono); color: var(--text-dim);
+}
+.session-member-done .session-step { border-color: var(--good); color: var(--good); }
+.session-member-partial .session-step { border-color: var(--accent); color: var(--accent); }
+.session-chev { color: var(--text-faint); flex: none; }
+.session-member-body { border-top: 1px solid var(--border-soft); padding: 0 10px 10px; }
+.session-member-body > .screen { padding: 10px 0 0; }

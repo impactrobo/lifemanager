@@ -975,11 +975,25 @@ function renderPlanWorkoutEntry(day, entry) {
               if (!list.length) return '';
               return `<optgroup label="${WORKOUT_TYPE_LABELS[type]}">${list.map(w => `<option value="workout:${w.id}">${escapeHtml(w.name)}</option>`).join('')}</optgroup>`;
             }).join('')}
+            ${allSessions().length ? `<optgroup label="Sessions">${allSessions().map(x => `<option value="session:${x.id}">${escapeHtml(x.name)}</option>`).join('')}</optgroup>` : ''}
             ${activeSkills().length ? `<optgroup label="Practice">${activeSkills().map(s => `<option value="skill:${s.id}">${escapeHtml(s.name)}</option>`).join('')}</optgroup>` : ''}
           </select>
         </label>
         <button class="icon-btn" style="color:var(--bad);" onclick="removePlanWorkoutSlot(${day},'${entry.id}')" title="Remove">${icon('close')}</button>
       </div>
+    </div>`;
+  }
+  if (entry.kind === 'session') {
+    const ses = sessionById(entry.refId);
+    if (!ses) return renderPlanWorkoutEntry(day, Object.assign({}, entry, { refId: null }));   // deleted
+    const names = sessionMembers(ses).map(w => escapeHtml(w.name)).join(' \u2192 ');
+    return `<div class="panel">
+      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+        <span style="font-size:14px; font-weight:700;">${escapeHtml(ses.name)}</span>
+        <span style="font-size:10px; color:var(--text-faint); text-transform:uppercase;">Session</span>
+      </div>
+      <div class="phase-cal-note" style="margin-top:4px;">${names || 'No workouts in it yet \u2014 add some under Builder \u2192 Sessions.'}</div>
+      <button class="btn btn-sm btn-ghost" style="margin-top:10px; color:var(--bad);" onclick="removePlanWorkoutSlot(${day},'${entry.id}')">&minus; REMOVE</button>
     </div>`;
   }
   if (entry.kind === 'skill') {

@@ -1,0 +1,164 @@
+// test_sessions.js — Sessions: a saved, ordered group of workouts done as one.
+//
+// BUILDER > SESSIONS creates, reorders and deletes them. A Session placed on a rotation day expands
+// in plannedWorkoutsOn() into one ordinary workout entry per member (so Home, completion and each
+// member's own history keep working), and the WORKOUTS grid draws ONE tile for it. Opening the tile
+// shows every member on one screen, collapsible, with the first unfinished one open. Logging inside
+// it writes to that member's own log. Deleting a workout drops it from Sessions; deleting a Session
+// drops it from plans.
+const { chromium } = require('playwright');
+const { settle, installPhaseShim } = require('./helpers');
+const path = require('path');
+
+const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
+function check(cond, msg, failures) { if (!cond) failures.push(msg); }
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  const failures = [];
+  page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
+  await page.route('**/*', route => route.request().url().startsWith('file://') ? route.continue() : route.abort());
+  await installPhaseShim(page);
+  await page.goto(APP_PATH);
+  await settle(page);
+
+  // ---- Builder ----
+  const ids = await page.evaluate(() => {
+    STATE.logs = {}; STATE.cardioLogs = {}; STATE.sessions = [];
+    const warm = createWorkout('warmup'); warm.name = 'Warm A';
+    warm.exercises = [Object.assign(blankRpExercise(), { name: 'Arm Circles', resType: 'bodyweight', sets: 1 })];
+    const mob = createWorkout('mobility'); mob.name = 'Hips';
+    mob.exercises = [Object.assign(blankRpExercise(), { name: 'Pigeon', resType: 'bodyweight', sets: 1 })];
+    const lift = createWorkout('weights', 'P-Zero (GZCL)'); lift.name = 'Lower';
+    const z2 = createWorkout('cardio', 'Time/Dist/Cal'); z2.name = 'Zone 2';
+    switchTab('train'); NAV.fitnessSubtab = 'builder'; setSetupPanel('workouts'); setSetupSubtab('sessions');
+    saveState(); render();
+    return { warm: warm.id, mob: mob.id, lift: lift.id, z2: z2.id };
+  });
+  await settle(page);
+  await page.getByRole('button', { name: '+ NEW SESSION' }).click();
+  await settle(page);
+  const sid = await page.evaluate(() => STATE.sessions[0] && STATE.sessions[0].id);
+  check(!!sid && await page.evaluate(() => VIEW.sessionEditId) === sid, 'NEW SESSION creates one and opens it for editing', failures);
+  await page.locator('.session-card-open input[type="text"]').fill('Leg Day');
+  await page.locator('.session-card-open input[type="text"]').dispatchEvent('change');
+  await settle(page);
+  for (const w of ['mob', 'warm', 'lift', 'z2']) {
+    await page.getByLabel('Add a workout to Leg Day').selectOption(ids[w]);
+    await settle(page);
+  }
+  check(await page.locator('.session-member-row').count() === 4, 'four member rows in the builder', failures);
+  await page.getByRole('button', { name: 'Move Warm A up' }).click();
+  await settle(page);
+  const order = await page.evaluate(() => STATE.sessions[0].workoutIds);
+  check(JSON.stringify(order) === JSON.stringify([ids.warm, ids.mob, ids.lift, ids.z2]),
+    'reorder moves Warm A ahead of Hips: ' + JSON.stringify(order), failures);
+  check(await page.evaluate(() => STATE.sessions[0].name) === 'Leg Day', 'rename sticks', failures);
+
+  // ---- Planned on today ----
+  const plan = await page.evaluate((sid) => {
+    const today = todayStr();
+    const weekday = new Date(today + 'T00:00:00').getDay();
+    activeProgram().startDate = shiftDate(today, -weekday);
+    currentTrainingBlock().exercisePlan = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    const e = planEntry('session', sid);
+    currentTrainingBlock().exercisePlan[weekday] = [e];
+    saveState();
+    const day = plannedWorkoutsOn(today);
+    return { entryId: e.id, today, day: day.map(x => ({ kind: x.kind, refId: x.refId, sessionEntryId: x.sessionEntryId })) };
+  }, sid);
+  check(plan.day.length === 4 && plan.day.every(x => x.kind === 'workout' && x.sessionEntryId === plan.entryId),
+    'session plan entry expands into 4 tagged workout entries: ' + JSON.stringify(plan.day), failures);
+  check(plan.day.map(x => x.refId).join() === [ids.warm, ids.mob, ids.lift, ids.z2].join(), 'expansion keeps member order', failures);
+
+  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; NAV.trainView = GRID_VIEW(); render(); });
+  await settle(page);
+  const tiles = await page.locator('.train-day .session-cell').count();
+  check(tiles === 1, 'the WORKOUTS grid draws a session tile', failures);
+  const loneMemberTiles = await page.evaluate((ids) => [...document.querySelectorAll('.train-day .workout-cell:not(.session-cell) .wname')]
+    .filter(n => ['Warm A', 'Hips', 'Lower', 'Zone 2'].includes(n.textContent.trim())).length, ids);
+  check(loneMemberTiles === 0, 'members are not also drawn as their own tiles: ' + loneMemberTiles, failures);
+
+  // ---- Combined screen ----
+  await page.evaluate(({ sid, entryId, today }) => openSessionLog(sid, today, entryId), { sid, entryId: plan.entryId, today: plan.today });
+  await settle(page);
+  check(await page.locator('.session-member').count() === 4, 'combined screen lists 4 members', failures);
+  check(await page.locator('.session-member.open').count() === 1, 'exactly one member open', failures);
+  const tv1 = await page.evaluate(() => ({ ...NAV.trainView }));
+  check(tv1.openMemberId === ids.warm && tv1.workoutId === ids.warm && tv1.cycle != null, 'first member opens by default: ' + JSON.stringify(tv1), failures);
+  check(await page.locator('.session-member-body .section-title').count() === 0, 'embedded member hides its own big title', failures);
+
+  // Log the warm-up's one set; it becomes done, and reopening opens the next one.
+  const warmLogged = await page.evaluate(async (wid) => {
+    const w = getWorkout(wid);
+    await new Promise(r => requestAnimationFrame(() => r()));
+    const log = getLog(trainCycle(), wid);
+    const ex = w.exercises[0];
+    log.entries = log.entries || {};
+    const key = Object.keys(log.entries).find(k => k.includes(ex.id)) || ex.id;
+    const entry = log.entries[key] || (log.entries[key] = {});
+    entry.sets = [{ reps: 10, weight: null, done: true }];
+    log.complete = true;
+    saveState();
+    return { key: logKey(trainCycle(), wid), date: log.date, status: sessionStatus(w, todayStr()) };
+  }, ids.warm);
+  check(!!warmLogged.key && warmLogged.date === plan.today, 'logging inside the session writes the member\'s own log, dated today: ' + JSON.stringify(warmLogged), failures);
+  check(warmLogged.status === 'done', 'warm-up counts as done after logging: ' + warmLogged.status, failures);
+
+  await page.evaluate(({ sid, entryId, today }) => openSessionLog(sid, today, entryId), { sid, entryId: plan.entryId, today: plan.today });
+  await settle(page);
+  check(await page.evaluate(() => NAV.trainView.openMemberId) === ids.mob, 'reopening lands on the first UNFINISHED member', failures);
+  check(await page.locator('.session-member-done').count() === 1, 'finished member shows as done', failures);
+
+  // Accordion: open the cardio one, the mobility one closes, handlers aim at the cardio log.
+  await page.locator('.session-member-head', { hasText: 'Zone 2' }).click();
+  await settle(page);
+  const tv2 = await page.evaluate(() => ({ ...NAV.trainView }));
+  check(tv2.openMemberId === ids.z2 && tv2.cardioId === ids.z2 && tv2.workoutId === null, 'opening a cardio member points the view at its cardio log: ' + JSON.stringify(tv2), failures);
+  check(await page.locator('.session-member.open').count() === 1, 'still exactly one open after switching', failures);
+  check(await page.locator('.session-member-head', { hasText: 'Zone 2' }).getAttribute('aria-expanded') === 'true', 'aria-expanded tracks the open member', failures);
+  // Tapping the open one again collapses everything.
+  await page.locator('.session-member-head', { hasText: 'Zone 2' }).click();
+  await settle(page);
+  check(await page.locator('.session-member.open').count() === 0, 'tapping the open member collapses it', failures);
+
+  // ---- The rotation planner offers the session, and shows it as one entry ----
+  const planner = await page.evaluate((sid) => {
+    const blank = renderPlanWorkoutEntry(0, { id: 'x', kind: 'workout', refId: null });
+    const full = renderPlanWorkoutEntry(0, { id: 'y', kind: 'session', refId: sid });
+    return { offered: blank.includes('value="session:' + sid + '"'), full };
+  }, sid);
+  check(planner.offered, 'planner select offers the session', failures);
+  check(planner.full.includes('Leg Day') && planner.full.includes('Warm A') && planner.full.includes('Zone 2'),
+    'planner shows a session entry with its name and members', failures);
+
+  // ---- Deleting a workout drops it from the session ----
+  await page.evaluate((wid) => { deleteWorkout(wid); confirmYes(); }, ids.mob);
+  await settle(page);
+  const afterWDel = await page.evaluate(() => ({ ids: STATE.sessions[0].workoutIds, n: plannedWorkoutsOn(todayStr()).length }));
+  check(!afterWDel.ids.includes(ids.mob) && afterWDel.n === 3, 'deleted workout leaves the session and the day: ' + JSON.stringify(afterWDel), failures);
+
+  // ---- Deleting the session drops it from plans ----
+  await page.evaluate((sid) => { deleteSession(sid); confirmYes(); }, sid);
+  await settle(page);
+  const afterSDel = await page.evaluate(() => ({ s: STATE.sessions.length, n: plannedWorkoutsOn(todayStr()).length,
+    raw: Object.values(currentTrainingBlock().exercisePlan).flat().filter(e => e.kind === 'session').length }));
+  check(afterSDel.s === 0 && afterSDel.n === 0 && afterSDel.raw === 0, 'deleted session leaves every plan: ' + JSON.stringify(afterSDel), failures);
+
+  // ---- Persistence: an old save with no `sessions` gains []. ----
+  const migrated = await page.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    delete raw.sessions;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+    loadState();
+    return Array.isArray(STATE.sessions) && STATE.sessions.length === 0;
+  });
+  check(migrated, 'loadState() gives an old save sessions: []', failures);
+
+  await browser.close();
+  const all = [...errors, ...failures];
+  if (all.length) { console.error('FAIL test_sessions:\n  ' + all.join('\n  ')); process.exit(1); }
+  console.log('PASS test_sessions');
+})().catch(e => { console.error(e); process.exit(1); });

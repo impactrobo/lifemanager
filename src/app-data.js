@@ -1012,6 +1012,8 @@ function defaultState() {
     // Skills own their own items, ids and progress -- see src/app-skills.js. Guitar still lives
     // in STATE.life.guitar until the migration step; the two coexist deliberately.
     skills: [],
+    // Saved groups of workouts done back to back (app-sessions.js): [{ id, name, workoutIds, createdAt }]
+    sessions: [],
     // The practice block you are in the MIDDLE of. In STATE and not UI because a session spans
     // real minutes at a guitar or a desk -- a reload or a backgrounded phone must not lose it.
     // One at a time, because you practise one thing at a time. See src/app-skill-session.js.

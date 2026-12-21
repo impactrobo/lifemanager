@@ -83,6 +83,7 @@ function loadState() {
       lifts: parsed.lifts || [],
       exTargets: parsed.exTargets || [],
       skills: parsed.skills || [],
+      sessions: parsed.sessions || [],
       skillSession: parsed.skillSession || null,
       skillTargets: parsed.skillTargets || [],
       labs: parsed.labs || [],
@@ -148,7 +149,8 @@ function restTimerSettings() {
 // The FAB/widget only make sense while a specific workout log is open — resting between sets
 // of a workout that isn't currently on screen doesn't mean anything.
 function isInWorkoutLogScreen() {
-  return NAV.currentTab === 'train' && NAV.fitnessSubtab === 'workouts' && (NAV.trainView.mode === 'log' || NAV.trainView.mode === 'rpLog');
+  return NAV.currentTab === 'train' && NAV.fitnessSubtab === 'workouts' && (NAV.trainView.mode === 'log' || NAV.trainView.mode === 'rpLog'
+    || (NAV.trainView.mode === 'session' && !!NAV.trainView.workoutId));
 }
 function getAudioCtx() {
   if (!AUDIO_CTX) {
@@ -889,6 +891,8 @@ function deleteWorkout(id) {
     allExercisePlans().forEach(plan => {
       for (let d = 0; d <= 6; d++) plan[d] = (plan[d] || []).filter(e => !(e.kind === 'workout' && e.refId === id));
     });
+    // ...and every Session it was part of.
+    (STATE.sessions || []).forEach(s => { s.workoutIds = (s.workoutIds || []).filter(x => x !== id); });
     saveState();
     showToast('Workout deleted');
     render();
