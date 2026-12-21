@@ -975,7 +975,7 @@ function renderPlanWorkoutEntry(day, entry) {
               if (!list.length) return '';
               return `<optgroup label="${WORKOUT_TYPE_LABELS[type]}">${list.map(w => `<option value="workout:${w.id}">${escapeHtml(w.name)}</option>`).join('')}</optgroup>`;
             }).join('')}
-            ${allStacks().length ? `<optgroup label="Stacks">${allStacks().map(x => `<option value="stack:${x.id}">${escapeHtml(x.name)}</option>`).join('')}</optgroup>` : ''}
+            ${allStacks().length ? `<optgroup label="Stacks">${allStacks().map(x => `<option value="stack:${x.id}">${STACK_GLYPH} ${escapeHtml(x.name)}</option>`).join('')}</optgroup>` : ''}
             ${activeSkills().length ? `<optgroup label="Practice">${activeSkills().map(s => `<option value="skill:${s.id}">${escapeHtml(s.name)}</option>`).join('')}</optgroup>` : ''}
           </select>
         </label>
@@ -989,7 +989,7 @@ function renderPlanWorkoutEntry(day, entry) {
     const names = stackMembers(ses).map(w => escapeHtml(w.name)).join(' \u2192 ');
     return `<div class="panel">
       <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-        <span style="font-size:14px; font-weight:700;">${escapeHtml(ses.name)}</span>
+        ${stackMark()}<span style="font-size:14px; font-weight:700;">${escapeHtml(ses.name)}</span>
         <span style="font-size:10px; color:var(--text-faint); text-transform:uppercase;">Stack</span>
       </div>
       <div class="phase-cal-note" style="margin-top:4px;">${names || 'No workouts in it yet \u2014 add some under Builder \u2192 Stacks.'}</div>

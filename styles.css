@@ -4038,6 +4038,8 @@ textarea.tmpl-input { line-height: 1.5; }
 .stack-member-n { width: 20px; flex: none; font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
 .stack-member-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 .stack-member-name i, .stack-member-title i { font-style: normal; font-size: 10px; color: var(--text-faint); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.stack-mark { display: inline-flex; vertical-align: -0.12em; flex: none; }
+.stack-mark .icon-svg { width: 1em; height: 1em; }
 .stack-cell-count { font-size: 10px; color: var(--text-faint); font-family: var(--font-mono); }
 
 .stack-member { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
