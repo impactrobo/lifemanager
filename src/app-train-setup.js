@@ -1134,12 +1134,9 @@ function renderWeightWorkoutEditor(w) {
       <div class="subtle-label" style="font-size:13px; margin-bottom:10px;">TIER 1 (STRENGTH)</div>
       ${w.t1Revealed >= 1 ? `
         <div class="subtle-label">T1</div>
-        <div class="field-row" style="margin-bottom:10px;">
-          <select onchange="updateTierAssign('${w.id}','t1','liftId',this.value)">
-            <option value="">— none —</option>
-            ${tierLiftOptions(w.t1.liftId)}
-          </select>
-          <select onchange="updateTierAssign('${w.id}','t1','variant',this.value)">
+        <div style="margin-bottom:10px;">
+          ${renderTierLiftSearch(w, 't1')}
+          <select style="margin-top:6px;" aria-label="T1 variant" onchange="updateTierAssign('${w.id}','t1','variant',this.value)">
             <option value="regular" ${w.t1.variant!=='ultra'?'selected':''}>Standard</option>
             <option value="ultra" ${w.t1.variant==='ultra'?'selected':''}>Ultra (singles)</option>
           </select>
@@ -1159,10 +1156,7 @@ function renderWeightWorkoutEditor(w) {
         return `
         <div class="subtle-label">${tk.toUpperCase()}</div>
         <div style="margin-bottom:10px;">
-          <select onchange="updateTierAssign('${w.id}','${tk}','liftId',this.value)">
-            <option value="">— none —</option>
-            ${tierLiftOptions(w[tk].liftId)}
-          </select>
+          ${renderTierLiftSearch(w, tk)}
         </div>
         ${renderTierTempoField(w.id, tk, w[tk].tempo)}
         ${w[tk].liftId ? renderCuesRow('lift:' + w[tk].liftId) : ''}`;
@@ -1317,14 +1311,12 @@ function updateRpExField(workoutId, exId, field, val) {
 // The lifts a T1/T2 slot can hold. Those WITH a training max come first and are marked, because a
 // tier slot without one has no target weight to compute -- but the rest are offered too, since
 // "put this in T1 and record the max afterwards" is a perfectly ordinary order to work in.
-function tierLiftOptions(selectedId) {
-  const tested = [], untested = [];
-  allLifts().forEach(l => (liftHasMax(l.id) ? tested : untested).push(l));
-  const opt = (l, mark) => `<option value="${l.id}" ${selectedId === l.id ? 'selected' : ''}>${escapeHtml(l.name)}${mark}</option>`;
-  return [
-    tested.length ? `<optgroup label="With a max">${tested.map(l => opt(l, '')).join('')}</optgroup>` : '',
-    untested.length ? `<optgroup label="No max yet">${untested.map(l => opt(l, ' — no max')).join('')}</optgroup>` : '',
-  ].join('');
+// A T1/T2 slot's lift: the same search field T3 uses (renderExerciseSearch in app-lifts.js) with a
+// "tier:" token, which lists your lifts with a max when you tap in and tags the rest "no max".
+// It replaced a <select> of the whole 100+ lift library.
+function renderTierLiftSearch(w, tk) {
+  const lift = liftById(w[tk].liftId);
+  return renderExerciseSearch(`tier:${w.id}:${tk}`, lift ? lift.name : '', tk === 't1' ? 'Search, e.g. squat' : 'Search, e.g. front squat');
 }
 
 function getLiveExercisesForWorkout(w) {

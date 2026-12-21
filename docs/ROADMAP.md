@@ -383,6 +383,11 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **GZCL T1/T2 lift search (2026-12-21).** The T1/T2 slots' `<select>` of the whole 100+ lift library is
+  gone; they use T3's inline search field (`renderExerciseSearch`) with a `tier:<workoutId>:<tk>` token.
+  Tapping in lists the lifts you have a max for (A-Z); typing searches everything, ranks lifts with a max
+  first and tags the rest "no max". Emptying the field clears the slot. T1's Standard/Ultra sits under it.
+  Covered by `test_tier_lift_search.js`.
 - **Phase lifecycle: shift start / END PHASE / START NOW / delete running (2026-12-19).** In
   `src/app-phase-screen.js`. A planned Phase, or a running one with nothing logged yet (no workout sets, no
   food — weigh-ins don't count), gets a Start picker; moving it moves every later queued Phase by the same

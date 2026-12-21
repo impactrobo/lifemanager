@@ -386,8 +386,7 @@ function liftPickerBodyHtml() {
 // `token` identifies what's being named. The picker doesn't know or care what that is -- it routes
 // back through onPickLift(token, liftId), which parses the token and calls the right setter. That
 // keeps one picker serving flat exercises, T3 slots and the review screen without any of them
-// knowing about each other. (T1/T2 slots pick from a plain <select> in the builder instead -- see
-// tierLiftOptions() -- because they want the whole library grouped by has-a-max, not a search.)
+// knowing about each other. (T1/T2 slots use renderExerciseSearch() with a "tier:" token.)
 function renderLiftPicker(token, currentLiftId) {
   const open = UI.liftPicker && UI.liftPicker.token === token;
   const cur = liftById(currentLiftId);
@@ -462,7 +461,10 @@ function renderLiftLink(token, liftId) {
 // leaving it empties the slot, which is how a slot was always cleared.
 const EXERCISE_SEARCH_LIMIT = 6;
 function exSearchId(token) { return 'exs_' + String(token).replace(/[^a-zA-Z0-9]/g, '_'); }
-function exerciseSearchMatches(q) {
+// T1/T2 slots ("tier:<workoutId>:<t1|t2a|t2b|t2c>") load from a training max, so the lifts you
+// have one for sort first and the rest carry a "no max" tag.
+function isTierToken(token) { return String(token).startsWith('tier:'); }
+function exerciseSearchMatches(q, token) {
   const query = String(q || '').trim();
   if (!query) return [];
   const words = liftNameWords(query);
@@ -477,20 +479,32 @@ function exerciseSearchMatches(q) {
     const n = liftNameWords(l.name).join(' ');
     return n === key ? 0 : n.startsWith(key) ? 1 : 2;
   };
-  return hits.sort((a, b) => (rank(a) - rank(b)) || (a.name.length - b.name.length)).slice(0, EXERCISE_SEARCH_LIMIT);
+  const maxFirst = isTierToken(token) ? (l) => (liftHasMax(l.id) ? 0 : 1) : () => 0;
+  return hits.sort((a, b) => (rank(a) - rank(b)) || (maxFirst(a) - maxFirst(b)) || (a.name.length - b.name.length))
+    .slice(0, EXERCISE_SEARCH_LIMIT);
+}
+// onmousedown preventDefault keeps the input focused through the tap, so its blur cannot tear the
+// list down before the tap lands.
+function exerciseSearchHitHtml(token, l) {
+  const tag = isTierToken(token) && !liftHasMax(l.id) ? 'no max' : (l.muscle || '');
+  return `
+    <button type="button" class="ex-search-hit" onmousedown="event.preventDefault()"
+            onclick="pickExerciseSearch(${jsArg(token)}, ${jsArg(l.id)})">
+      <span>${escapeHtml(l.name)}</span>${tag ? `<i>${escapeHtml(tag)}</i>` : ''}
+    </button>`;
+}
+// What a T1/T2 field offers before you type: every lift you have a max for, A-Z.
+function tierDefaultListHtml(token) {
+  const withMax = allLifts().filter(l => liftHasMax(l.id)).sort((a, b) => a.name.localeCompare(b.name));
+  if (!withMax.length) return `<div class="ex-search-list"><div class="ex-search-note">No maxes yet \u2014 type to search every exercise.</div></div>`;
+  return `<div class="ex-search-list"><div class="ex-search-note">WITH A MAX \u00b7 or type to search all</div>${withMax.map(l => exerciseSearchHitHtml(token, l)).join('')}</div>`;
 }
 function exerciseSearchResultsHtml(token, q) {
   const query = String(q || '').trim();
-  if (!query) return '';
-  const hits = exerciseSearchMatches(query);
+  if (!query) return isTierToken(token) ? tierDefaultListHtml(token) : '';
+  const hits = exerciseSearchMatches(query, token);
   const exact = liftByExactName(query);
-  // onmousedown preventDefault keeps the input focused through the tap, so its blur cannot tear the
-  // list down before the tap lands.
-  const rows = hits.map(l => `
-    <button type="button" class="ex-search-hit" onmousedown="event.preventDefault()"
-            onclick="pickExerciseSearch(${jsArg(token)}, ${jsArg(l.id)})">
-      <span>${escapeHtml(l.name)}</span>${l.muscle ? `<i>${escapeHtml(l.muscle)}</i>` : ''}
-    </button>`).join('');
+  const rows = hits.map(l => exerciseSearchHitHtml(token, l)).join('');
   const custom = exact ? '' : `
     <button type="button" class="ex-search-hit ex-search-new" onmousedown="event.preventDefault()"
             onclick="createExerciseSearch(${jsArg(token)})">
@@ -507,9 +521,16 @@ function onExerciseSearchKey(evt, token) {
   if (evt.key !== 'Enter') return;
   evt.preventDefault();
   const v = /** @type {HTMLInputElement} */ (evt.target).value;
-  const top = exerciseSearchMatches(v)[0];
+  const top = exerciseSearchMatches(v, token)[0];
   if (top) pickExerciseSearch(token, top.id);
   else if (String(v || '').trim()) createExerciseSearch(token);
+}
+// Tapping into a T1/T2 field selects its text (so typing replaces it) and opens the with-a-max list.
+function onExerciseSearchFocus(token, input) {
+  if (!isTierToken(token)) return;
+  input.select();
+  const box = document.getElementById(exSearchId(token) + '_r');
+  if (box) box.innerHTML = tierDefaultListHtml(token);
 }
 // Leaving the field: an emptied field clears the slot; anything else is left exactly as it was and
 // the results close. Deferred a beat so a tap on a result, which blurs first on touch, still lands.
@@ -537,6 +558,7 @@ function exerciseSlotOf(token) {
   const w = (STATE.workouts || []).find(x => x.id === wid);
   if (!w) return null;
   if (kind === 't3') return (w.t3 || [])[Number(id)] || null;
+  if (kind === 'tier') return w[id] || null;
   if (kind === 'ex') return (w.exercises || []).find(x => x.id === id) || null;
   return null;
 }
@@ -544,8 +566,9 @@ function exerciseSlotMuscle(token) { const s = exerciseSlotOf(token); return (s 
 function clearExerciseSlot(token) {
   const slot = exerciseSlotOf(token);
   if (!slot || (!slot.name && !slot.liftId)) return;
-  slot.name = ''; slot.liftId = null;
-  if (String(token).startsWith('t3:')) slot.enabled = false;
+  if ('name' in slot) slot.name = '';
+  slot.liftId = null;
+  if (String(token).startsWith('t3:') || isTierToken(token)) slot.enabled = false;
   saveState(); render();
 }
 function renderExerciseSearch(token, name, placeholder) {
@@ -555,6 +578,7 @@ function renderExerciseSearch(token, name, placeholder) {
            placeholder="${escapeHtml(placeholder || 'Search exercises\u2026')}" autocomplete="off"
            oninput="onExerciseSearchInput(${jsArg(token)}, this.value)"
            onkeydown="onExerciseSearchKey(event, ${jsArg(token)})"
+           onfocus="onExerciseSearchFocus(${jsArg(token)}, this)"
            onblur="onExerciseSearchBlur(${jsArg(token)}, this)">
     <div id="${id}_r"></div>
   </div>`;
@@ -580,6 +604,10 @@ function onPickLift(token, liftId) {
     assignLiftRef({ kind: 'exercise', workoutId: parts[1], id: parts[2] }, liftId);
   } else if (kind === 't3') {
     assignLiftRef({ kind: 't3', workoutId: parts[1], id: parts[2] }, liftId);
+  } else if (kind === 'tier') {
+    // A T1/T2 slot is on exactly when it names a lift (same rule as updateTierAssign()).
+    const slot = exerciseSlotOf(token);
+    if (slot) { slot.liftId = liftId; slot.enabled = !!liftId; }
   } else if (kind === 'extarget') {
     const t = (STATE.exTargets || []).find(x => x.id === parts[1]);
     if (t) t.liftId = liftId;

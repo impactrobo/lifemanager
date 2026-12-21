@@ -3917,6 +3917,10 @@ textarea.tmpl-input { line-height: 1.5; }
 .ex-search-hit span { flex: 1; min-width: 0; }
 .ex-search-hit i { font-style: normal; font-size: 10px; color: var(--text-faint); }
 .ex-search-new { color: var(--accent); font-weight: 700; }
+.ex-search-note {
+  padding: 7px 10px; font-size: 10px; letter-spacing: 0.08em; color: var(--text-faint);
+  border-bottom: 1px solid var(--border-soft);
+}
 
 /* Training Maxes: lifts a workout's T1/T2 slot uses with no max of that scheme. */
 .tm-missing { border:1px solid var(--bad); border-left-width:3px; border-radius:var(--radius);
