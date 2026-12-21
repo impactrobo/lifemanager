@@ -51,7 +51,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (shape.link) throw new Error('the LIFT link must be hidden — the search is the only control');
 
   // ---- 6 & 2. Type, keep focus, pick ----
-  const input = page.locator('.ex-search-input').first();
+  // Located by id, not position: the T1/T2 slots use this same search field and render above T3.
+  const t3Field = (i) => page.locator(`#exs_t3_${ids.g}_${i}`);
+  const input = t3Field(0);
   await input.click();
   await input.type('hammer');
   const typed = await page.evaluate(() => ({
@@ -77,7 +79,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 4. Half-typed and left: nothing happens ----
   const before = await page.evaluate(() => (STATE.lifts || []).length);
-  const field = page.locator('.ex-search-input').first();
+  const field = t3Field(0);
   await field.click(); await field.fill('Cab');
   await page.evaluate(() => document.activeElement.blur());
   await page.waitForTimeout(250); await settle(page);
@@ -95,7 +97,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     addT3Exercise(g); w.t3[1].muscle = 'Calves'; saveState(); render();
   }, ids.g);
   await settle(page);
-  const second = page.locator('.ex-search-input').nth(1);
+  const second = t3Field(1);
   await second.click(); await second.type('Donkey Calf Raise');
   await page.locator('.ex-search-new').click();
   await settle(page);
@@ -109,7 +111,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (custom.liftMuscle !== 'Calves') throw new Error('...taking the muscle the slot already had');
 
   // ---- 5. Clearing empties the slot ----
-  const first = page.locator('.ex-search-input').first();
+  const first = t3Field(0);
   await first.click(); await first.fill('');
   await page.evaluate(() => document.activeElement.blur());
   await page.waitForTimeout(250); await settle(page);
