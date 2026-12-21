@@ -22,6 +22,10 @@
 // each member has its own cycle, so opening a member is what points those handlers at it. The
 // first unfinished member opens by default; finished ones show a check.
 
+// The mark that tells a Stack from a workout of the same name, everywhere a Stack is named.
+// <option> text can't hold an SVG, so the planner's dropdown uses STACK_GLYPH instead.
+const STACK_GLYPH = '\u2630';
+function stackMark() { return `<span class="stack-mark" title="Stack" aria-label="Stack" role="img">${icon('stack')}</span>`; }
 function allStacks() { return Array.isArray(STATE.stacks) ? STATE.stacks : (STATE.stacks = []); }
 function stackById(id) { return id ? (allStacks().find(s => s.id === id) || null) : null; }
 // Members that still exist, in order.
@@ -106,7 +110,7 @@ function renderStacksBuilder() {
     const summary = members.filter(Boolean).map(w => escapeHtml(w.name)).join(' \u2192 ') || 'No workouts yet';
     if (!open) {
       return `<button class="panel stack-card" onclick="toggleStackEdit('${s.id}')">
-        <div class="row"><span style="font-weight:700;">${escapeHtml(s.name)}</span>
+        <div class="row"><span style="font-weight:700;">${stackMark()} ${escapeHtml(s.name)}</span>
           <span class="subtle-label" style="margin:0;">${members.filter(Boolean).length} WORKOUT${members.filter(Boolean).length === 1 ? '' : 'S'}</span></div>
         <div class="phase-cal-note" style="margin-top:4px;">${summary}</div>
       </button>`;
@@ -226,7 +230,7 @@ function renderStackLog() {
       <div class="row" style="margin-bottom:6px;">
         <button class="btn btn-ghost btn-sm" onclick="backToGrid()">&#8249; BACK</button>
       </div>
-      <div class="section-title" style="margin-top:6px;">${escapeHtml(s.name)}</div>
+      <div class="section-title" style="margin-top:6px;">${stackMark()} ${escapeHtml(s.name)}</div>
       <div class="subtle-label">STACK \u00b7 ${escapeHtml(tv.date)} \u00b7 ${done} of ${members.length} done</div>
       <div class="stack" style="margin-top:12px;">${blocks || `<div class="empty-state">This stack has no workouts yet. Add some under Builder &rarr; Stacks.</div>`}</div>
     </div>`;

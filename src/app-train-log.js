@@ -226,7 +226,7 @@ function renderTrainDay(dateStr, today) {
       const lead = members.find(m => m.type === 'weights') || members[0];
       const ic = stackMemberIcon(lead) || members.map(stackMemberIcon).find(Boolean) || icon('exercise');
       return `<div class="workout-cell stack-cell ${st}" onclick="openStackLog('${s.id}','${dateStr}','${e.stackEntryId}')">
-      <div class="wname">${escapeHtml(s.name)} <span class="stack-cell-count" title="${members.length} workouts">\u00d7${members.length}</span></div>
+      <div class="wname">${stackMark()} ${escapeHtml(s.name)} <span class="stack-cell-count" title="${members.length} workouts">\u00d7${members.length}</span></div>
       ${ic ? `<div class="cell-icon">${ic}</div>` : ''}
     </div>`;
     }

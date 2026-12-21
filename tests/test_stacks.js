@@ -77,6 +77,7 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   await settle(page);
   const tiles = await page.locator('.train-day .stack-cell').count();
   check(tiles === 1, 'the WORKOUTS grid draws a stack tile', failures);
+  check(await page.locator('.train-day .stack-cell .stack-mark').count() === 1, 'the stack tile carries the burger mark', failures);
   const loneMemberTiles = await page.evaluate((ids) => [...document.querySelectorAll('.train-day .workout-cell:not(.stack-cell) .wname')]
     .filter(n => ['Warm A', 'Hips', 'Lower', 'Zone 2'].includes(n.textContent.trim())).length, ids);
   check(loneMemberTiles === 0, 'members are not also drawn as their own tiles: ' + loneMemberTiles, failures);
@@ -128,9 +129,11 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   const planner = await page.evaluate((sid) => {
     const blank = renderPlanWorkoutEntry(0, { id: 'x', kind: 'workout', refId: null });
     const full = renderPlanWorkoutEntry(0, { id: 'y', kind: 'stack', refId: sid });
-    return { offered: blank.includes('value="stack:' + sid + '"'), full };
+    return { offered: blank.includes('value="stack:' + sid + '"'), blankHtml: blank, full };
   }, sid);
   check(planner.offered, 'planner select offers the stack', failures);
+  check(planner.blankHtml.includes('\u2630 Leg Day'), 'dropdown option is prefixed with the burger glyph', failures);
+  check(planner.full.includes('stack-mark'), 'planner stack row carries the burger mark', failures);
   check(planner.full.includes('Leg Day') && planner.full.includes('Warm A') && planner.full.includes('Zone 2'),
     'planner shows a stack entry with its name and members', failures);
 
