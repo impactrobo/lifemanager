@@ -50,7 +50,7 @@ function workoutCompletion(cycle, workout) {
   if (enabledTiers.length === 0) return 'empty';
   // Weight is often left at its pre-filled target and never explicitly re-typed, so
   // completion is judged by reps logged (the actual "I did this set" signal), not weight.
-  const filled = enabledTiers.filter(tk => log.entries[tk] && log.entries[tk].sets && log.entries[tk].sets.some(s => s.reps !== undefined && s.reps !== ''));
+  const filled = enabledTiers.filter(tk => entryOrSubHasReps(log, exSubEntryKey(workout, tk)) || entryOrSubHasReps(log, tk));
   if (filled.length === 0) return 'empty';
   if (filled.length === enabledTiers.length) return 'done';
   return 'partial';
@@ -71,7 +71,7 @@ function enabledTierKeys(workout) {
 function rpWorkoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log || workout.exercises.length === 0) return 'empty';
-  const filled = workout.exercises.filter(ex => log.entries[ex.id] && log.entries[ex.id].sets && log.entries[ex.id].sets.some(s => s.reps !== undefined && s.reps !== ''));
+  const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
   if (filled.length === workout.exercises.length) return 'done';
   return 'partial';
@@ -462,6 +462,8 @@ function computeRpSuggestion(entry, ex, isDeload) {
 }
 function renderRpExerciseBlock(workout, cycle, log, ex) {
   const entryKey = ex.id;
+  const subbed = exSubIntercept(workout, cycle, log, entryKey);
+  if (subbed !== null) return subbed;
   if (!log.entries[entryKey]) log.entries[entryKey] = { sets: [], applied: false, appliedDeltaLb: null, appliedAdjustmentId: null };
   const entry = log.entries[entryKey];
   if (entry.applied === undefined) entry.applied = false;
@@ -765,9 +767,13 @@ function clearRpWorkoutLog(workoutId) {
 function renderSingleExerciseBlock(workout, cycle, log, key) {
   if (key === 't1') {
     const tierKey = workout.t1.variant === 'ultra' ? 'ultra' : 't1';
+    const subbed = exSubIntercept(workout, cycle, log, tierKey);
+    if (subbed !== null) return subbed;
     return renderTierBlock(workout, cycle, log, tierKey, workout.t1.liftId);
   }
   if (key === 't2a' || key === 't2b' || key === 't2c') {
+    const subbed = exSubIntercept(workout, cycle, log, key);
+    if (subbed !== null) return subbed;
     return renderTierBlock(workout, cycle, log, key, workout[key].liftId);
   }
   if (key.indexOf('t3_') === 0) {
@@ -776,6 +782,8 @@ function renderSingleExerciseBlock(workout, cycle, log, key) {
     // these, with no marking and no ambiguity anywhere else.
     const dl = workoutDeloadState(cycle, workout.id);
     if (dl.on && deloadDropsEntry(true, dl.style)) return '';
+    const subbed = exSubIntercept(workout, cycle, log, key);
+    if (subbed !== null) return subbed;
     const idx = parseInt(key.split('_')[1], 10);
     return renderT3Block(workout, cycle, log, idx, workout.t3[idx].name);
   }
@@ -853,10 +861,11 @@ function exBlockSummary(entry, targetSets) {
 // half-finished, and "2 / 4" in its header is exactly the thing that sends you back to it. The tick
 // appears only when it's complete, and the whole block dims with it (see .is-done) -- finished work
 // should stop competing for attention with work still to do.
-function exBlockHead(workoutId, entryKey, inner, entry, targetSets) {
+function exBlockHead(workoutId, entryKey, inner, entry, targetSets, opts) {
   const collapsed = exBlockCollapsed(workoutId, entryKey);
   const p = exBlockProgress(entry, targetSets);
   return `${inner}
+    ${opts && opts.sub ? '' : exSubButton(workoutId, entryKey, entry)}
     <div class="ex-fold done-keep" onclick="event.stopPropagation(); toggleExBlock('${workoutId}','${entryKey}')"
          role="button" tabindex="0" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Expand' : 'Collapse'} this exercise"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleExBlock('${workoutId}','${entryKey}');}">
@@ -1313,6 +1322,8 @@ function computeT3Suggestion(entry, stageTarget) {
 
 // ---- Superset completion (for greying out a finished pairing) ----
 function isExerciseComplete(workout, cycle, log, key) {
+  const sub = exSubOf(log, exSubEntryKey(workout, key));
+  if (sub) return exSubComplete(sub);
   if (key === 't1' || key === 't2a' || key === 't2b' || key === 't2c') {
     const entry = log.entries[key];
     if (!entry || !entry.sets || entry.sets.length === 0) return false;

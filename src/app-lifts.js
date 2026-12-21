@@ -510,7 +510,10 @@ function exerciseSearchMatches(q, token) {
     const n = liftNameWords(l.name).join(' ');
     return n === key ? 0 : n.startsWith(key) ? 1 : 2;
   };
-  const maxFirst = isTierToken(token) ? (l) => (liftHasMax(l.id) ? 0 : 1) : () => 0;
+  // A sub's search puts the replaced exercise's muscle first (app-ex-subs.js).
+  const subMuscle = isSubToken(token) ? subTokenMuscle(token) : null;
+  const maxFirst = isTierToken(token) ? (l) => (liftHasMax(l.id) ? 0 : 1)
+    : subMuscle ? (l) => (l.muscle === subMuscle ? 0 : 1) : () => 0;
   return hits.sort((a, b) => (rank(a) - rank(b)) || (maxFirst(a) - maxFirst(b)) || (a.name.length - b.name.length))
     .slice(0, EXERCISE_SEARCH_LIMIT);
 }
@@ -532,7 +535,7 @@ function tierDefaultListHtml(token) {
 }
 function exerciseSearchResultsHtml(token, q) {
   const query = String(q || '').trim();
-  if (!query) return isTierToken(token) ? tierDefaultListHtml(token) : '';
+  if (!query) return isTierToken(token) ? tierDefaultListHtml(token) : isSubToken(token) ? subDefaultListHtml(token) : '';
   const hits = exerciseSearchMatches(query, token);
   const exact = liftByExactName(query);
   const rows = hits.map(l => exerciseSearchHitHtml(token, l)).join('');
@@ -566,6 +569,7 @@ function onExerciseSearchFocus(token, input) {
 // Leaving the field: an emptied field clears the slot; anything else is left exactly as it was and
 // the results close. Deferred a beat so a tap on a result, which blurs first on touch, still lands.
 function onExerciseSearchBlur(token, input) {
+  if (isSubToken(token)) return;   // the sub picker keeps its list open; CANCEL closes it
   const v = String(input.value || '').trim();
   setTimeout(() => {
     if (!v) { clearExerciseSlot(token); return; }
@@ -593,7 +597,10 @@ function exerciseSlotOf(token) {
   if (kind === 'ex') return (w.exercises || []).find(x => x.id === id) || null;
   return null;
 }
-function exerciseSlotMuscle(token) { const s = exerciseSlotOf(token); return (s && s.muscle) || null; }
+function exerciseSlotMuscle(token) {
+  if (isSubToken(token)) return subTokenMuscle(token);
+  const s = exerciseSlotOf(token); return (s && s.muscle) || null;
+}
 function clearExerciseSlot(token) {
   const slot = exerciseSlotOf(token);
   if (!slot || (!slot.name && !slot.liftId)) return;
@@ -631,6 +638,7 @@ function onPickLift(token, liftId) {
   const parts = String(token).split(':');
   const kind = parts[0];
   // No 'cat' kind any more -- categories dissolved into lifts, so a T1/T2 slot has nothing to link.
+  if (kind === 'sub') { UI.liftPicker = null; applyExerciseSub(token, liftId); return; }
   if (kind === 'ex') {
     assignLiftRef({ kind: 'exercise', workoutId: parts[1], id: parts[2] }, liftId);
   } else if (kind === 't3') {
@@ -702,6 +710,16 @@ function liftSetHistory(liftId, since) {
     const workoutId = k.slice(k.indexOf('_') + 1);
     const workout = getWorkout(workoutId);
     if (!workout) return;
+    // A sub (app-ex-subs.js) is its own lift's history: push-ups done in place of bench are push-ups.
+    Object.keys(log.subs || {}).forEach(entryKey => {
+      const sub = log.subs[entryKey];
+      if (sub.liftId !== liftId || sub.resType === 'ring') return;
+      (sub.sets || []).forEach(s => {
+        const weightLb = Number(s.weight), reps = Number(s.reps);
+        if (!isFinite(weightLb) || !isFinite(reps) || weightLb <= 0 || reps <= 0) return;
+        out.push({ date: log.date, weightLb, reps, workoutId, workoutName: workout.name });
+      });
+    });
     Object.keys(log.entries || {}).forEach(entryKey => {
       if (liftIdForLogEntry(workout, entryKey) !== liftId) return;
       // A ring-height exercise logs a strap notch in the weight column -- not a load.

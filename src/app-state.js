@@ -1253,6 +1253,11 @@ function computeVolumeForWeek(weekStart) {
   MUSCLE_GROUPS.forEach(m => { counts[m] = 0; });
   workoutsByType('weights').forEach(w => {
     logsForWorkoutBetween(w.id, weekStart, weekEnd).forEach(log => {
+      // A sub's sets count for ITS muscle; the exercise it replaced logged nothing (app-ex-subs.js).
+      Object.keys(log.subs || {}).forEach(k => {
+        const sub = log.subs[k];
+        if (sub.muscle && counts[sub.muscle] !== undefined) counts[sub.muscle] += countLoggedSets(sub);
+      });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {
           if (ex.muscle) counts[ex.muscle] += countLoggedSets(log.entries[ex.id]);

@@ -196,6 +196,7 @@ let VIEW = {
   // and never saved -- this is "what's on my screen right now", no more a fact about the workout
   // than a scroll position is. See exBlockCollapsed() in app-train-log.js.
   logCollapsed: {},
+  subPick: null,         // '<workoutId>:<entryKey>' whose SUB picker is open on the log screen (app-ex-subs.js)
   mealPlanClipboard: null,
   // Which date the Meal Plan is editing FOR -- the counterpart of plannerDate below, since a meal
   // plan belongs to a weight phase the way a week of workouts belongs to a training block.

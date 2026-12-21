@@ -383,6 +383,13 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Exercise subs: swap one exercise for one session (2026-12-21).** A SUB button on any unlogged exercise block
+  (accessory / mobility / warm-up exercises, GZCL T1/T2/T3) opens the exercise search listing the same muscle first.
+  The pick lives in that session's log (`log.subs[entryKey]`); the workout is never edited, so it's back next time.
+  The original HOLDS for free: its entry stays empty and every progression reader already skips an empty session.
+  The sub logs plain sets with its own resistance (weight / band / bodyweight / ring notch), prefills from the last
+  time that lift was done anywhere, counts in `liftSetHistory()` (PRs, goals) and weekly volume for its own muscle,
+  and completes the exercise. UNDO SUB while nothing's logged. Covered by `test_ex_subs.js`.
 - **Stacks: several workouts done as one (2026-12-21).** BUILDER > STACKS saves an ordered group of
   workouts (warm-up, mobility, lifting, cardio) under a name. The rotation planner offers it like a workout; on
   the day it expands into ordinary member entries (`expandStackPlanEntries` in `rawPlannedWorkoutsOn`), so
