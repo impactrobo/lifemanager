@@ -522,7 +522,7 @@ function renderWorkoutBuilder() {
 
   const typeToggle = `
     <div class="unit-toggle" style="margin-bottom:16px; width:100%; display:flex; flex-wrap:wrap; gap:6px;">
-      <button style="flex:1 1 45%; ${VIEW.builderType==='weights' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('weights')"><span class="ic">${icon('exercise')}</span>WEIGHTS</button>
+      <button style="flex:1 1 45%; ${VIEW.builderType==='weights' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('weights')"><span class="ic">${icon('exercise')}</span>STRENGTH</button>
       <button style="flex:1 1 45%; ${VIEW.builderType==='cardio' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('cardio')"><span class="ic">${icon('progress')}</span>CARDIO</button>
       <button style="flex:1 1 45%; ${VIEW.builderType==='mobility' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('mobility')"><span class="ic">${icon('mobility')}</span>MOBILITY</button>
       <button style="flex:1 1 45%; ${VIEW.builderType==='warmup' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('warmup')"><span class="ic">${icon('warmup')}</span>WARMUP</button>

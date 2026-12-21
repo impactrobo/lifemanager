@@ -840,7 +840,7 @@ function getWorkout(id) { return STATE.workouts.find(w => w.id === id); }
 // `programTag`/`programSlotIdx` (cardio only) mark a workout as one auto-generated C25K/
 // C2Triathlon session, so the Planner's auto-fill button can find and order them regardless of
 // what's scheduled where -- see createWorkout(), renderWorkoutBuilder(), autoFillProgram().
-const WORKOUT_TYPE_LABELS = { weights: 'Weights', cardio: 'Cardio', mobility: 'Mobility', warmup: 'Warmup' };
+const WORKOUT_TYPE_LABELS = { weights: 'Strength', cardio: 'Cardio', mobility: 'Mobility', warmup: 'Warmup' };
 // Separate from WORKOUT_TYPE_LABELS (used for section/category headers) since a newly-created
 // weights workout is still named "Workout N" (the long-standing convention), not "Weights N".
 const WORKOUT_INSTANCE_NAME = { weights: 'Workout', cardio: 'Cardio', mobility: 'Mobility', warmup: 'Warmup' };
