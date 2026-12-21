@@ -6,6 +6,8 @@
 // - Next session the NOTCH box pre-fills with last session's notch, and logging reps saves it.
 // - Notches never count as a load: no personal best from a ring-height set.
 // - The progression note talks about ring height, not weight.
+// - GZCL T3 slots too: picking sets it, NOTCH column, APPLY queues an absolute notch that pre-fills
+//   next session, and a notch typed by hand afterwards wins over an older queued one.
 const { chromium } = require('playwright');
 const { settle } = require('./helpers');
 const path = require('path');
@@ -98,6 +100,62 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // ---- Notches are not loads ----
   const pr = await page.evaluate(() => liftSetHistory('ring-row').length);
   if (pr !== 0) fail.push(`ring-height sets must not enter lift history (got ${pr})`);
+
+  // ---- GZCL T3 slots ----
+  const g = await page.evaluate(() => {
+    const w = createWorkout('weights', 'P-Zero (GZCL)');
+    w.t3Revealed = 2;
+    pickExerciseSearch(`t3:${w.id}:0`, 'ring-row');
+    pickExerciseSearch(`t3:${w.id}:1`, 'db-hammer-curl');
+    const html = renderWeightWorkoutEditor(w);
+    return { wid: w.id, res0: w.t3[0].resType, res1: w.t3[1].resType, opt: html.includes('>Ring height<') };
+  });
+  console.log('T3 picked:', JSON.stringify(g));
+  if (g.res0 !== 'ring' || g.res1 !== 'weight') fail.push('picking Ring Row into T3 sets ring height; a dumbbell lift stays weight: ' + JSON.stringify(g));
+  if (!g.opt) fail.push('each T3 slot in the builder offers Ring height');
+
+  const t3session = (daysAgo, steps) => page.evaluate(async ({ wid, daysAgo, steps }) => {
+    openWorkoutLog(wid, shiftDate(todayStr(), -daysAgo));
+    await new Promise(r => requestAnimationFrame(() => r()));
+    const box = document.querySelector('input[aria-label="Ring height (notch) for set 1"]');
+    const shown = box ? box.value : null;
+    const head = !!document.querySelector('.tier-block .set-row') && document.getElementById('app').innerHTML.includes('>NOTCH<');
+    steps.forEach(([i, f, v]) => updateSet(wid, 't3_0', i, f, v));
+    await new Promise(r => requestAnimationFrame(() => r()));
+    const entry = getLog(trainCycle(), wid).entries.t3_0;
+    return { cycle: trainCycle(), shown, head, w0: entry.sets[0].weight,
+      prompt: !!document.getElementById(`t3sugg_${wid}_t3_0`),
+      promptText: (document.getElementById(`t3sugg_${wid}_t3_0`) || {}).placeholder || null };
+  }, { wid: g.wid, daysAgo, steps });
+
+  // 1: seed notch 6, hit the stage target in two sets -> the prompt asks for a notch.
+  const a = await t3session(6, [[0, 'weight', '6'], [0, 'reps', '30'], [1, 'reps', '30']]);
+  console.log('T3 session 1:', JSON.stringify(a));
+  if (!a.head) fail.push('the T3 set header should read NOTCH');
+  if (a.w0 !== 6) fail.push(`a T3 notch is stored as typed (6), got ${JSON.stringify(a.w0)}`);
+  if (!a.prompt || a.promptText !== 'notch') fail.push('hitting the target should prompt for a new notch');
+  const applied = await page.evaluate((wid) => {
+    document.getElementById(`t3sugg_${wid}_t3_0`).value = '5';
+    applyT3Suggestion(wid, 't3_0', 0);
+    const adj = getWorkout(wid).t3[0].adjustments.slice(-1)[0];
+    return { notch: adj && adj.notch, delta: adj && adj.deltaLb };
+  }, g.wid);
+  if (applied.notch !== 5 || applied.delta !== undefined) fail.push('APPLY queues an absolute notch: ' + JSON.stringify(applied));
+
+  // 2: the queued notch pre-fills and is saved with the reps.
+  const b = await t3session(4, [[0, 'reps', '12']]);
+  console.log('T3 session 2:', JSON.stringify(b));
+  if (b.shown !== '5' || b.w0 !== 5) fail.push(`session 2 should show and save the queued notch 5: ${JSON.stringify(b)}`);
+
+  // 3: last session's 5 carries; typing 7 by hand replaces it, and the old queued notch can't win back.
+  const c = await t3session(2, [[0, 'weight', '7'], [0, 'reps', '12']]);
+  const d = await t3session(0, []);
+  console.log('T3 sessions 3-4:', JSON.stringify({ c3: c.shown, d4: d.shown }));
+  if (c.shown !== '5') fail.push(`session 3 should carry 5, showed ${c.shown}`);
+  if (d.shown !== '7') fail.push(`a hand-typed 7 should carry to the next session, showed ${d.shown}`);
+
+  const t3pr = await page.evaluate(() => liftSetHistory('ring-row').length);
+  if (t3pr !== 0) fail.push(`ring-height T3 sets must not enter lift history (got ${t3pr})`);
 
   await browser.close();
   const all = errors.concat(fail);

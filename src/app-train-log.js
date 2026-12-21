@@ -1125,8 +1125,12 @@ function renderT3Block(workout, cycle, log, idx, name) {
   const dl = workoutDeloadState(cycle, workout.id);
   const baseStageTarget = T3_STAGE_TARGETS[t3StageIdx];
   const stageTarget = dl.on ? deloadScaleCount(baseStageTarget, dl.style.repsPct) : baseStageTarget;
-  const baseEffectiveLb = t3EffectiveWeightLb(workout, idx, entryKey, cycle);
-  const effectiveLb = (dl.on && baseEffectiveLb !== null) ? deloadScaleWeightLb(baseEffectiveLb, dl.style.weightPct) : baseEffectiveLb;
+  // Ring height: the "weight" column holds a strap notch -- shown as typed, never unit-converted or
+  // deload-scaled (a deload cuts the reps; a notch isn't a load to take a percentage of).
+  const isRing = t3def.resType === 'ring';
+  const baseEffectiveLb = isRing ? t3EffectiveRingNotch(workout, idx, entryKey, cycle) : t3EffectiveWeightLb(workout, idx, entryKey, cycle);
+  const effectiveLb = (dl.on && baseEffectiveLb !== null && !isRing) ? deloadScaleWeightLb(baseEffectiveLb, dl.style.weightPct) : baseEffectiveLb;
+  const shown = (v) => (v === '' || v === undefined || v === null) ? '' : (isRing ? v : lbToDisplay(v));
   const needsSeed = baseEffectiveLb === null || stageNeedsReset;
 
   if (needsSeed) {
@@ -1144,12 +1148,11 @@ function renderT3Block(workout, cycle, log, idx, name) {
     const isSeedMirror = needsSeed && i > 0;
     const isMyo = i >= 4;
     let wVal;
-    if (isSeedMirror) {
-      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : '';
-    } else if (needsSeed) {
-      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : '';
+    const unlogged = s.weight === '' || s.weight === undefined;
+    if (isSeedMirror || needsSeed) {
+      wVal = unlogged ? '' : shown(s.weight);
     } else {
-      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(effectiveLb);
+      wVal = unlogged ? shown(effectiveLb) : shown(s.weight);
     }
     const topLabel = isSeedAnchor
       ? setLabelRow(stageNeedsReset ? 'RESET' : '', 'var(--reset-text)', 2)
@@ -1178,7 +1181,8 @@ function renderT3Block(workout, cycle, log, idx, name) {
       ${topLabel}
       <div class="set-row ${rowGreyed ? 'set-greyed' : ''}">
         <div class="setnum">${i+1}</div>
-        <input type="number" inputmode="decimal" step="0.5" placeholder="wt" value="${wVal === '' ? '' : fmt(wVal,1)}"
+        <input type="number" inputmode="${isRing ? 'numeric' : 'decimal'}" step="${isRing ? 1 : 0.5}" placeholder="${isRing ? 'notch' : 'wt'}"
+          ${isRing ? `aria-label="Ring height (notch) for set ${i + 1}"` : ''} value="${wVal === '' ? '' : isRing ? escapeHtml(String(wVal)) : fmt(wVal,1)}"
           ${isSeedAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
           ${isSeedMirror ? 'readonly style="opacity:.65;"' : ''}
           onchange="updateSet('${workout.id}','${entryKey}',${i},'weight',this.value)">
@@ -1200,8 +1204,8 @@ function renderT3Block(workout, cycle, log, idx, name) {
     suggestionHtml = `
       <div class="suggestion-box ${t3appliedClass}">
         <div>
-          <div class="sugtext">Weight change queued for next workout</div>
-          <div class="sugval">${t3displayedDelta >= 0 ? '+' : ''}${fmt(lbToDisplay(t3displayedDelta),1)} ${weightUnitLabel()}</div>
+          <div class="sugtext">${isRing ? 'Ring height queued for next workout' : 'Weight change queued for next workout'}</div>
+          <div class="sugval">${isRing ? 'notch ' + escapeHtml(String(entry.appliedNotch)) : `${t3displayedDelta >= 0 ? '+' : ''}${fmt(lbToDisplay(t3displayedDelta),1)} ${weightUnitLabel()}`}</div>
         </div>
         <button class="btn btn-sm" style="background:var(--good); color:#0c1b12; border-color:var(--good);" onclick="undoT3Suggestion('${workout.id}','${entryKey}',${idx})" title="Tap to undo">SET! (tap to undo)</button>
       </div>
@@ -1210,18 +1214,18 @@ function renderT3Block(workout, cycle, log, idx, name) {
     suggestionHtml = `
       <div class="suggestion-box">
         <div>
-          <div class="sugtext">Hit ${stageTarget}+ reps without needing myoreps — increase?</div>
+          <div class="sugtext">Hit ${stageTarget}+ reps without needing myoreps — ${isRing ? 'move the rings a notch harder?' : 'increase?'}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <input type="number" step="0.5" placeholder="lb" value="" id="t3sugg_${workout.id}_${entryKey}" style="width:64px;">
+          <input type="number" step="${isRing ? 1 : 0.5}" placeholder="${isRing ? 'notch' : 'lb'}" value="" id="t3sugg_${workout.id}_${entryKey}" style="width:64px;"${isRing ? ' aria-label="New notch"' : ''}>
           <button class="btn btn-good btn-sm" onclick="applyT3Suggestion('${workout.id}','${entryKey}',${idx})">APPLY</button>
         </div>
       </div>
-      <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">You choose the increase — accessory movements vary too much for a fixed suggestion.</div>`;
+      <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">${isRing ? 'Which way is harder depends on the exercise and your straps, so you pick the notch.' : 'You choose the increase — accessory movements vary too much for a fixed suggestion.'}</div>`;
   } else if (usedMyoThisWeek) {
-    suggestionHtml = `<div style="font-size:11px; color:var(--myo); margin-top:6px; font-weight:600;">Myorep set used — next workout moves to ${t3StageIdx === T3_STAGE_TARGETS.length - 1 ? 'a weight reset' : 'Stage ' + (t3StageIdx + 2)}.</div>`;
+    suggestionHtml = `<div style="font-size:11px; color:var(--myo); margin-top:6px; font-weight:600;">Myorep set used — next workout moves to ${t3StageIdx === T3_STAGE_TARGETS.length - 1 ? (isRing ? 'a ring-height reset' : 'a weight reset') : 'Stage ' + (t3StageIdx + 2)}.</div>`;
   } else {
-    suggestionHtml = `<div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Target: ${stageTarget} total reps across your straight sets (1-4) to unlock a weight-increase prompt.</div>`;
+    suggestionHtml = `<div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Target: ${stageTarget} total reps across your straight sets (1-4) to unlock a ${isRing ? 'ring-height' : 'weight-increase'} prompt.</div>`;
   }
 
   return `
@@ -1237,10 +1241,10 @@ function renderT3Block(workout, cycle, log, idx, name) {
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
         ${renderCuesRow('t3:' + workout.id + ':' + idx)}
-        ${needsSeed ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">${stageNeedsReset ? 'Reset triggered — needed myoreps at Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it. Back to Stage 1.' : 'First time logging this — enter your working weight for Set 1; the rest will match it.'}</div>` : `<div class="target-line">Target: <span class="tv">${stageTarget}</span> total reps (Stage ${t3StageIdx + 1})${
+        ${needsSeed ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">${stageNeedsReset ? `Reset triggered — needed myoreps at Stage 3 last time. Enter a fresh ${isRing ? 'ring notch' : 'working weight'} for Set 1; the rest will match it. Back to Stage 1.` : `First time logging this — enter your ${isRing ? 'ring notch' : 'working weight'} for Set 1; the rest will match it.`}</div>` : `<div class="target-line">Target: <span class="tv">${stageTarget}</span> total reps (Stage ${t3StageIdx + 1})${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${baseStageTarget}</span>` : ''}</div>`}
         <div class="set-row" style="margin-bottom:8px; opacity:.6;">
-          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">WEIGHT</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div></div>
+          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isRing ? 'NOTCH' : 'WEIGHT'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div></div>
         </div>
         ${setsHtml}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: tierTempo(workout, entryKey) })}
@@ -1366,12 +1370,22 @@ function updateSet(workoutId, entryKey, idx, field, value) {
   stampDeloadOnLog(log, workoutId);
   const entry = log.entries[entryKey];
   if (!entry.sets[idx]) entry.sets[idx] = { weight: '', reps: '' };
+  // A ring-height T3 stores a strap notch as typed -- no unit conversion.
+  const workout = getWorkout(workoutId);
+  const t3slot = entryKey.indexOf('t3_') === 0 && workout ? (workout.t3 || [])[Number(entryKey.slice(3))] : null;
+  const isRing = !!(t3slot && t3slot.resType === 'ring');
   let justFilledReps = false;
-  if (field === 'weight') entry.sets[idx].weight = value === '' ? '' : displayToLb(value);
+  if (field === 'weight') entry.sets[idx].weight = value === '' ? '' : isRing ? Number(value) : displayToLb(value);
   else {
     const wasBlank = entry.sets[idx].reps === '' || entry.sets[idx].reps === undefined;
     entry.sets[idx].reps = sanitizeReps(value);
     justFilledReps = wasBlank && entry.sets[idx].reps !== '';
+    // The NOTCH box shows the notch to use until you change it; logging reps saves what it showed.
+    const w0 = entry.sets[idx].weight;
+    if (isRing && justFilledReps && (w0 === '' || w0 === undefined)) {
+      const n = t3EffectiveRingNotch(workout, Number(entryKey.slice(3)), entryKey, trainCycle());
+      if (n !== null && n !== '') entry.sets[idx].weight = n;
+    }
   }
   saveState();
   if (justFilledReps && restTimerSettings().autoStart && supersetRoundComplete(getWorkout(workoutId), log, entryKey, idx)) startRestTimer();
@@ -1427,11 +1441,25 @@ function applyT3Suggestion(workoutId, entryKey, t3idx) {
   const entry = log.entries[entryKey];
   if (entry.applied) return;
   const input = document.getElementById(`t3sugg_${workoutId}_${entryKey}`);
-  const deltaLb = displayToLb(input.value || 0);
   const workout = getWorkout(workoutId);
   const t3def = workout.t3[t3idx];
   if (!Array.isArray(t3def.adjustments)) t3def.adjustments = [];
   const adjId = uid();
+  if (t3def.resType === 'ring') {
+    // An absolute notch, not a delta: see t3EffectiveRingNotch().
+    const raw = input ? String(input.value || '').trim() : '';
+    if (raw === '' || !isFinite(Number(raw))) { showToast('Enter the notch to move to'); return; }
+    const notch = Number(raw);
+    t3def.adjustments.push({ id: adjId, fromCycle: trainCycle() + 1, notch });
+    entry.applied = true;
+    entry.appliedNotch = notch;
+    entry.appliedAdjustmentId = adjId;
+    saveState();
+    showToast(`Queued: ${t3def.name} at notch ${notch} starting next workout`);
+    render();
+    return;
+  }
+  const deltaLb = displayToLb(input.value || 0);
   t3def.adjustments.push({ id: adjId, fromCycle: trainCycle() + 1, deltaLb });
   entry.applied = true;
   entry.appliedDeltaLb = deltaLb;
@@ -1451,6 +1479,7 @@ function undoT3Suggestion(workoutId, entryKey, t3idx) {
   }
   entry.applied = false;
   entry.appliedDeltaLb = null;
+  entry.appliedNotch = null;
   entry.appliedAdjustmentId = null;
   saveState();
   showToast('Undone — back to suggestion');
