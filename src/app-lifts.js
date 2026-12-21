@@ -41,8 +41,8 @@ const LIFT_LIBRARY = [
   { id: 'cable-crossover', name: 'Cable Crossover', short: 'Crossover', muscle: 'Chest' },
   { id: 'machine-chest-press', name: 'Machine Chest Press', short: 'Mach Press', muscle: 'Chest' },
   { id: 'pec-deck', name: 'Pec Deck', short: 'Pec Deck', muscle: 'Chest' },
-  { id: 'push-up', name: 'Push-Up', short: 'Push-Up', muscle: 'Chest' },
-  { id: 'dip-chest', name: 'Chest Dip', short: 'Chest Dip', muscle: 'Chest' },
+  { id: 'push-up', name: 'Push-Up', short: 'Push-Up', muscle: 'Chest', res: 'bodyweight' },
+  { id: 'dip-chest', name: 'Chest Dip', short: 'Chest Dip', muscle: 'Chest', res: 'bodyweight' },
 
   // ---- Back ----
   { id: 'bb-deadlift', name: 'Barbell Deadlift', short: 'Deadlift', muscle: 'Back' },
@@ -56,8 +56,8 @@ const LIFT_LIBRARY = [
   { id: 'cable-seated-row', name: 'Seated Cable Row', short: 'Cable Row', muscle: 'Back' },
   { id: 'lat-pulldown', name: 'Lat Pulldown', short: 'Pulldown', muscle: 'Back' },
   { id: 'cable-straight-arm-pulldown', name: 'Straight-Arm Cable Pulldown', short: 'SA Pulldown', muscle: 'Back' },
-  { id: 'pull-up', name: 'Pull-Up', short: 'Pull-Up', muscle: 'Back' },
-  { id: 'chin-up', name: 'Chin-Up', short: 'Chin-Up', muscle: 'Back' },
+  { id: 'pull-up', name: 'Pull-Up', short: 'Pull-Up', muscle: 'Back', res: 'bodyweight' },
+  { id: 'chin-up', name: 'Chin-Up', short: 'Chin-Up', muscle: 'Back', res: 'bodyweight' },
   { id: 'machine-row', name: 'Machine Row', short: 'Mach Row', muscle: 'Back' },
 
   // ---- Quads ----
@@ -79,7 +79,7 @@ const LIFT_LIBRARY = [
   { id: 'bb-stiff-leg-deadlift', name: 'Stiff-Leg Barbell Deadlift', short: 'SLDL', muscle: 'Hams' },
   { id: 'lying-leg-curl', name: 'Lying Leg Curl', short: 'Lying Curl', muscle: 'Hams' },
   { id: 'seated-leg-curl', name: 'Seated Leg Curl', short: 'Seated Curl', muscle: 'Hams' },
-  { id: 'nordic-curl', name: 'Nordic Hamstring Curl', short: 'Nordic', muscle: 'Hams' },
+  { id: 'nordic-curl', name: 'Nordic Hamstring Curl', short: 'Nordic', muscle: 'Hams', res: 'bodyweight' },
   { id: 'back-extension', name: 'Back Extension', short: 'Back Ext', muscle: 'Hams' },
   { id: 'good-morning', name: 'Barbell Good Morning', short: 'Good Morning', muscle: 'Hams' },
 
@@ -133,13 +133,13 @@ const LIFT_LIBRARY = [
   { id: 'cable-overhead-extension', name: 'Overhead Cable Triceps Extension', short: 'OH Ext', muscle: 'Triceps' },
   { id: 'db-skullcrusher', name: 'Dumbbell Skullcrusher', short: 'DB Skulls', muscle: 'Triceps' },
   { id: 'ez-skullcrusher', name: 'EZ-Bar Skullcrusher', short: 'EZ Skulls', muscle: 'Triceps' },
-  { id: 'dip-triceps', name: 'Triceps Dip', short: 'Tri Dip', muscle: 'Triceps' },
+  { id: 'dip-triceps', name: 'Triceps Dip', short: 'Tri Dip', muscle: 'Triceps', res: 'bodyweight' },
   { id: 'db-kickback', name: 'Dumbbell Triceps Kickback', short: 'Tri Kickback', muscle: 'Triceps' },
 
   // ---- Forearms ----
   { id: 'bb-wrist-curl', name: 'Barbell Wrist Curl', short: 'Wrist Curl', muscle: 'Forearms' },
   { id: 'bb-reverse-curl', name: 'Barbell Reverse Curl', short: 'Rev Curl', muscle: 'Forearms' },
-  { id: 'dead-hang', name: 'Dead Hang', short: 'Dead Hang', muscle: 'Forearms' },
+  { id: 'dead-hang', name: 'Dead Hang', short: 'Dead Hang', muscle: 'Forearms', res: 'bodyweight' },
   { id: 'wrist-roller', name: 'Wrist Roller', short: 'Wrist Roller', muscle: 'Forearms' },
 
   // ---- Calves ----
@@ -149,10 +149,10 @@ const LIFT_LIBRARY = [
 
   // ---- Abs ----
   { id: 'cable-crunch', name: 'Cable Crunch', short: 'Cable Crunch', muscle: 'Abs' },
-  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', short: 'Hang Leg Raise', muscle: 'Abs' },
-  { id: 'plank', name: 'Plank', short: 'Plank', muscle: 'Abs' },
-  { id: 'ab-wheel', name: 'Ab Wheel Rollout', short: 'Ab Wheel', muscle: 'Abs' },
-  { id: 'decline-sit-up', name: 'Decline Sit-Up', short: 'Decline Sit-Up', muscle: 'Abs' },
+  { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', short: 'Hang Leg Raise', muscle: 'Abs', res: 'bodyweight' },
+  { id: 'plank', name: 'Plank', short: 'Plank', muscle: 'Abs', res: 'bodyweight' },
+  { id: 'ab-wheel', name: 'Ab Wheel Rollout', short: 'Ab Wheel', muscle: 'Abs', res: 'bodyweight' },
+  { id: 'decline-sit-up', name: 'Decline Sit-Up', short: 'Decline Sit-Up', muscle: 'Abs', res: 'bodyweight' },
   { id: 'pallof-press', name: 'Cable Pallof Press', short: 'Pallof', muscle: 'Abs' },
   { id: 'machine-crunch', name: 'Machine Crunch', short: 'Mach Crunch', muscle: 'Abs' },
 
@@ -163,15 +163,15 @@ const LIFT_LIBRARY = [
   // ---- Rings (2026-12-21) ----
   // `res` is the resistance an accessory exercise defaults to when you pick one of these (see
   // assignLiftRef): 'ring' logs a strap notch per set, because ring rows, push-ups, flys and the like
-  // get harder by moving the rings, not by adding load. The weighted ones (dips, pull-ups) take a
-  // belt. `hold` makes it a timed hold. Lifts without `res` leave the exercise's setting alone.
+  // get harder by moving the rings, not by adding load. Dips, pull-ups and the like are 'bodyweight',
+  // whose "+/- wt" box still logs a belt or vest. `hold` makes it a timed hold. Lifts without `res` leave the exercise's setting alone.
   { id: 'ring-row', name: 'Ring Row', short: 'Ring Row', muscle: 'Back', res: 'ring' },
-  { id: 'ring-pull-up', name: 'Ring Pull-Up', short: 'Ring Pull-Up', muscle: 'Back', res: 'weight' },
-  { id: 'ring-chin-up', name: 'Ring Chin-Up', short: 'Ring Chin-Up', muscle: 'Back', res: 'weight' },
+  { id: 'ring-pull-up', name: 'Ring Pull-Up', short: 'Ring Pull-Up', muscle: 'Back', res: 'bodyweight' },
+  { id: 'ring-chin-up', name: 'Ring Chin-Up', short: 'Ring Chin-Up', muscle: 'Back', res: 'bodyweight' },
   { id: 'ring-muscle-up', name: 'Ring Muscle-Up', short: 'Ring MU', muscle: 'Back', res: 'bodyweight' },
   { id: 'ring-face-pull', name: 'Ring Face Pull', short: 'Ring Face Pull', muscle: 'R Delts', res: 'ring' },
   { id: 'ring-biceps-curl', name: 'Ring Biceps Curl', short: 'Ring Curl', muscle: 'Biceps', res: 'ring' },
-  { id: 'ring-dip', name: 'Ring Dip', short: 'Ring Dip', muscle: 'Chest', res: 'weight' },
+  { id: 'ring-dip', name: 'Ring Dip', short: 'Ring Dip', muscle: 'Chest', res: 'bodyweight' },
   { id: 'ring-push-up', name: 'Ring Push-Up', short: 'Ring Push-Up', muscle: 'Chest', res: 'ring' },
   { id: 'ring-archer-push-up', name: 'Archer Ring Push-Up', short: 'Archer Ring PU', muscle: 'Chest', res: 'ring' },
   { id: 'ring-fly', name: 'Ring Fly', short: 'Ring Fly', muscle: 'Chest', res: 'ring' },
@@ -343,9 +343,13 @@ function assignLiftRef(ref, liftId) {
     // The name follows the lift, so the two can't drift apart afterwards. The lift is the identity
     // now; leaving a stale free-text name beside it is how you end up with two answers again.
     if (ex) {
+      const prev = liftById(ex.liftId);
       ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle;
-      // A lift that knows how it's loaded (the ring lifts) sets that too; others leave it alone.
+      // A lift that knows how it's loaded (rings, bodyweight moves) sets that too; others leave it
+      // alone -- unless it was the PREVIOUS lift's default, so Push-Up -> Barbell Bench goes back to
+      // weight instead of keeping a bodyweight box for a barbell.
       if (lift.res && RP_RES_TYPES[lift.res]) ex.resType = lift.res;
+      else if (prev && prev.res && ex.resType === prev.res) ex.resType = 'weight';
       if (lift.hold && ex.setType !== 'hold') ex.setType = 'hold';
     }
   } else if (ref.kind === 't3') {

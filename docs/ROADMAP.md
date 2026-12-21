@@ -383,6 +383,10 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Bodyweight defaults (2026-12-21).** Push-Up, Pull-Up, Chin-Up, Chest/Triceps Dip, Nordic Curl, Dead Hang,
+  Hanging Leg Raise, Plank, Ab Wheel, Decline Sit-Up and Ring Pull-Up/Chin-Up/Dip carry `res: 'bodyweight'`, so a
+  sub or a builder pick starts on Bodyweight (its "+/- wt" box still logs a belt). `assignLiftRef` now drops a
+  resistance that only came from the PREVIOUS lift's default (Push-Up -> Bench goes back to weight).
 - **Exercise subs: swap one exercise for one session (2026-12-21).** A SUB button on any unlogged exercise block
   (accessory / mobility / warm-up exercises, GZCL T1/T2/T3) opens the exercise search listing the same muscle first.
   The pick lives in that session's log (`log.subs[entryKey]`); the workout is never edited, so it's back next time.

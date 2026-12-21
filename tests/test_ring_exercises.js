@@ -57,7 +57,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   console.log('picked:', JSON.stringify(ids));
   if (ids.rowRes !== 'ring' || ids.rowName !== 'Ring Row') fail.push('Ring Row should set Ring height resistance');
   if (ids.lsitRes !== 'bodyweight' || ids.lsitSet !== 'hold') fail.push('Ring L-Sit should be a bodyweight hold');
-  if (ids.dipRes !== 'weight') fail.push('Ring Dip should take weight');
+  if (ids.dipRes !== 'bodyweight') fail.push('Ring Dip should default to bodyweight (+/- wt logs a belt)');
 
   // The builder offers Ring height as a resistance.
   const builderOpt = await page.evaluate((wid) => renderRpWorkoutEditor(getWorkout(wid)).includes('>Ring height<'), ids.wid);

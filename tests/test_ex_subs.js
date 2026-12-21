@@ -73,6 +73,25 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   await page.evaluate((ids) => applyExerciseSub('sub:' + ids.w + ':' + ids.bench, 'push-up'), ids);
   await settle(page);
 
+  check(await page.evaluate((ids) => STATE.logs[logKey(2, ids.w)].subs[ids.bench].resType, ids) === 'bodyweight', 'a Push-Up sub starts on Bodyweight', failures);
+
+  // Builder picks follow the lift's default, and a non-bodyweight pick goes back to weight.
+  const builder = await page.evaluate(() => {
+    const w = createWorkout('weights', 'Free Entry');
+    const e = blankRpExercise(); w.exercises.push(e);
+    pickExerciseSearch(`ex:${w.id}:${e.id}`, 'pull-up');
+    const a = e.resType;
+    pickExerciseSearch(`ex:${w.id}:${e.id}`, 'bb-bench');
+    const b = e.resType;
+    e.resType = 'band';
+    pickExerciseSearch(`ex:${w.id}:${e.id}`, 'bb-incline-bench');
+    STATE.workouts = STATE.workouts.filter(x => x !== w);
+    return { a, b, c: e.resType };
+  });
+  check(builder.a === 'bodyweight' && builder.b === 'weight' && builder.c === 'band',
+    'builder: Pull-Up -> bodyweight, then Bench -> weight, a chosen band is kept: ' + JSON.stringify(builder), failures);
+  await settle(page);
+
   // ---- Bodyweight resistance; log three sets ----
   await page.locator('.ex-sub-res select').selectOption('bodyweight');
   await settle(page);
