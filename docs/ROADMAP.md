@@ -383,6 +383,9 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Hold timer for subs (2026-12-21).** A sub can log "Sets of: Timed hold" with a hold target; its rows get the
+  same ▶ 3-2-1 hold timer as a built hold and log the seconds into the sub. A sub for a timed exercise, or of a
+  hold lift (L-sit), starts as a hold with the original's target (else 20 s).
 - **Bodyweight defaults (2026-12-21).** Push-Up, Pull-Up, Chin-Up, Chest/Triceps Dip, Nordic Curl, Dead Hang,
   Hanging Leg Raise, Plank, Ab Wheel, Decline Sit-Up and Ring Pull-Up/Chin-Up/Dip carry `res: 'bodyweight'`, so a
   sub or a builder pick starts on Bodyweight (its "+/- wt" box still logs a belt). `assignLiftRef` now drops a

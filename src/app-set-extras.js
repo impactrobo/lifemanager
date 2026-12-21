@@ -271,13 +271,15 @@ function holdTargetSec(ex) { return Math.max(1, Math.round(Number(ex && ex.holdS
 function negativeTargetSec(ex) { return Math.max(1, Math.round(Number(ex && ex.negSec) || 5)); }
 
 function startHoldTimer(workoutId, entryKey, idx) {
-  const ex = getRpExercise(getRpWorkout(workoutId), entryKey);
-  const target = holdTargetSec(ex);
+  // A sub standing in for this exercise today (app-ex-subs.js) times ITS hold and logs into it.
+  const sub = exSubOf(STATE.logs[logKey(trainCycle(), workoutId)], entryKey);   // a lookup, never getLog(): no log created
+  const ex = sub ? null : getRpExercise(getRpWorkout(workoutId), entryKey);
+  const target = sub ? subHoldTarget(sub) : holdTargetSec(ex);
   stopHoldTimer(true);
   stopNegativeClick();
   const now = Date.now();
   HOLD_TIMER = {
-    workoutId, entryKey, idx, target, name: (ex && ex.name) || 'Hold',
+    workoutId, entryKey, idx, target, sub: !!sub, name: (sub && sub.name) || (ex && ex.name) || 'Hold',
     holdStartsAt: now + HOLD_LEAD_SEC * 1000, endsAt: now + (HOLD_LEAD_SEC + target) * 1000, lastSecond: null,
   };
   playLeadBeep(); // inside the tap: unlocks Web Audio on iOS, and it's the "3"
@@ -316,7 +318,8 @@ function finishHoldTimer(seconds) {
   if (navigator.vibrate && restTimerSettings().vibrate) { try { navigator.vibrate([300, 100, 300]); } catch (e) {} }
   // updateRpSet() saves, renders, and auto-starts rest when that setting is on -- exactly what a
   // hand-logged set does.
-  updateRpSet(t.workoutId, t.entryKey, t.idx, 'reps', String(seconds));
+  if (t.sub) updateSubSet(t.workoutId, t.entryKey, t.idx, 'reps', String(seconds));
+  else updateRpSet(t.workoutId, t.entryKey, t.idx, 'reps', String(seconds));
 }
 
 // STOP during the hold logs what you held; STOP during the 3-2-1 logs nothing.

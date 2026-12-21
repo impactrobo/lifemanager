@@ -137,6 +137,36 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   }, ids);
   check(/20, 20, 20/.test(lastLine) && /25/.test(lastLine), 'last-time line reads the earlier push-ups: ' + lastLine, failures);
 
+  // ---- A timed-hold sub runs the hold timer and logs its seconds into the sub ----
+  const hold = await page.evaluate((ids) => {
+    const log = STATE.logs[logKey(2, ids.w)];
+    const k = 'holdx';
+    const w = getWorkout(ids.w);
+    const ex = Object.assign(blankRpExercise(), { name: 'Front Lever Hold', muscle: 'Back', setType: 'hold', holdSec: 15, sets: 2 });
+    ex.id = k; w.exercises.push(ex);
+    NAV.trainView = { mode: 'rpLog', workoutId: ids.w, cardioId: null, date: todayStr(), cycle: 2 };
+    applyExerciseSub('sub:' + ids.w + ':' + k, 'ring-l-sit');
+    const sub = log.subs[k];
+    const started = { hold: sub.hold, holdSec: sub.holdSec };
+    startHoldTimer(ids.w, k, 0);
+    const timer = { sub: HOLD_TIMER.sub, target: HOLD_TIMER.target, name: HOLD_TIMER.name };
+    HOLD_TIMER.holdStartsAt = Date.now() - 16000; HOLD_TIMER.endsAt = Date.now() - 1000;
+    holdTimerTick();
+    const logged = sub.sets[0].reps;
+    // Switching a reps sub to a hold, and setting its target.
+    setSubHold(ids.w, k, false); const off = sub.hold;
+    setSubHold(ids.w, k, true); setSubHoldSec(ids.w, k, '30');
+    const noNewLog = !STATE.logs[logKey(null, ids.w)];
+    w.exercises = w.exercises.filter(e => e.id !== k); delete log.subs[k]; saveState();
+    return { started, timer, logged, off, holdSec: sub.holdSec, noNewLog };
+  }, ids);
+  check(hold.started.hold && hold.started.holdSec === 15, 'a sub for a timed hold is a hold with the original\'s target: ' + JSON.stringify(hold.started), failures);
+  check(hold.timer.sub && hold.timer.target === 15 && hold.timer.name === 'Ring L-Sit', 'the hold timer runs for the sub: ' + JSON.stringify(hold.timer), failures);
+  check(hold.logged === 15, 'a finished hold logs its seconds into the sub: ' + hold.logged, failures);
+  check(hold.off === false && hold.holdSec === 30, 'Sets of / Hold target controls work: ' + JSON.stringify(hold), failures);
+  check(hold.noNewLog, 'starting a hold timer creates no stray log', failures);
+  await settle(page);
+
   // ---- GZCL T1: stage held, completion via the sub ----
   const gz = await page.evaluate(() => {
     const w = createWorkout('weights', 'P-Zero (GZCL)'); w.name = 'Lower';

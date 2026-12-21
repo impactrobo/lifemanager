@@ -4064,4 +4064,6 @@ textarea.tmpl-input { line-height: 1.5; }
 .ex-sub-tag { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 8px;
   border: 1px solid var(--accent); color: var(--accent); vertical-align: 2px; margin-left: 4px; }
 .ex-sub-res { margin: 8px 0; }
+.ex-sub-hold-row { display: flex; gap: 10px; margin-bottom: 8px; }
+.ex-sub-hold-row .field { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
 .ex-sub-list { max-height: 280px; overflow-y: auto; }
