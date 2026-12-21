@@ -4,7 +4,8 @@
 // workout. Like swapping barbell bench with push-ups as a one-off."
 //
 // A sub lives in THAT SESSION'S LOG, never on the workout:
-//   log.subs[entryKey] = { liftId, name, muscle, resType, hold, forName, target, sets: [{weight, reps, rir}] }
+//   log.subs[entryKey] = { liftId, name, muscle, resType, hold, holdSec, forName, target, sets: [{weight, reps, rir}] }
+// `hold` logs seconds instead of reps, with the same \u25b6 hold timer as a built hold (holdSec = its target).
 // entryKey is the same key the original logs under ('t1' / 'ultra' / 't2a' / 't3_2' / an exercise id).
 // Next session the workout opens exactly as built.
 //
@@ -39,7 +40,7 @@ function exSubComplete(sub) { return !!sub && countLoggedSets(sub) >= (sub.targe
 function subOriginalInfo(workout, entryKey, cycle) {
   const liftId = liftIdForLogEntry(workout, entryKey);
   const lift = liftById(liftId);
-  let name = lift ? lift.name : '', muscle = lift ? lift.muscle : null, sets = 3;
+  let name = lift ? lift.name : '', muscle = lift ? lift.muscle : null, sets = 3, holdSec = null;
   if (entryKey.indexOf('t3_') === 0) {
     const t = (workout.t3 || [])[Number(entryKey.slice(3))] || {};
     name = name || t.name || ''; muscle = muscle || t.muscle || null; sets = 4;
@@ -48,9 +49,12 @@ function subOriginalInfo(workout, entryKey, cycle) {
     sets = (TIER_SCHEMES[entryKey].stages[st] || {}).sets || 3;
   } else {
     const ex = (workout.exercises || []).find(e => e.id === entryKey);
-    if (ex) { name = ex.name || name; muscle = ex.muscle || muscle; sets = ex.sets || 3; }
+    if (ex) {
+      name = ex.name || name; muscle = ex.muscle || muscle; sets = ex.sets || 3;
+      if (ex.setType === 'hold') holdSec = holdTargetSec(ex);
+    }
   }
-  return { name: name || 'this exercise', liftId, muscle, sets };
+  return { name: name || 'this exercise', liftId, muscle, sets, holdSec };
 }
 
 // ---- The picker ----
@@ -115,7 +119,10 @@ function applyExerciseSub(token, liftId) {
   log.subs = log.subs || {};
   log.subs[entryKey] = {
     liftId: lift.id, name: lift.name, muscle: lift.muscle || null,
-    resType: RP_RES_TYPES[lift.res] ? lift.res : 'weight', hold: !!lift.hold,
+    resType: RP_RES_TYPES[lift.res] ? lift.res : 'weight',
+    // A hold for a hold: a timed lift (L-sit) or one standing in for a timed exercise. The target is
+    // the original's when it had one.
+    hold: !!lift.hold || !!info.holdSec, holdSec: info.holdSec || 20,
     forName: info.name, target: info.sets,
     sets: Array.from({ length: info.sets }, () => ({ weight: '', reps: '', rir: '' })),
   };
@@ -170,6 +177,21 @@ function removeSubSet(workoutId, entryKey) {
   const sub = exSubOf(getLog(trainCycle(), workoutId), entryKey);
   if (!sub || sub.sets.length <= 1) return;
   sub.sets.pop();
+  saveState(); render();
+}
+function subHoldTarget(sub) { return Math.max(1, Math.round(Number(sub && sub.holdSec) || 20)); }
+function setSubHold(workoutId, entryKey, on) {
+  const sub = exSubOf(getLog(trainCycle(), workoutId), entryKey);
+  if (!sub || !!sub.hold === !!on) return;
+  sub.hold = !!on;
+  if (!sub.holdSec) sub.holdSec = 20;
+  saveState(); render();
+}
+function setSubHoldSec(workoutId, entryKey, value) {
+  const sub = exSubOf(getLog(trainCycle(), workoutId), entryKey);
+  const n = Math.round(Number(value));
+  if (!sub || !(n > 0)) { render(); return; }
+  sub.holdSec = Math.min(600, n);
   saveState(); render();
 }
 function setSubResType(workoutId, entryKey, value) {
@@ -230,6 +252,7 @@ function renderSubBlock(workout, cycle, log, entryKey) {
   const mColor = muscleColor(sub.muscle);
   const res = sub.resType;
   const logged = countLoggedSets(sub);
+  const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.sub && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
   const sets = sub.sets.map((s, i) => {
     const raw = s.weight !== '' && s.weight !== undefined && s.weight !== null ? s.weight : '';
     const lastLoad = raw === '' ? subLastLoad(sub, log, i) : '';
@@ -244,8 +267,11 @@ function renderSubBlock(workout, cycle, log, entryKey) {
       ${wInput}
       <input type="number" inputmode="numeric" min="0" step="1" placeholder="${sub.hold ? 'sec' : 'reps'}" aria-label="${sub.hold ? 'Seconds' : 'Reps'} for set ${i + 1}" value="${s.reps !== undefined ? s.reps : ''}"
         onchange="updateSubSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
-      <input type="number" inputmode="decimal" step="0.5" min="0" max="5" placeholder="RIR" value="${s.rir !== undefined && s.rir !== null ? s.rir : ''}"
-        onchange="updateSubSet('${workout.id}','${entryKey}',${i},'rir',this.value)">
+      ${sub.hold
+        ? `<button class="btn btn-ghost btn-sm hold-btn${holdRunningIdx === i ? ' running' : ''}" aria-label="${holdRunningIdx === i ? 'Stop hold timer' : 'Start hold timer'} for set ${i + 1}"
+            onclick="${holdRunningIdx === i ? 'stopHoldTimerEarly()' : `startHoldTimer('${workout.id}','${entryKey}',${i})`}">${holdRunningIdx === i ? '&#9632;' : '&#9654;'}</button>`
+        : `<input type="number" inputmode="decimal" step="0.5" min="0" max="5" placeholder="RIR" value="${s.rir !== undefined && s.rir !== null ? s.rir : ''}"
+        onchange="updateSubSet('${workout.id}','${entryKey}',${i},'rir',this.value)">`}
       <div></div>
     </div>`;
   }).join('');
@@ -265,8 +291,18 @@ function renderSubBlock(workout, cycle, log, entryKey) {
           <select onchange="setSubResType('${workout.id}','${entryKey}',this.value)">
             ${Object.keys(RP_RES_TYPES).map(k => `<option value="${k}" ${k === res ? 'selected' : ''}>${RP_RES_TYPES[k]}</option>`).join('')}
           </select></label>
+        <div class="ex-sub-hold-row">
+          <label class="field"><span class="lbl">Sets of</span>
+            <select onchange="setSubHold('${workout.id}','${entryKey}',this.value === 'hold')">
+              <option value="reps" ${sub.hold ? '' : 'selected'}>Reps</option>
+              <option value="hold" ${sub.hold ? 'selected' : ''}>Timed hold</option>
+            </select></label>
+          ${sub.hold ? `<label class="field"><span class="lbl">Hold target (sec)</span>
+            <input type="number" inputmode="numeric" min="1" step="1" value="${subHoldTarget(sub)}" onchange="setSubHoldSec('${workout.id}','${entryKey}',this.value)"></label>` : ''}
+        </div>
+        ${sub.hold ? `<div class="target-line" style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down ${subHoldTarget(sub)}s and logs it</div>` : ''}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
-          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${res === 'band' ? 'BAND' : res === 'ring' ? 'NOTCH' : 'WEIGHT'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${sub.hold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">RIR</div><div></div>
+          <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${res === 'band' ? 'BAND' : res === 'ring' ? 'NOTCH' : 'WEIGHT'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${sub.hold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${sub.hold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
         ${sets}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">

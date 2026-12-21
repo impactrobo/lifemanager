@@ -99,7 +99,7 @@ STATE = {
   //   log set: tempo. For a 'hold' exercise, `reps` holds the SECONDS held.
   logs: {},               // key `${cycle}_${workoutId}` -> { date, notes, complete, deload?, deloadStyle?,
                            //   entries: { [entryKey]: { sets: [{weight,reps}...], applied, appliedDeltaLb, appliedAdjustmentId } },
-                           //   subs?: { [entryKey]: { liftId, name, muscle, resType, hold, forName, target,
+                           //   subs?: { [entryKey]: { liftId, name, muscle, resType, hold, holdSec, forName, target,
                            //            sets: [{weight,reps,rir}...] } } }
                            //   `subs` (2026-12-21) = an exercise swapped for THIS session only (app-ex-subs.js).
                            //   The original's entries[entryKey] stays empty, so its progression holds.
