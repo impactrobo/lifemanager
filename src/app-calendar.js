@@ -384,8 +384,8 @@ const CAL_COMPARE_ROWS = [
       ? `<span class="cmpd-off">${escapeHtml((m.exception && m.exception.label) || 'Day off')}</span>`
       : (m.schedule ? escapeHtml(m.schedule.name) : null) },
   { label: 'BOOKED', get: m => m.bookedMinutes ? `<span class="mono">${fmtDuration(m.bookedMinutes)}</span>` : null },
-  { label: 'WORKOUT', get: m => m.workouts.length
-      ? m.workouts.map(w => `<span style="color:${entityColor('workout')};">${escapeHtml(w.name)}</span>`).join('<br>') : null },
+  { label: 'WORKOUT', get: m => m.workoutItems.length
+      ? m.workoutItems.map(it => `<span style="color:${entityColor('workout')};">${it.kind === 'stack' ? stackMark() + ' ' + escapeHtml(it.stack.name) : escapeHtml(it.workout.name)}</span>`).join('<br>') : null },
   { label: 'PRACTICE', get: m => m.practice.length
       ? m.practice.map(p => escapeHtml(p.skill.name) + (p.minutes ? ` <span class="mono cmpd-sub">${p.minutes}m</span>` : '')).join('<br>') : null },
   { label: 'REMINDERS', get: m => m.reminders.length

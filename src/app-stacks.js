@@ -46,6 +46,34 @@ function expandStackPlanEntries(entries) {
   return out;
 }
 
+// A day's planned workouts with each Stack folded back into ONE item, in plan order:
+//   { kind: 'workout', workout } | { kind: 'stack', stack, entryId, members: [workout, ...] }
+// For the places that list a day for a person to read (Home, the Calendar Day view, Compare
+// days). Counting and completion keep reading the flat member list.
+function dayWorkoutItems(entries) {
+  const out = [], seen = {};
+  (entries || []).forEach(e => {
+    if (!e || e.kind !== 'workout' || !e.refId) return;
+    const w = getWorkout(e.refId);
+    if (!w) return;
+    if (!e.stackEntryId) { out.push({ kind: 'workout', workout: w }); return; }
+    if (seen[e.stackEntryId]) { seen[e.stackEntryId].members.push(w); return; }
+    const s = stackById(e.stackId);
+    if (!s) { out.push({ kind: 'workout', workout: w }); return; }
+    out.push(seen[e.stackEntryId] = { kind: 'stack', stack: s, entryId: e.stackEntryId, members: [w] });
+  });
+  return out;
+}
+// From a day card (Home / Day view) straight into the combined Stack screen, the way
+// openTodayWorkout() goes straight into a workout's log.
+function openTodayStack(stackId, dateStr, entryId) {
+  if (!stackById(stackId)) return;
+  resetTransientUi();
+  NAV.currentTab = 'train';
+  NAV.fitnessSubtab = 'workouts';
+  openStackLog(stackId, dateStr, entryId);
+}
+
 // ---- Builder ----
 function createStack() {
   const s = { id: uid(), name: 'Stack ' + (allStacks().length + 1), workoutIds: [], createdAt: Date.now() };

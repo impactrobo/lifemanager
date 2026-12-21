@@ -125,6 +125,24 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   await settle(page);
   check(await page.locator('.stack-member.open').count() === 0, 'tapping the open member collapses it', failures);
 
+  // ---- Home and the Day view: the Stack is ONE row ----
+  const dayRows = await page.evaluate(() => {
+    switchTab('home'); render();
+    const html = renderDayUntimedItems(todayStr());
+    const box = document.createElement('div'); box.innerHTML = html;
+    return [...box.querySelectorAll('.day-extra-row')].map(r => ({ name: r.querySelector('.day-extra-name').textContent.trim(),
+      meta: r.querySelector('.day-extra-meta').textContent.trim(), mark: !!r.querySelector('.stack-mark') }));
+  });
+  check(dayRows.length === 1 && dayRows[0].name === 'Leg Day' && dayRows[0].mark,
+    'Home / Day view list the stack as one marked row: ' + JSON.stringify(dayRows), failures);
+  check(dayRows[0] && /Stack/.test(dayRows[0].meta) && /1 of 4/.test(dayRows[0].meta), 'stack row shows progress: ' + (dayRows[0] && dayRows[0].meta), failures);
+  await settle(page);
+  await page.locator('.day-extra-row', { hasText: 'Leg Day' }).first().click();
+  await settle(page);
+  check(await page.evaluate(() => NAV.currentTab === 'train' && NAV.trainView.mode === 'stack'), 'tapping the Home row opens the Stack screen', failures);
+  const cmp = await page.evaluate(() => CAL_COMPARE_ROWS.find(r => r.label === 'WORKOUT').get(dayModel(todayStr())));
+  check(cmp && cmp.includes('Leg Day') && cmp.includes('stack-mark') && !cmp.includes('Hips'), 'Compare days shows the stack as one item: ' + cmp, failures);
+
   // ---- The rotation planner offers the stack, and shows it as one entry ----
   const planner = await page.evaluate((sid) => {
     const blank = renderPlanWorkoutEntry(0, { id: 'x', kind: 'workout', refId: null });
