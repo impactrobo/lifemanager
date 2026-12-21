@@ -388,8 +388,13 @@ on an architecture split + a large wave of Maximalist aesthetics.
   L-sit), each with a `res` default (and `hold` for the holds) that `assignLiftRef` applies when picked into an
   accessory exercise. New `RP_RES_TYPES.ring`: the set's weight column holds a strap NOTCH (a plain number, no
   unit conversion), pre-filled from last session and saved with the reps; the progression note says "move the
-  rings a notch harder"; `liftSetHistory()` skips ring-height entries so notches never become PRs. GZCL T3
-  slots still log load only. Covered by `test_ring_exercises.js`.
+  rings a notch harder"; `liftSetHistory()` skips ring-height entries so notches never become PRs. Covered by
+  `test_ring_exercises.js`.
+  - **GZCL T3 too (2026-12-21).** T3 slots gain `resType` ('weight' | 'ring', normalised in `loadState()`), set by
+    picking a ring lift or by a Weight / Ring height select per slot in the builder. The stage prompt asks for the
+    new NOTCH; APPLY queues an absolute `{ fromCycle, notch }` adjustment (not a `deltaLb`), which
+    `t3EffectiveRingNotch()` uses only while it's newer than the last logged notch — so a notch typed by hand
+    afterwards wins. Notches are never deload-scaled.
 - **GZCL T1/T2 lift search (2026-12-21).** The T1/T2 slots' `<select>` of the whole 100+ lift library is
   gone; they use T3's inline search field (`renderExerciseSearch`) with a `tier:<workoutId>:<tk>` token.
   Tapping in lists the lifts you have a max for (A-Z); typing searches everything, ranks lifts with a max

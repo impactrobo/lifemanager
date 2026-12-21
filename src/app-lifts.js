@@ -352,7 +352,13 @@ function assignLiftRef(ref, liftId) {
     const slot = (w.t3 || [])[Number(ref.id)];
     // `enabled` follows the name, as updateT3Name() has always done: picking a lift into an empty
     // slot is what switches that slot on.
-    if (slot) { slot.liftId = liftId; slot.name = lift.name; slot.enabled = true; if (lift.muscle) slot.muscle = lift.muscle; }
+    if (slot) {
+      slot.liftId = liftId; slot.name = lift.name; slot.enabled = true; if (lift.muscle) slot.muscle = lift.muscle;
+      // T3 logs load or ring height. A ring-height lift switches the slot to notches; any other pick
+      // goes back to load, except a bodyweight one (L-sit...), which leaves the slot's choice alone.
+      if (lift.res === 'ring') slot.resType = 'ring';
+      else if (lift.res !== 'bodyweight') slot.resType = 'weight';
+    }
   }
 }
 
@@ -673,6 +679,10 @@ function liftIdForLogEntry(workout, entryKey) {
 }
 
 function entryLoadIsRingHeight(workout, entryKey) {
+  if (entryKey.indexOf('t3_') === 0) {
+    const slot = ((workout && workout.t3) || [])[Number(entryKey.slice(3))];
+    return !!(slot && slot.resType === 'ring');
+  }
   const ex = ((workout && workout.exercises) || []).find(e => e.id === entryKey);
   return !!(ex && ex.resType === 'ring');
 }

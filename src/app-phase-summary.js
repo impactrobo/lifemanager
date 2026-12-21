@@ -34,7 +34,7 @@ function summaryEntryDef(w, entryKey, entry) {
     const slot = (w.t3 || [])[Number(entryKey.slice(3))];
     if (!slot) return null;
     const name = slot.liftId ? liftName(slot.liftId) : (slot.name || 'Accessory');
-    return { group: slot.liftId ? 'lift:' + slot.liftId : 'name:' + name.toLowerCase(), name, kind: 'weights' };
+    return { group: slot.liftId ? 'lift:' + slot.liftId : 'name:' + name.toLowerCase(), name, kind: slot.resType === 'ring' ? 'reps' : 'weights' };
   }
   // Exercise-list workouts.
   const ex = (w.exercises || []).find(x => x.id === entryKey);

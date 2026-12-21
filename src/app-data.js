@@ -867,7 +867,7 @@ function defaultWorkouts() {
     t2c: { enabled: false, categoryId: null },
     t2Revealed: 1,
     t1Revealed: 1,
-    t3: [0,1,2,3,4,5].map(() => ({ enabled: false, name: '', targetReps: null, muscle: null, adjustments: [] })),
+    t3: [0,1,2,3,4,5].map(() => ({ enabled: false, name: '', targetReps: null, muscle: null, resType: 'weight', adjustments: [] })),
     t3Revealed: 3,
     exerciseOrder: null, // lazily built by reconcileExerciseOrder() -- [[key], [key,key], ...]
   }));

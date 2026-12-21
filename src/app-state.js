@@ -704,6 +704,7 @@ function migrateState() {
       if (t.targetReps === undefined) t.targetReps = null;
       if (t.muscle === undefined) t.muscle = null;
       if (!Array.isArray(t.adjustments)) t.adjustments = [];
+      if (t.resType !== 'ring') t.resType = 'weight';   // 2026-12-21: 'ring' logs a strap notch
     });
     // Migrate older saves that predate progressive-reveal counters: start revealed at
     // whatever's already configured, so existing T2b/T2c/T3d-f setups don't vanish.
@@ -853,7 +854,7 @@ function blankGzclShape() {
     t2b: { enabled: false, liftId: null },
     t2c: { enabled: false, liftId: null },
     t2Revealed: 1, // how many of T2a/T2b/T2c are shown in Workout Builder (0-3)
-    t3: [0,1,2,3,4,5].map(() => ({ enabled: false, name: '', targetReps: null, muscle: null, adjustments: [] })),
+    t3: [0,1,2,3,4,5].map(() => ({ enabled: false, name: '', targetReps: null, muscle: null, resType: 'weight', adjustments: [] })),
     t3Revealed: 3, // how many of T3a-T3f are shown in Workout Builder (0-6)
     exerciseOrder: null, // lazily built by reconcileExerciseOrder() -- [[key], [key,key], ...]
   };
@@ -1205,12 +1206,30 @@ function t3HistoryBaseWeightLb(workoutId, entryKey, targetCycle) {
   }
   return null;
 }
+// Ring-height T3 (slot.resType 'ring'): the notch to show this session. Last logged notch, unless an
+// APPLY queued a new one after that session -- an adjustment holds an absolute `notch`, not a delta,
+// and only wins when it's newer than the session the base came from (a notch you then typed by hand
+// and logged replaces it). Null = needs a seed.
+function t3EffectiveRingNotch(workout, t3idx, entryKey, cycle) {
+  let base = null, baseCycle = 0;
+  for (let c = cycle - 1; c >= 1; c--) {
+    const log = progressionLogFor(c, workout.id);
+    const s0 = log && log.entries[entryKey] && log.entries[entryKey].sets && log.entries[entryKey].sets[0];
+    if (s0 && s0.weight !== '' && s0.weight !== undefined && s0.weight !== null) { base = s0.weight; baseCycle = c; break; }
+  }
+  // The newest queued notch after the base session and in effect by this cycle.
+  const queued = (workout.t3[t3idx].adjustments || [])
+    .filter(a => a.notch != null && a.fromCycle <= cycle && a.fromCycle > baseCycle)
+    .sort((a, b) => a.fromCycle - b.fromCycle)
+    .pop();
+  return queued ? queued.notch : base;
+}
 function t3EffectiveWeightLb(workout, t3idx, entryKey, cycle) {
   const base = t3HistoryBaseWeightLb(workout.id, entryKey, cycle);
   if (base === null) return null; // needs seed
   const adjustments = Array.isArray(workout.t3[t3idx].adjustments) ? workout.t3[t3idx].adjustments : [];
   let total = base;
-  adjustments.forEach(a => { if (a.fromCycle <= cycle) total += a.deltaLb; });
+  adjustments.forEach(a => { if (a.fromCycle <= cycle && a.deltaLb != null) total += a.deltaLb; });
   return total;
 }
 

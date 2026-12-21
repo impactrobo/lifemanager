@@ -1178,10 +1178,16 @@ function renderWeightWorkoutEditor(w) {
               ${t.muscle ? `<div style="width:12px; height:12px; border-radius:50%; background:${muscleColor(t.muscle)}; border:1px solid rgba(0,0,0,0.2); flex-shrink:0;" title="${t.muscle}"></div>` : ''}
             </div>
             ${/* LIFT link hidden: the search above always ends in a library lift. */''}
-            <select onchange="updateT3Muscle('${w.id}',${ti},this.value || null)">
-              <option value="" ${!t.muscle ? 'selected' : ''}>&mdash; muscle &mdash;</option>
-              ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
-            </select>
+            <div class="field-row">
+              <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} muscle" onchange="updateT3Muscle('${w.id}',${ti},this.value || null)">
+                <option value="" ${!t.muscle ? 'selected' : ''}>&mdash; muscle &mdash;</option>
+                ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
+              </select>
+              <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} resistance" onchange="updateT3ResType('${w.id}',${ti},this.value)">
+                <option value="weight" ${t.resType!=='ring'?'selected':''}>Weight</option>
+                <option value="ring" ${t.resType==='ring'?'selected':''}>Ring height</option>
+              </select>
+            </div>
             ${renderTierTempoField(w.id, 't3:' + ti, t.tempo)}
             ${renderCuesRow('t3:' + w.id + ':' + ti)}
           </div>`).join('')}
@@ -1662,6 +1668,12 @@ function updateT3Name(id, idx, val) {
   const w = getWorkout(id);
   w.t3[idx].name = val;
   w.t3[idx].enabled = !!val;
+  saveState(); render();
+}
+// 'weight' or 'ring' (a strap notch per set). Picking a ring-height lift sets this for you.
+function updateT3ResType(id, idx, val) {
+  const w = getWorkout(id);
+  w.t3[idx].resType = val === 'ring' ? 'ring' : 'weight';
   saveState(); render();
 }
 function updateT3Muscle(id, idx, val) {
