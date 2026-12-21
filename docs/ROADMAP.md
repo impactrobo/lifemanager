@@ -383,6 +383,13 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Ring exercises + "Ring height" resistance (2026-12-21).** 14 ring lifts in `LIFT_LIBRARY` (rows, pull/chin-ups,
+  muscle-up, face pull, curl, dips, push-ups, archer push-up, fly, triceps extension, support hold, fallout,
+  L-sit), each with a `res` default (and `hold` for the holds) that `assignLiftRef` applies when picked into an
+  accessory exercise. New `RP_RES_TYPES.ring`: the set's weight column holds a strap NOTCH (a plain number, no
+  unit conversion), pre-filled from last session and saved with the reps; the progression note says "move the
+  rings a notch harder"; `liftSetHistory()` skips ring-height entries so notches never become PRs. GZCL T3
+  slots still log load only. Covered by `test_ring_exercises.js`.
 - **GZCL T1/T2 lift search (2026-12-21).** The T1/T2 slots' `<select>` of the whole 100+ lift library is
   gone; they use T3's inline search field (`renderExerciseSearch`) with a `tier:<workoutId>:<tk>` token.
   Tapping in lists the lifts you have a max for (A-Z); typing searches everything, ranks lifts with a max

@@ -89,7 +89,8 @@ const RP_SET_TYPES = {
   hold:     { label: 'Hold (time)', short: 'HLD' },
   negative: { label: 'Negatives',  short: 'NEG' },
 };
-const RP_RES_TYPES = { weight: 'Weight', band: 'Band', bodyweight: 'Bodyweight' };
+// 'ring': the set's weight column holds a strap notch number (ring height), not a load.
+const RP_RES_TYPES = { weight: 'Weight', band: 'Band', bodyweight: 'Bodyweight', ring: 'Ring height' };
 const MAX_RP_EXERCISES = 8;
 // Mobility and warm-up routines run long (Molding Mobility's joint circuit is 17 drills), and a drill
 // there is a minute, not a working set -- the 8-exercise cap is about lifting sessions.
