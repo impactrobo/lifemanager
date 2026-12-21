@@ -172,6 +172,12 @@ STATE = {
     ...        // measured SINCE the goal started; the lifetime best shows alongside as context.
                // No projection: strength and cardio move in steps and stalls
   ],
+  stacks: [                // several workouts done as one ("Leg Day" = warm-up -> mobility -> lift ->
+    { id, name,            // cardio), added 2026-12-21. Placed in a rotation as a plan entry
+      workoutIds,          // { kind: 'stack', refId }; rawPlannedWorkoutsOn() expands it into one
+      createdAt },         // { kind: 'workout', stackId, stackEntryId } per member, so each member
+  ],                       // still logs to its own history. Order = the order you do them. See
+                           // src/app-stacks.js.
   skills: [                // anything you're learning. Guitar became the first one on 2026-09-15;
     { id, name,            // STATE.life.guitar is kept as the fallback rather than deleted --
       color,               // see src/app-skill-templates.js. `color` is assigned by

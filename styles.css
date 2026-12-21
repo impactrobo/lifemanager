@@ -4029,3 +4029,30 @@ textarea.tmpl-input { line-height: 1.5; }
 .sk-step.sk-done { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .sk-step.sk-cur { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .sk-now { font-size: 12px; color: var(--text); }
+
+/* ---- Stacks (src/app-stacks.js): several workouts done as one ---- */
+.stack-card { display: block; width: 100%; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.stack-card-open { cursor: default; }
+.stack-member-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border-soft); }
+.stack-member-row:last-child { border-bottom: 0; }
+.stack-member-n { width: 20px; flex: none; font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
+.stack-member-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.stack-member-name i, .stack-member-title i { font-style: normal; font-size: 10px; color: var(--text-faint); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.stack-cell-count { font-size: 10px; color: var(--text-faint); font-family: var(--font-mono); }
+
+.stack-member { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.stack-member.open { border-color: var(--accent); }
+.stack-member-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 12px; text-align: left;
+  background: none; border: 0; color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.stack-member-title { flex: 1 1 auto; min-width: 0; }
+.stack-step {
+  width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); font-size: 12px; font-family: var(--font-mono); color: var(--text-dim);
+}
+.stack-member-done .stack-step { border-color: var(--good); color: var(--good); }
+.stack-member-partial .stack-step { border-color: var(--accent); color: var(--accent); }
+.stack-chev { color: var(--text-faint); flex: none; }
+.stack-member-body { border-top: 1px solid var(--border-soft); padding: 0 10px 10px; }
+.stack-member-body > .screen { padding: 10px 0 0; }
