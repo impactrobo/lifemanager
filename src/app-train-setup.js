@@ -520,12 +520,18 @@ function renderWorkoutBuilder() {
     VIEW.builderSelected[VIEW.builderType] = list.length ? list[0].id : null;
   }
 
+  // The selected button's icon is accent-on-accent unless it's recoloured: `.active` lets the
+  // `.unit-toggle button.active .ic` rule in styles.css paint it in the button's ink instead.
+  const typeBtn = (type, ic, label) => {
+    const on = VIEW.builderType === type;
+    return `<button class="${on ? 'active' : ''}" style="flex:1 1 45%; ${on ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('${type}')"><span class="ic">${icon(ic)}</span>${label}</button>`;
+  };
   const typeToggle = `
     <div class="unit-toggle" style="margin-bottom:16px; width:100%; display:flex; flex-wrap:wrap; gap:6px;">
-      <button style="flex:1 1 45%; ${VIEW.builderType==='weights' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('weights')"><span class="ic">${icon('exercise')}</span>WEIGHTS</button>
-      <button style="flex:1 1 45%; ${VIEW.builderType==='cardio' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('cardio')"><span class="ic">${icon('progress')}</span>CARDIO</button>
-      <button style="flex:1 1 45%; ${VIEW.builderType==='mobility' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('mobility')"><span class="ic">${icon('mobility')}</span>MOBILITY</button>
-      <button style="flex:1 1 45%; ${VIEW.builderType==='warmup' ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('warmup')"><span class="ic">${icon('warmup')}</span>WARMUP</button>
+      ${typeBtn('weights', 'exercise', 'STRENGTH')}
+      ${typeBtn('cardio', 'progress', 'CARDIO')}
+      ${typeBtn('mobility', 'mobility', 'MOBILITY')}
+      ${typeBtn('warmup', 'warmup', 'WARMUP')}
     </div>`;
 
   if (UI.builderPresetPickerOpen) return typeToggle + renderPresetPicker(VIEW.builderType);

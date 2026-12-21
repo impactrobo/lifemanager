@@ -109,6 +109,16 @@ const CONTRACTS = [
         : `ink ${cs.color} on ${cs.backgroundColor} is too close to read`;
     } },
 
+  // Icons paint themselves var(--accent); a selected toggle is filled var(--accent) (the workout
+  // builder's type toggle sets that fill inline). Unrecoloured, the icon vanished into it.
+  { name: 'a selected toggle\'s icon is not accent-on-accent',
+    html: '<div class="unit-toggle"><button class="active" style="background:var(--accent); color:#17181b;"><span class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M7 12h10" stroke="var(--accent)"/></svg></span>X</button></div>',
+    probe: '.ic path',
+    assert: (cs, ctx) => {
+      const bg = getComputedStyle(ctx.el.closest('button')).backgroundColor;
+      return cs.stroke !== bg ? null : `icon stroke ${cs.stroke} matches the button fill`;
+    } },
+
   // ---- Shape 3: a component's own signal survives the theme layer ----
   // Aesthetics restate .panel's border at (0,2,0). The rung tint moved to a custom property and a
   // ::before stripe precisely so a theme could repaint the border without erasing the signal.

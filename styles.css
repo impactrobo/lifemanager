@@ -159,6 +159,10 @@ body[data-handed="left"] .topbar .nav-btns { left: auto; right: 16px; }
   font-weight: 600; font-family: var(--font-mono);
 }
 .unit-toggle button.active { background: var(--accent); color: #16171a; }
+/* Icons paint themselves in var(--accent), which vanishes on the accent fill of a selected button:
+   follow the button's ink instead (same trick as the tabbar). */
+.unit-toggle button.active .ic svg [fill]:not([fill="none"]) { fill: currentColor; }
+.unit-toggle button.active .ic svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
 
 /* ---------- Screen container ---------- */
 .screen { padding: 14px 16px 24px; max-width: 640px; margin: 0 auto; }
