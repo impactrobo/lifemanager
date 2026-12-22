@@ -2004,7 +2004,7 @@ function addEntryIngredient(foodId) {
   const e = openEntryRecord();
   const food = foodById(foodId);
   if (!e || !food) return;
-  ensureRecipeIngredients(e).push({ id: uid(), foodId, qty: food.unit === 'count' ? 1 : 100, unit: food.base });
+  ensureRecipeIngredients(e).push({ id: uid(), foodId, ...startingPortion(food) });
   VIEW.entryIngredientQuery = '';
   const box = document.getElementById('entryIngredientResults'); if (box) box.innerHTML = '';
   const search = /** @type {HTMLInputElement} */ (document.getElementById('entryIngredientSearch')); if (search) search.value = '';
@@ -2030,6 +2030,8 @@ function updateEntryIngredientUnit(id, v) {
   const e = openEntryRecord();
   const it = e && recipeIngredients(e).find(i => i.id === id);
   if (!it) return;
+  const food = foodById(it.foodId);
+  if (food) it.qty = convertFoodQty(food, it.qty, it.unit, v);
   it.unit = v;
   touchEntry(e); saveState();
   renderEntryIngredientRows();
@@ -2047,14 +2049,13 @@ function renderEntryIngredientRows() {
   host.innerHTML = items.map(it => {
     const food = foodById(it.foodId);
     if (!food) return '';
-    const isCount = food.unit === 'count';
-    const opts = mealUnitOptions(food);
+    const isCount = food.unit === 'count' && !food.sizes;
     return `<div class="recipe-ing-row">
       <span class="recipe-ing-name">${escapeHtml(food.name)}</span>
       <input type="number" min="0" step="any" value="${it.qty}" class="recipe-ing-qty" onchange="updateEntryIngredientQty('${it.id}',this.value)">
       ${isCount
         ? `<span class="recipe-ing-unit">${escapeHtml(food.itemLabel)}${(Number(it.qty) || 0) === 1 ? '' : 's'}</span>`
-        : `<select class="recipe-ing-unit" onchange="updateEntryIngredientUnit('${it.id}',this.value)">${opts.map(o => `<option value="${o.value}" ${it.unit === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`}
+        : `<select class="recipe-ing-unit" onchange="updateEntryIngredientUnit('${it.id}',this.value)">${foodUnitOptionsHtml(food, it.unit)}</select>`}
       <button class="icon-btn" style="flex-shrink:0; color:var(--bad);" onclick="removeEntryIngredient('${it.id}')" title="Remove">${icon('close')}</button>
     </div>`;
   }).join('') + renderRecipeMacroTotals(e, totals);
@@ -2340,7 +2341,7 @@ function renderRecipeCardBody(e) {
     ${meta.length ? `<div class="recipe-meta">${meta.join(' &middot; ')}</div>` : ''}
     ${items.length ? `<div class="recipe-ing-list">${items.map(it => {
       const f = foodById(it.foodId);
-      return f ? `<span class="recipe-ing-pill">${escapeHtml(f.name)} <b>${it.qty}${f.unit === 'count' ? '' : escapeHtml(it.unit)}</b></span>` : '';
+      return f ? `<span class="recipe-ing-pill">${escapeHtml(f.name)} <b>${it.qty}${foodPortionGrams(f, it.unit) != null ? ' ' + escapeHtml(foodAmountLabel(f, it.qty, it.unit)) : f.unit === 'count' ? '' : escapeHtml(it.unit)}</b></span>` : '';
     }).join('')}</div>` : ''}
     ${/* The card's ADD buttons retire once both scales are imported, so without this a recipe whose
           meals have fallen behind says nothing at all from the list. One mark, no action: opening

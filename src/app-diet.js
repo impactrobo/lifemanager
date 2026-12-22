@@ -85,8 +85,7 @@ function addFoodToMeal(foodId) {
   if (!VIEW.mealBuilderDraft) return;
   const food = foodById(foodId);
   if (!food) return;
-  const unit = defaultMealUnitFor(food);
-  VIEW.mealBuilderDraft.items.push({ id: uid(), foodId, qty: defaultQtyForUnit(unit), unit });
+  VIEW.mealBuilderDraft.items.push({ id: uid(), foodId, ...startingPortion(food) });
   VIEW.mealBuilderDraft.activeCategory = null; // close the dropdown once a food is picked
   VIEW.mealBuilderDraft.searchQuery = ''; // and reset the search box back to the category picker
   render();
@@ -114,6 +113,8 @@ function updateMealItemUnit(itemId, val) {
   if (!VIEW.mealBuilderDraft) return;
   const item = VIEW.mealBuilderDraft.items.find(it => it.id === itemId);
   if (!item) return;
+  const food = foodById(item.foodId);
+  if (food) item.qty = convertFoodQty(food, item.qty, item.unit, val);
   item.unit = val;
   render();
 }
@@ -140,13 +141,10 @@ function setMealUnitSystem(sys) {
     VIEW.mealBuilderDraft.items.forEach(it => {
       const food = foodById(it.foodId);
       if (!food || food.unit === 'count') return;
-      const qty = Number(it.qty) || 0;
-      const oldFactor = food.unit === 'weight' ? (WEIGHT_TO_G[it.unit] || 1) : (VOLUME_TO_ML[it.unit] || 1);
-      const baseAmount = qty * oldFactor;
+      if (foodPortionGrams(food, it.unit) != null) return;   // a medium banana is one in either system
       const newUnit = defaultMealUnitFor(food);
-      const newFactor = food.unit === 'weight' ? (WEIGHT_TO_G[newUnit] || 1) : (VOLUME_TO_ML[newUnit] || 1);
+      it.qty = convertFoodQty(food, it.qty, it.unit, newUnit);
       it.unit = newUnit;
-      it.qty = Math.round((baseAmount / newFactor) * 100) / 100;
     });
   }
   render();
@@ -275,8 +273,7 @@ function renderMealItemRow(item) {
   const food = foodById(item.foodId);
   if (!food) return '';
   const macro = computeItemMacro(item);
-  const isCount = food.unit === 'count';
-  const unitOpts = mealUnitOptions(food);
+  const isCount = food.unit === 'count' && !food.sizes;
   return `<div class="panel">
     <div class="field-row">
       <label class="field" style="flex:2;"><span class="lbl">${escapeHtml(food.name)}</span>
@@ -284,7 +281,7 @@ function renderMealItemRow(item) {
           <input type="number" min="0" step="any" value="${item.qty}" style="flex:1;" onchange="updateMealItemQty('${item.id}',this.value)">
           ${isCount
             ? `<span style="font-size:12px; color:var(--text-dim); flex:1; display:flex; align-items:center;">${escapeHtml(food.itemLabel)}${(Number(item.qty)||0)===1?'':'s'}</span>`
-            : `<select onchange="updateMealItemUnit('${item.id}',this.value)" style="flex:1;">${unitOpts.map(o => `<option value="${o.value}" ${item.unit===o.value?'selected':''}>${o.label}</option>`).join('')}</select>`}
+            : `<select onchange="updateMealItemUnit('${item.id}',this.value)" style="flex:1;">${foodUnitOptionsHtml(food, item.unit)}</select>`}
         </div>
       </label>
       <button class="icon-btn" style="align-self:flex-end; margin-bottom:10px; color:var(--bad);" onclick="removeMealItem('${item.id}')" title="Remove">${icon('close')}</button>
@@ -801,8 +798,7 @@ function addFoodToLog(foodId) {
   ensureDietLogState();
   const food = foodById(foodId);
   if (!food) return;
-  const unit = defaultMealUnitFor(food);
-  dietLogEntriesFor(NAV.dietLogDate).push({ id: uid(), foodId, qty: defaultQtyForUnit(unit), unit });
+  dietLogEntriesFor(NAV.dietLogDate).push({ id: uid(), foodId, ...startingPortion(food) });
   VIEW.dietLogActiveCategory = null; VIEW.dietLogSearchQuery = '';
   saveState();
   render();
@@ -886,6 +882,8 @@ function updateLogItemUnit(itemId, val) {
   ensureDietLogState();
   const item = dietLogEntriesFor(NAV.dietLogDate).find(it => it.id === itemId);
   if (!item) return;
+  const food = foodById(item.foodId);
+  if (food) item.qty = convertFoodQty(food, item.qty, item.unit, val);
   item.unit = val;
   saveState();
   render();
@@ -914,8 +912,7 @@ function renderLogItemRow(item) {
   const food = foodById(item.foodId);
   if (!food) return '';
   const macro = computeItemMacro(item);
-  const isCount = food.unit === 'count';
-  const unitOpts = mealUnitOptions(food);
+  const isCount = food.unit === 'count' && !food.sizes;
   return `<div class="panel">
     <div class="field-row">
       <label class="field" style="flex:2;"><span class="lbl">${escapeHtml(food.name)}</span>
@@ -923,7 +920,7 @@ function renderLogItemRow(item) {
           <input type="number" min="0" step="any" value="${item.qty}" style="flex:1;" onchange="updateLogItemQty('${item.id}',this.value)">
           ${isCount
             ? `<span style="font-size:12px; color:var(--text-dim); flex:1; display:flex; align-items:center;">${escapeHtml(food.itemLabel)}${(Number(item.qty)||0)===1?'':'s'}</span>`
-            : `<select onchange="updateLogItemUnit('${item.id}',this.value)" style="flex:1;">${unitOpts.map(o => `<option value="${o.value}" ${item.unit===o.value?'selected':''}>${o.label}</option>`).join('')}</select>`}
+            : `<select onchange="updateLogItemUnit('${item.id}',this.value)" style="flex:1;">${foodUnitOptionsHtml(food, item.unit)}</select>`}
         </div>
       </label>
       <button class="icon-btn" style="align-self:flex-end; margin-bottom:10px; color:var(--bad);" onclick="removeLogItem('${item.id}')" title="Remove">${icon('close')}</button>
@@ -1407,7 +1404,7 @@ function renderPlanMealEntry(day, entry) {
         ${meal.items.map(it => {
           const food = foodById(it.foodId);
           if (!food) return '';
-          const unitLabel = food.unit === 'count' ? (food.itemLabel + ((Number(it.qty) || 0) === 1 ? '' : 's')) : it.unit;
+          const unitLabel = foodAmountLabel(food, it.qty, it.unit);
           return `<div class="row"><span style="font-size:12px; color:var(--text-dim);">${escapeHtml(food.name)}</span><span style="font-size:12px; color:var(--text-faint);">${it.qty} ${escapeHtml(unitLabel)}</span></div>`;
         }).join('')}
       </div>` : ''}

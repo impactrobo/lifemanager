@@ -80,6 +80,7 @@ const MATCH_SIZE_WORDS = {
   small: 'small', sm: 'small',
   medium: 'medium', med: 'medium',
   large: 'large', lg: 'large', big: 'large',
+  jumbo: 'jumbo',
 };
 // The size assumed when a line just counts — "2 onions". Stated here rather than buried in the
 // resolver because it is a guess the app makes on your behalf, and the one most likely to be
@@ -386,12 +387,21 @@ function combineShoppingItems(entries) {
       unconverted.get(key).qty += qty;
       return;
     }
-    if (!byFood.has(food.id)) byFood.set(food.id, { food, base: 0 });
-    byFood.get(food.id).base += base;
+    if (!byFood.has(food.id)) byFood.set(food.id, { food, base: 0, unit });
+    const sum = byFood.get(food.id);
+    sum.base += base;
+    if (sum.unit !== unit) sum.unit = null;   // more than one unit: only the total means anything
   });
   const out = [];
-  byFood.forEach(({ food, base }) => {
-    if (food.unit === 'count') {
+  byFood.forEach(({ food, base, unit }) => {
+    if (food.unit === 'count' && food.sizes) {
+      // Eggs all of one size stay that size ("8 jumbo eggs", not "10.08 eggs"). Mixed sizes become
+      // standard ones, rounded UP, since a shop won't sell you 0.08 of an egg.
+      const each = foodPortionGrams(food, unit);
+      const sized = each != null && each !== food.itemAmount;
+      const n = Math.round((base / (sized ? each : food.itemAmount)) * 100) / 100;
+      out.push({ food, qty: Math.ceil(n), unit: sized ? unit : 'item' });
+    } else if (food.unit === 'count') {
       const items = food.itemAmount ? base / food.itemAmount : 0;
       out.push({ food, qty: Math.round(items * 100) / 100, unit: 'item' });
     } else {
@@ -403,7 +413,7 @@ function combineShoppingItems(entries) {
 }
 function shoppingItemLabel(row) {
   const unitLabel = row.food.unit === 'count'
-    ? (row.food.itemLabel + (row.qty === 1 ? '' : 's'))
+    ? foodAmountLabel(row.food, row.qty, row.unit)
     : row.unit;
   return `${row.food.name} — ${row.qty} ${unitLabel}`;
 }

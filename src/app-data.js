@@ -238,7 +238,7 @@ const FOOD_DB = [
   // Recipe staples, 2026-09-28. See the "Recipe staples" note below FOOD_DB for why these are here.
   { id: 'pork_sausage', name: 'Sausage, pork, cooked', category: 'meat', unit: 'weight', base: 'g', per100: { cal: 339, protein: 19, carb: 1.5, fat: 29, fiber: 0, sodium: 749, potassium: 291, calcium: 12, iron: 1.2, magnesium: 17, vitaminC: 1, vitaminD: 0.6, vitaminB12: 1 }, counts: { link: 75, sausage: 75 }, approx: true },
   // ---- Eggs & Dairy ----
-  { id: 'eggs_whole', name: 'Eggs, whole, cooked', category: 'dairy', unit: 'count', base: 'g', itemAmount: 50, itemLabel: 'egg', per100: { cal: 155, protein: 13, carb: 1.1, fat: 11, fiber: 0, sodium: 124, potassium: 126, calcium: 50, iron: 1.2, magnesium: 10, vitaminC: 0, vitaminD: 2, vitaminB12: 0.9 }, sizes: { small: 38, medium: 44, large: 50 } },
+  { id: 'eggs_whole', name: 'Eggs, whole, cooked', category: 'dairy', unit: 'count', base: 'g', itemAmount: 50, itemLabel: 'egg', per100: { cal: 155, protein: 13, carb: 1.1, fat: 11, fiber: 0, sodium: 124, potassium: 126, calcium: 50, iron: 1.2, magnesium: 10, vitaminC: 0, vitaminD: 2, vitaminB12: 0.9 }, sizes: { small: 38, medium: 44, large: 50, jumbo: 63 } },
   { id: 'egg_yolk', name: 'Egg yolk only', category: 'dairy', unit: 'count', base: 'g', itemAmount: 17, itemLabel: 'yolk', per100: { cal: 322, protein: 16, carb: 3.6, fat: 27, fiber: 0, sodium: 48, potassium: 109, calcium: 129, iron: 2.7, magnesium: 5, vitaminC: 0, vitaminD: 5.4, vitaminB12: 1.9 } },
   { id: 'greek_yogurt', name: 'Greek yogurt, plain, nonfat', category: 'dairy', unit: 'weight', base: 'g', density: 1.04, per100: { cal: 59, protein: 10, carb: 3.6, fat: 0.4, fiber: 0, sodium: 36, potassium: 141, calcium: 110, iron: 0.1, magnesium: 11, vitaminC: 0, vitaminD: 0, vitaminB12: 0.5 } },
   { id: 'cottage_cheese', name: 'Cottage cheese, low-fat', category: 'dairy', unit: 'weight', base: 'g', density: 0.95, per100: { cal: 81, protein: 11, carb: 3.4, fat: 2.3, fiber: 0, sodium: 364, potassium: 104, calcium: 83, iron: 0.1, magnesium: 5, vitaminC: 0, vitaminD: 0, vitaminB12: 0.4 } },
@@ -280,6 +280,7 @@ const FOOD_DB = [
   { id: 'sweet_potato', name: 'Sweet potato, cooked', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 90, protein: 2, carb: 21, fat: 0.1, fiber: 3.3, sodium: 36, potassium: 337, calcium: 38, iron: 0.7, magnesium: 27, vitaminC: 19.6, vitaminD: 0, vitaminB12: 0 }, sizes: { small: 60, medium: 114, large: 180 } },
   { id: 'carrots', name: 'Carrots, raw', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 41, protein: 0.9, carb: 10, fat: 0.2, fiber: 2.8, sodium: 69, potassium: 320, calcium: 33, iron: 0.3, magnesium: 12, vitaminC: 5.9, vitaminD: 0, vitaminB12: 0 }, sizes: { small: 46, medium: 61, large: 72 } },
   { id: 'spinach', name: 'Spinach, cooked', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 23, protein: 3, carb: 3.6, fat: 0.3, fiber: 2.4, sodium: 70, potassium: 466, calcium: 136, iron: 3.6, magnesium: 87, vitaminC: 9.8, vitaminD: 0, vitaminB12: 0 } },
+  { id: 'spinach_raw', name: 'Spinach, fresh, raw', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 23, protein: 2.9, carb: 3.6, fat: 0.4, fiber: 2.2, sodium: 79, potassium: 558, calcium: 99, iron: 2.7, magnesium: 79, vitaminC: 28, vitaminD: 0, vitaminB12: 0 }, approx: true },
   { id: 'kale', name: 'Kale, cooked', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 28, protein: 2, carb: 6, fat: 0.4, fiber: 2, sodium: 29, potassium: 348, calcium: 254, iron: 1.5, magnesium: 23, vitaminC: 41, vitaminD: 0, vitaminB12: 0 } },
   { id: 'collard_greens', name: 'Collard greens, cooked', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 32, protein: 2.5, carb: 5.7, fat: 0.6, fiber: 4, sodium: 20, potassium: 213, calcium: 232, iron: 0.9, magnesium: 15, vitaminC: 23, vitaminD: 0, vitaminB12: 0 } },
   { id: 'broccoli', name: 'Broccoli, cooked', category: 'veggies', unit: 'weight', base: 'g', per100: { cal: 35, protein: 2.4, carb: 7, fat: 0.4, fiber: 3.3, sodium: 33, potassium: 293, calcium: 40, iron: 0.7, magnesium: 21, vitaminC: 65, vitaminD: 0, vitaminB12: 0 }, counts: { head: 608, crown: 608 } },
@@ -470,7 +471,7 @@ function foodPortionGrams(food, unit) {
 }
 // The units a food can be counted in, natural ones first. Order matters: mealUnitOptions() appends
 // these AFTER the measured units, so defaultMealUnitFor() still lands on grams.
-const FOOD_SIZE_ORDER = ['small', 'medium', 'large'];
+const FOOD_SIZE_ORDER = ['small', 'medium', 'large', 'jumbo'];
 function foodPortionUnits(food) {
   if (!food) return [];
   const counts = food.counts ? Object.keys(food.counts) : [];
@@ -495,7 +496,10 @@ function foodBaseAmount(food, qty, unit) {
   // (eggs) can have sizes as well as its own item.
   const portion = foodPortionGrams(food, unit);
   if (portion != null) return qty * portion;
-  if (food.unit === 'count') return unit === 'item' ? qty * (food.itemAmount || 0) : null;
+  // `food.base` counts as an item too: until 2026-12-22 the recipe editor saved an added egg as
+  // {qty: 1, unit: 'g'} while showing "1 egg", so it was totalled as one gram. Nothing else ever
+  // stores a base unit on a count food (foodAcceptsUnit() refuses it).
+  if (food.unit === 'count') return unit === 'item' || unit === food.base ? qty * (food.itemAmount || 0) : null;
   if (food.unit === 'weight') {
     if (WEIGHT_TO_G[unit] != null) return qty * WEIGHT_TO_G[unit];
     if (VOLUME_TO_ML[unit] != null && food.density) return qty * VOLUME_TO_ML[unit] * food.density;
@@ -504,6 +508,55 @@ function foodBaseAmount(food, qty, unit) {
   if (VOLUME_TO_ML[unit] != null) return qty * VOLUME_TO_ML[unit];
   if (WEIGHT_TO_G[unit] != null && food.density) return (qty * WEIGHT_TO_G[unit]) / food.density;
   return null;
+}
+// ---- One piece, not 100 g (2026-12-22) ----
+// The piece a food is picked up in: a medium banana, a clove, a slice, a large egg. null when it has
+// none, or when its only unit is far more than anyone eats at once -- a head of cabbage, a stick of
+// butter. Those stay on offer in the dropdown but are a bad thing to start from.
+const FOOD_BULK_UNITS = ['head', 'crown', 'stick'];
+function foodPieceUnit(food) {
+  const units = foodPortionUnits(food).filter(u => !FOOD_BULK_UNITS.includes(u));
+  if (!units.length) return null;
+  if (food.unit === 'count') return units.find(u => food.sizes && food.sizes[u] === food.itemAmount) || null;
+  return units.includes('medium') ? 'medium' : units[0];
+}
+// What a food goes in as when it is picked from a list. Separate from defaultMealUnitFor(), which
+// is what a recipe line with no unit means and must stay the measured one.
+function startingPortion(food) {
+  const piece = foodPieceUnit(food);
+  if (piece) return { qty: 1, unit: piece };
+  const unit = defaultMealUnitFor(food);
+  return { qty: defaultQtyForUnit(unit), unit };
+}
+// The same amount of food in another unit, so changing the dropdown never changes the meal. A blank
+// or unconvertible amount is left as typed.
+function convertFoodQty(food, qty, from, to) {
+  if (qty === '' || qty == null) return qty;
+  const base = foodBaseAmount(food, Number(qty) || 0, from);
+  const per = foodBaseAmount(food, 1, to);
+  if (base == null || !per) return qty;
+  const n = base / per;
+  return n < 1 ? Math.round(n * 1000) / 1000 : Math.round(n * 100) / 100;
+}
+// The <option>s for a food's unit dropdown. A sized count food (eggs) lists its sizes only: its
+// plain item IS one of them, so "eggs" beside "large" would be the same choice twice. A unit from
+// the other measuring system is added rather than letting the dropdown show the wrong one.
+function foodUnitOptionsHtml(food, unit) {
+  let opts = mealUnitOptions(food);
+  let current = unit;
+  if (food.unit === 'count' && food.sizes) {
+    opts = opts.filter(o => o.value !== 'item');
+    if (foodPortionGrams(food, unit) == null) current = foodPieceUnit(food);
+  }
+  if (current && !opts.some(o => o.value === current)) opts = opts.concat({ value: current, label: current });
+  return opts.map(o => `<option value="${o.value}" ${o.value === current ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+}
+// The word after the number: "2 jumbo eggs", "3 slices", "1 medium", "200 g".
+function foodAmountLabel(food, qty, unit) {
+  const s = (Number(qty) || 0) === 1 ? '' : 's';
+  const sized = !!(food.sizes && food.sizes[unit] != null);
+  if (food.unit === 'count') return (sized ? unit + ' ' : '') + food.itemLabel + s;
+  return food.counts && food.counts[unit] != null ? unit + s : unit;
 }
 function computeItemMacro(item) {
   const food = foodById(item.foodId);
