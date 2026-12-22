@@ -408,7 +408,7 @@ on an architecture split + a large wave of Maximalist aesthetics.
   the day it expands into ordinary member entries (`expandStackPlanEntries` in `rawPlannedWorkoutsOn`), so
   completion, Home, swaps and each member's own log history are untouched. The WORKOUTS grid draws one tile for
   it, opening a combined screen: every member a collapsible header, one open at a time (the logging handlers
-  read the open member's cycle), first unfinished one open, finished ones checked. Home, the Day view and Compare
+  read the open member's cycle), all closed to start (2026-12-22), finished ones checked. Home, the Day view and Compare
   days list a Stack as ONE row (`dayWorkoutItems`, ☰-marked, "n of N done", opens the Stack screen). Not yet: a
   Stack has no time-of-day slot in the scheduler. Covered by
   `test_stacks.js`.
