@@ -139,7 +139,7 @@ const LIFT_LIBRARY = [
   // ---- Forearms ----
   { id: 'bb-wrist-curl', name: 'Barbell Wrist Curl', short: 'Wrist Curl', muscle: 'Forearms' },
   { id: 'bb-reverse-curl', name: 'Barbell Reverse Curl', short: 'Rev Curl', muscle: 'Forearms' },
-  { id: 'dead-hang', name: 'Dead Hang', short: 'Dead Hang', muscle: 'Forearms', res: 'bodyweight' },
+  { id: 'dead-hang', name: 'Dead Hang', short: 'Dead Hang', muscle: 'Forearms', res: 'bodyweight', hold: true },
   { id: 'wrist-roller', name: 'Wrist Roller', short: 'Wrist Roller', muscle: 'Forearms' },
 
   // ---- Calves ----
@@ -150,7 +150,7 @@ const LIFT_LIBRARY = [
   // ---- Abs ----
   { id: 'cable-crunch', name: 'Cable Crunch', short: 'Cable Crunch', muscle: 'Abs' },
   { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', short: 'Hang Leg Raise', muscle: 'Abs', res: 'bodyweight' },
-  { id: 'plank', name: 'Plank', short: 'Plank', muscle: 'Abs', res: 'bodyweight' },
+  { id: 'plank', name: 'Plank', short: 'Plank', muscle: 'Abs', res: 'bodyweight', hold: true },
   { id: 'ab-wheel', name: 'Ab Wheel Rollout', short: 'Ab Wheel', muscle: 'Abs', res: 'bodyweight' },
   { id: 'decline-sit-up', name: 'Decline Sit-Up', short: 'Decline Sit-Up', muscle: 'Abs', res: 'bodyweight' },
   { id: 'pallof-press', name: 'Cable Pallof Press', short: 'Pallof', muscle: 'Abs' },
@@ -351,6 +351,8 @@ function assignLiftRef(ref, liftId) {
       if (lift.res && RP_RES_TYPES[lift.res]) ex.resType = lift.res;
       else if (prev && prev.res && ex.resType === prev.res) ex.resType = 'weight';
       if (lift.hold && ex.setType !== 'hold') ex.setType = 'hold';
+      // ...and the same for a hold that only came from the previous lift (Plank -> Ab Wheel).
+      else if (!lift.hold && prev && prev.hold && ex.setType === 'hold') ex.setType = 'straight';
     }
   } else if (ref.kind === 't3') {
     const slot = (w.t3 || [])[Number(ref.id)];
