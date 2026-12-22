@@ -43,7 +43,9 @@ const NUTRIENT_KEYS = ['cal', 'protein', 'carb', 'fat', 'fiber', 'sodium', 'pota
       // whatever went missing.
       'butter', 'butter_unsalted', 'flour_ap', 'bread_white', 'tortilla_flour', 'sugar_white',
       'honey', 'shallot', 'scallion', 'ginger_fresh', 'tomatoes_canned', 'apple', 'lemon', 'lime', 'salt',
-      'pork_sausage', 'green_bell_pepper', 'chili_pepper'];
+      'pork_sausage', 'green_bell_pepper', 'chili_pepper',
+      // A real meal plan's gaps (2026-12-22).
+      'blueberries', 'jasmine_rice_dry', 'chicken_breast_raw', 'ground_beef_93', 'ground_beef_93_raw', 'sardines_season_can'];
     return {
       total: FOOD_DB.length, missing, dupeIds, dupeNames,
       absent: need.filter(id => !FOOD_DB.find(f => f.id === id)),
@@ -70,6 +72,23 @@ const NUTRIENT_KEYS = ['cal', 'protein', 'carb', 'fat', 'fiber', 'sodium', 'pota
   console.log('computeMealTotals micronutrient scaling:', totalsCheck);
   if (Math.abs(totalsCheck.sodium - totalsCheck.expectedSodium) > 0.01) throw new Error(`Expected sodium to scale correctly, got ${totalsCheck.sodium} vs expected ${totalsCheck.expectedSodium}`);
   if (Math.abs(totalsCheck.vitaminB12 - totalsCheck.expectedB12) > 0.01) throw new Error(`Expected vitaminB12 to scale correctly, got ${totalsCheck.vitaminB12} vs expected ${totalsCheck.expectedB12}`);
+
+  // 2b. The 2026-12-22 meal-plan foods: the SEASON sardine can is its own counted food, and the raw / 93/7 entries don't
+  // take over what a plain "chicken breast" or "ground beef" recipe line suggests.
+  const planFoods = await page.evaluate(() => ({
+    can: computeMealTotals([{ id: 'x', foodId: 'sardines_season_can', qty: 1, unit: 'item' }]).cal,
+    canUnit: mealUnitOptions(foodById('sardines_season_can')).map(o => o.label).join(),
+    startsAt: defaultQtyForUnit(defaultMealUnitFor(foodById('sardines_season_can'))),
+    sardines: matchIngredientName('sardines in water').food.id,
+    chicken: matchIngredientName('chicken breast').food.id,
+    beef: matchIngredientName('ground beef').food.id,
+    rice: matchIngredientName('white rice').food.id,
+  }));
+  console.log('meal-plan foods:', JSON.stringify(planFoods));
+  if (planFoods.can !== 180 || planFoods.canUnit !== 'cans' || planFoods.startsAt !== 1) throw new Error('the SEASON can should be added as 1 can of 120 g: ' + JSON.stringify(planFoods));
+  if (planFoods.chicken !== 'chicken_breast' || planFoods.beef !== 'ground_beef_85' || planFoods.rice !== 'white_rice' || planFoods.sardines !== 'sardines_water') {
+    throw new Error('a new variant took over a plain recipe match: ' + JSON.stringify(planFoods));
+  }
 
   // 3. Custom food: add via the inline Meal Builder form (weight-type, per-serving entry)
   const customBefore = await page.evaluate(() => STATE.diet.customFoods.length);

@@ -383,6 +383,8 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Meal-plan foods (2026-12-22).** Blueberries, dry jasmine rice, raw chicken breast and 93/7 ground beef (raw and
+  cooked) join `FOOD_DB`; so does the SEASON 120 g sardine can, counted by the can. Covered by `test_custom_foods.js`.
 - **Hold timer for subs (2026-12-21).** A sub can log "Sets of: Timed hold" with a hold target; its rows get the
   same ▶ 3-2-1 hold timer as a built hold and log the seconds into the sub. A sub for a timed exercise, or of a
   hold lift (L-sit), starts as a hold with the original's target (else 20 s). Plank and Dead Hang are holds too (`hold: true`),
