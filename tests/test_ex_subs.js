@@ -88,6 +88,28 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     STATE.workouts = STATE.workouts.filter(x => x !== w);
     return { a, b, c: e.resType };
   });
+  const holds = await page.evaluate((ids) => {
+    const w = createWorkout('weights', 'Free Entry');
+    const e = blankRpExercise(); w.exercises.push(e);
+    pickExerciseSearch(`ex:${w.id}:${e.id}`, 'plank');
+    const a = e.setType;
+    pickExerciseSearch(`ex:${w.id}:${e.id}`, 'ab-wheel');
+    const b = e.setType;
+    STATE.workouts = STATE.workouts.filter(x => x !== w);
+    const pw = getWorkout(ids.w);
+    const t = Object.assign(blankRpExercise(), { name: 'Hang', sets: 2 }); t.id = 'hangx'; pw.exercises.push(t);
+    const prevView = NAV.trainView;
+    NAV.trainView = { mode: 'rpLog', workoutId: ids.w, cardioId: null, date: todayStr(), cycle: 2 };
+    applyExerciseSub('sub:' + ids.w + ':hangx', 'dead-hang');
+    const sub = STATE.logs[logKey(2, ids.w)].subs.hangx;
+    const c = { hold: sub.hold, res: sub.resType };
+    delete STATE.logs[logKey(2, ids.w)].subs.hangx; pw.exercises = pw.exercises.filter(x => x !== t);
+    NAV.trainView = prevView; saveState();
+    return { a, b, c, lib: [liftById('plank').hold, liftById('dead-hang').hold] };
+  }, ids);
+  check(holds.lib.every(Boolean) && holds.a === 'hold' && holds.b === 'straight' && holds.c.hold && holds.c.res === 'bodyweight',
+    'Plank and Dead Hang are timed holds (builder + sub), and leaving one drops the hold: ' + JSON.stringify(holds), failures);
+  await settle(page);
   check(builder.a === 'bodyweight' && builder.b === 'weight' && builder.c === 'band',
     'builder: Pull-Up -> bodyweight, then Bench -> weight, a chosen band is kept: ' + JSON.stringify(builder), failures);
   await settle(page);
