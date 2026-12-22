@@ -17,10 +17,11 @@
 // grid looks at the tag, to draw one tile for the group.
 //
 // ---- The combined screen ----
-// NAV.trainView.mode 'stack' lists the members, each a collapsible header. ONE member is open
+// NAV.trainView.mode 'stack' lists the members, each a collapsible header. At most ONE is open
 // at a time: every logging handler reads the open workout's cycle from NAV.trainView.cycle, and
 // each member has its own cycle, so opening a member is what points those handlers at it. The
-// first unfinished member opens by default; finished ones show a check.
+// screen starts with every member closed, so the whole stack reads at a glance; finished ones show
+// a check.
 
 // The mark that tells a Stack from a workout of the same name, everywhere a Stack is named.
 // <option> text can't hold an SVG, so the planner's dropdown uses STACK_GLYPH instead.
@@ -198,8 +199,6 @@ function openStackLog(stackId, dateStr, planEntryId) {
   if (!s) return;
   const date = dateStr || todayStr();
   NAV.trainView = { mode: 'stack', stackId, planEntryId: planEntryId || null, date, workoutId: null, cardioId: null, cycle: null, openMemberId: null };
-  const first = stackScreenMembers(NAV.trainView).find(w => sessionStatus(w, date) !== 'done');
-  if (first) pointTrainViewAt(first, date);
   render();
   window.scrollTo(0, 0);
 }

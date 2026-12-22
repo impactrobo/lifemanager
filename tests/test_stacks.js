@@ -3,7 +3,7 @@
 // BUILDER > STACKS creates, reorders and deletes them. A Stack placed on a rotation day expands
 // in plannedWorkoutsOn() into one ordinary workout entry per member (so Home, completion and each
 // member's own history keep working), and the WORKOUTS grid draws ONE tile for it. Opening the tile
-// shows every member on one screen, collapsible, with the first unfinished one open. Logging inside
+// shows every member on one screen, all closed, one open at a time. Logging inside
 // it writes to that member's own log. Deleting a workout drops it from Stacks; deleting a Stack
 // drops it from plans.
 const { chromium } = require('playwright');
@@ -86,12 +86,17 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
   await page.evaluate(({ sid, entryId, today }) => openStackLog(sid, today, entryId), { sid, entryId: plan.entryId, today: plan.today });
   await settle(page);
   check(await page.locator('.stack-member').count() === 4, 'combined screen lists 4 members', failures);
+  check(await page.locator('.stack-member.open').count() === 0, 'every member starts closed', failures);
+  check(await page.evaluate((id) => sessionStatus(getWorkout(id), todayStr()) !== 'partial', ids.warm)
+    && await page.evaluate(() => Object.keys(STATE.logs).length) === 0, 'looking at a stack starts no logs', failures);
+  await page.locator('.stack-member-head').first().click();
+  await settle(page);
   check(await page.locator('.stack-member.open').count() === 1, 'exactly one member open', failures);
   const tv1 = await page.evaluate(() => ({ ...NAV.trainView }));
-  check(tv1.openMemberId === ids.warm && tv1.workoutId === ids.warm && tv1.cycle != null, 'first member opens by default: ' + JSON.stringify(tv1), failures);
+  check(tv1.openMemberId === ids.warm && tv1.workoutId === ids.warm && tv1.cycle != null, 'tapping the first member opens it and points the view at its log: ' + JSON.stringify(tv1), failures);
   check(await page.locator('.stack-member-body .section-title').count() === 0, 'embedded member hides its own big title', failures);
 
-  // Log the warm-up's one set; it becomes done, and reopening opens the next one.
+  // Log the warm-up's one set; it becomes done, and reopening starts closed again.
   const warmLogged = await page.evaluate(async (wid) => {
     const w = getWorkout(wid);
     await new Promise(r => requestAnimationFrame(() => r()));
@@ -110,10 +115,13 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
 
   await page.evaluate(({ sid, entryId, today }) => openStackLog(sid, today, entryId), { sid, entryId: plan.entryId, today: plan.today });
   await settle(page);
-  check(await page.evaluate(() => NAV.trainView.openMemberId) === ids.mob, 'reopening lands on the first UNFINISHED member', failures);
+  check(await page.evaluate(() => NAV.trainView.openMemberId) === null, 'reopening starts with every member closed', failures);
   check(await page.locator('.stack-member-done').count() === 1, 'finished member shows as done', failures);
 
-  // Accordion: open the cardio one, the mobility one closes, handlers aim at the cardio log.
+  // Accordion: open mobility, then cardio; mobility closes and the handlers aim at the cardio log.
+  await page.locator('.stack-member-head').nth(1).click();
+  await settle(page);
+  check(await page.evaluate(() => NAV.trainView.openMemberId) === ids.mob, 'the second member opens', failures);
   await page.locator('.stack-member-head', { hasText: 'Zone 2' }).click();
   await settle(page);
   const tv2 = await page.evaluate(() => ({ ...NAV.trainView }));
