@@ -55,7 +55,7 @@ table rather than a global multiplier, because the ratios differ per food:
 ```
 onion   { small: 70,  medium: 110, large: 150 }    large ≈ 2.1× small
 potato  { small: 170, medium: 213, large: 369 }    large ≈ 2.2× small
-egg     { small: 38,  medium: 44,  large: 50  }    large ≈ 1.3× small
+egg     { small: 38,  medium: 44,  large: 50, jumbo: 63 }    large ≈ 1.3× small
 ```
 
 An onion's large-to-small ratio is not an egg's. One multiplier would be wrong for both.
