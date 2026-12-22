@@ -45,7 +45,7 @@ const NUTRIENT_KEYS = ['cal', 'protein', 'carb', 'fat', 'fiber', 'sodium', 'pota
       'honey', 'shallot', 'scallion', 'ginger_fresh', 'tomatoes_canned', 'apple', 'lemon', 'lime', 'salt',
       'pork_sausage', 'green_bell_pepper', 'chili_pepper',
       // A real meal plan's gaps (2026-12-22).
-      'blueberries', 'jasmine_rice_dry', 'chicken_breast_raw', 'ground_beef_93', 'ground_beef_93_raw', 'sardines_season_can'];
+      'blueberries', 'jasmine_rice_dry', 'chicken_breast_raw', 'ground_beef_93', 'ground_beef_93_raw', 'sardines_season_can', 'spinach_raw'];
     return {
       total: FOOD_DB.length, missing, dupeIds, dupeNames,
       absent: need.filter(id => !FOOD_DB.find(f => f.id === id)),
@@ -83,10 +83,11 @@ const NUTRIENT_KEYS = ['cal', 'protein', 'carb', 'fat', 'fiber', 'sodium', 'pota
     chicken: matchIngredientName('chicken breast').food.id,
     beef: matchIngredientName('ground beef').food.id,
     rice: matchIngredientName('white rice').food.id,
+    spinach: matchIngredientName('spinach').food.id,
   }));
   console.log('meal-plan foods:', JSON.stringify(planFoods));
   if (planFoods.can !== 180 || planFoods.canUnit !== 'cans' || planFoods.startsAt !== 1) throw new Error('the SEASON can should be added as 1 can of 120 g: ' + JSON.stringify(planFoods));
-  if (planFoods.chicken !== 'chicken_breast' || planFoods.beef !== 'ground_beef_85' || planFoods.rice !== 'white_rice' || planFoods.sardines !== 'sardines_water') {
+  if (planFoods.chicken !== 'chicken_breast' || planFoods.beef !== 'ground_beef_85' || planFoods.rice !== 'white_rice' || planFoods.sardines !== 'sardines_water' || planFoods.spinach !== 'spinach') {
     throw new Error('a new variant took over a plain recipe match: ' + JSON.stringify(planFoods));
   }
 
