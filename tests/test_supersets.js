@@ -32,15 +32,16 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   const [BENCH, FLY, CURL, PULL] = await page.evaluate(() => W.exercises.map(e => e.name));
   eq([await names(), await btn('SPLIT SUPERSETS').count()], [[BENCH, FLY, CURL, PULL], 0], 'starts as a plain list');
   await drop(CURL, BENCH);
-  eq([await names(), await page.evaluate(() => W.exercises.map(e => e.name)), await page.locator('.prefatigue-note').count()], [[`${BENCH}+${CURL}`, FLY, PULL], [BENCH, CURL, FLY, PULL], 0], 'bench and curls together, and the exercises follow');
+  eq([await names(), await page.evaluate(() => W.exercises.map(e => e.name)), await page.locator('.pair-tag').innerText()], [[`${BENCH}+${CURL}`, FLY, PULL], [BENCH, CURL, FLY, PULL], 'SUPER'], 'bench and curls together, and the exercises follow');
   await page.getByRole('button', { name: 'Move down' }).first().click(); await settle(page);
   eq(await names(), [FLY, `${BENCH}+${CURL}`, PULL], 'the arrows move the pair');
   await btn('SPLIT SUPERSETS').click(); await settle(page);
   eq(await names(), [FLY, BENCH, CURL, PULL], 'split');
   await drop(BENCH, FLY);
-  eq(await page.locator('.prefatigue-note').innerText(), `Pre-fatigue: ${FLY} tires your chest first, so expect fewer reps on ${BENCH}. It hasn’t been shown to build more muscle.`, 'same muscle');
+  eq([await page.locator('.pair-tag').allInnerTexts(), await page.locator('.order-line').first().locator('.pair-tag').count()], [['PRE-EX'], 1], 'flyes then bench is pre-exhaust');
   await shot('ss-rp-builder');
-  eq(await page.evaluate(() => [[{ id: 'a', name: 'Pushdown', muscle: 'Triceps' }, { id: 'b', name: 'Bench', muscle: 'Chest' }], [{ id: 'a', name: 'Bench', muscle: 'Chest' }, { id: 'b', name: 'Pushdown', muscle: 'Triceps' }]].map(x => !!prefatigueNote({ type: 'weights', exercises: x }, ['a', 'b']))), [true, false], 'triceps before bench is pre-fatigue, after it is not');
+  eq(await page.evaluate(() => [['Cable Triceps Pushdown', 'Triceps', 'Barbell Bench Press', 'Chest'], ['Barbell Bench Press', 'Chest', 'Dumbbell Flye', 'Chest'], ['Barbell Curl', 'Biceps', 'Barbell Bench Press', 'Chest'], ['Cable Triceps Pushdown', 'Triceps', 'Close-Grip Barbell Bench Press', 'Triceps'], ['Leg Extension', 'Quads', 'Leg Press', 'Quads']]
+    .map(([a, m, b, n]) => pairTag({ type: 'weights', exercises: [{ id: 'a', name: a, muscle: m }, { id: 'b', name: b, muscle: n }] }, ['a', 'b']))), ['PRE-EX', 'SUPER', 'SUPER', 'PRE-EX', 'PRE-EX'], 'isolation first, then a compound that uses it');
   await run(() => { NAV.fitnessSubtab = 'workouts'; openWorkoutLog(W.id); });
   eq([await page.locator('.superset-group').count(), await page.locator('.superset-group .tname').allInnerTexts(), await page.locator('.tier-block').count()], [1, [FLY, BENCH], 4], 'together in the log');
   await shot('ss-rp-log');

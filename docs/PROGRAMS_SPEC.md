@@ -74,7 +74,21 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 - Krypteia programs and the WaLRUS circuit keep their layout: no superset, Between sets or main-lift changes. Movements can
   still be swapped. A copy of a Krypteia workout isn't part of the program, so it can be changed.
 - RP sessions count the same with or without supersets. Fewer reps after you start pairing is the user's to read (user's call).
-- Pre-fatigue pairs are allowed, with a note: the same muscle twice, or a helper first (triceps before chest).
+
+## RP set types (2027-01-01, `src/app-set-types.js`)
+- Sources: RP's hypertrophy book, plus its glute, drop set and intensity technique articles on rpstrength.com.
+- Weekly count, from RP: myoreps 1 each, giant sets 2/3, a pre-exhaust pair 1.5. Fixed on the day you log it.
+- Giant set: RP gives no rule for adding weight. Ours (user's call): once the total is reached it asks how it went, and "Easier"
+  prompts more weight. The number of sets doesn't decide it. An RP program never adds sets to one, and it doesn't move the muscle's rating.
+- Myoreps follow the program's RIR but never above 2, and can be used in any block. Rest timer waits for the last mini-set.
+- A myorep set under 5 reps closes the exercise (user's call).
+- No cap on sets per exercise: RP's book gives none, only that about 8 of one lift may be too many, and about 15 a muscle a session.
+- A giant set's sets are an estimate for planned volume: 15 reps a set, from P-Zero's T3 (60 in 4). Yours to change.
+- For all of these, a weight typed on set 1 carries to the sets after it.
+- PRE-EX is an isolation lift followed by a compound that uses the same muscle, judged from the exercise names.
+- Left out: down sets (user's call: too loosely defined, and a lot of adjusting mid-workout), pyramid up (not RP), occlusion (too niche), myorep match (built, then dropped by the user: "3 sets" could mean 5 or more, and RP gives no count for it), drop sets as their own type.
+- RP's "resensitization" is about a month at maintenance volume, twice a week, mostly 5-10 reps, after a whole training block.
+  Not built. "Metabolite" is not a phase of its own: later blocks just shift toward lighter sets.
 
 ## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
 - The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.

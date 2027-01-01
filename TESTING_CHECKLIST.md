@@ -1233,3 +1233,7 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 
 ## Supersets (2027-01-01)
 - [ ] RP workout in Builder: press and drag one exercise onto another with a finger. They join up, and the log shows them together.
+
+## RP set types (2027-01-01)
+- [ ] Giant set and myoreps: log one of each at the gym. The next row is easy to reach, and the rest timer only starts after the last mini-set.
+- [ ] Myoreps: a set under 5 greys out the rest, and fixing the number opens them again.

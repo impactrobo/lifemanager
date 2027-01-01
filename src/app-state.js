@@ -774,6 +774,7 @@ function migrateState() {
     w.exercises.forEach(ex => {
       if (!Array.isArray(ex.adjustments)) ex.adjustments = [];
       if (ex.setType === undefined) ex.setType = 'straight';
+      if (ex.setType === 'drop') ex.setType = 'myorep';   // was only ever a label; see app-set-types.js
       if (ex.resType === undefined) ex.resType = 'weight';
       if (ex.sets === undefined) ex.sets = 3;
       if (ex.repMin === undefined) ex.repMin = 8;
@@ -1284,7 +1285,7 @@ function computeVolumeForWeek(weekStart, only) {
           // A 5/3/1 extra set can be done with another lift, and counts for that lift's muscle.
           const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined && Number(s.reps) >= min);
           other.forEach(s => { const l = liftById(s.liftId); if (l) add(l.muscle, 1); });
-          add(ex.muscle, cnt(entry) - other.length);
+          add(ex.muscle, (cnt(entry) - other.length) * ((entry && entry.volX) || 1));
         });
       }
       if (!w.t1) return;   // Free Entry has both halves and counts both
@@ -1309,7 +1310,7 @@ function computeVolumeForWeek(weekStart, only) {
       });
     });
   });
-  return Object.keys(counts).map(m => ({ muscle: m, sets: counts[m], days: days[m].size })).sort((a, b) => b.sets - a.sets);
+  return Object.keys(counts).map(m => ({ muscle: m, sets: tidySets(counts[m]), days: days[m].size })).sort((a, b) => b.sets - a.sets);
 }
 
 

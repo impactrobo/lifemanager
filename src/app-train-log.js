@@ -431,6 +431,7 @@ function rpExEffectiveWeightLb(workoutId, ex, cycle) {
   return loadWithChangesLb(workoutId, ex.id, ex.adjustments, cycle);
 }
 function computeRpSuggestion(entry, ex, isDeload) {
+  if (ex && ex.setType === 'giant' && !isDeload) return giantSuggestion(entry, ex, giantGoal(ex));
   // Timed schemes progress by seconds, reps or a harder variation -- not by load, so no weight call.
   if (ex && ex.setType === 'hold') return { eligible: false, missed: false, note: 'Progress a hold by adding seconds, then a harder variation.' };
   if (ex && ex.setType === 'negative') return { eligible: false, missed: false, note: 'Progress negatives by adding reps, then slowing the lowering.' };
@@ -476,10 +477,12 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   // Rows only ever GROW to match the target, so cutting it mid-session never deletes a set you
   // already did -- an honest record of a session that started full and got cut short.
   while (entry.sets.length < tSets) entry.sets.push({ weight: '', reps: '', rir: '' });
+  giantRows(workout, cycle, log, ex, entry);
+  const myoEnd = myoStop(ex, entry), [tally, tallyGoal] = blockTally(workout, cycle, log, ex, entry, tSets);
 
   const baseLb = rpExEffectiveWeightLb(workout.id, ex, cycle);
   const effectiveLb = (dl.on && baseLb !== null) ? deloadScaleWeightLb(baseLb, dl.style.weightPct) : baseLb;
-  const needsSeed = effectiveLb === null;
+  const needsSeed = effectiveLb === null, topLb = needsSeed ? null : topWeight(ex, entry, effectiveLb);
   if (needsSeed) {
     const anchorW = entry.sets[0] ? entry.sets[0].weight : '';
     for (let i = 1; i < entry.sets.length; i++) entry.sets[i].weight = anchorW;
@@ -494,11 +497,12 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const isNeg = ex.setType === 'negative';
   const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
   const last = dl.on ? null : lastSameLoad(workout.id, entryKey, log, entry.sets.map((s, i) => s.weight !== '' && s.weight !== undefined ? s.weight
-    : isRing ? lastRingNotch(workout.id, entryKey, cycle, i) : isBand || isBW || needsSeed ? '' : effectiveLb), ex.resType || 'weight');
+    : isRing ? lastRingNotch(workout.id, entryKey, cycle, i) : isBand || isBW || needsSeed ? '' : topLb), ex.resType || 'weight');
 
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
     const isSeedMirror = needsSeed && i > 0;
+    if (closedRow(myoEnd, i, s)) return renderClosedRow(i);
     let wVal;
     const ringPrefill = isRing && (s.weight === '' || s.weight === undefined);
     if (isRing) {
@@ -510,13 +514,14 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     } else if (needsSeed) {
       wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : '';
     } else {
-      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(effectiveLb);
+      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(topLb);
     }
     const wDisplay = (isBand || isBW || isRing) ? wVal : (wVal === '' ? '' : fmt(wVal, 1));
     const repsVal = s.reps !== '' && s.reps !== undefined ? s.reps : '';
     const rirVal = s.rir !== '' && s.rir !== undefined && s.rir !== null ? s.rir : '';
     return `<div>
       ${isSeedAnchor && !isBand && !isBW && !isRing ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
+      ${rowLabelRp(ex, i)}
       <div class="set-row-rp">
         <div class="setnum">${i+1}</div>
         ${isBand
@@ -550,17 +555,17 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const displayedDelta = entry.applied ? entry.appliedDeltaLb : null;
 
   return `
-    <div class="tier-block${exBlockClass(workout.id, entryKey, entry, tSets)}${ex.ladderId ? ' ladder-block' : ''}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
+    <div class="tier-block${exBlockClass(workout.id, entryKey, tally, tallyGoal)}${ex.ladderId ? ' ladder-block' : ''}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
       ${ex.ladderId ? renderLadderBadge(ex) : ''}
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, entryKey, `
         <div>
           <div class="tname">${escapeHtml(ex.name || 'Untitled exercise')}</div>
           <div class="tmove">${setTypeInfo.label}${ex.muscle ? ` <span style="background:${mColor}; color:#1a1a1a; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; margin-left:4px;">${ex.muscle}</span>` : ''}</div>
-        </div>`, entry, tSets)}
+        </div>`, tally, tallyGoal)}
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
-      <div class="tier-body">
+      <div class="tier-body${ex.setType === 'giant' ? ' done-keep' : ''}">
         ${ex.ladderId ? renderLadderPanel(workout, log, ex, entry) : ''}
         ${renderCuesRow('ex:' + workout.id + ':' + ex.id)}
         ${needsSeed && !isBand && !isBW && !isRing && !isHold && !isNeg
@@ -569,6 +574,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
           : isNeg
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span> &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
+          : SET_TYPE_NOTE[ex.setType] ? targetLineRp(ex, { sets: tSets, lo: tRepMin, hi: tRepMax, done: entry.sets }, rp.rir, tallyGoal, dl.on ? ' <span class="deload-flag">DELOAD</span>' : rp.light ? ' <span class="deload-flag">LIGHT</span>' : '')
           : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(rp.rir,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${rp.sets}&times;${ex.repMin}-${ex.repMax}</span>` : rp.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
@@ -577,14 +583,15 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         ${isBand && UI.bandEditorFor === entryKey ? renderBandEditor() : ''}
         ${setsHtml}
         ${lastTotalLine(last, isHold ? 'sec' : '')}
+        ${dl.on || rp.light ? '' : renderGiantFeel(workout, ex, entry, tallyGoal)}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: isHold ? '' : ex.tempo, perSetTempo: !isHold, negSec: isNeg ? negativeTargetSec(ex) : null })}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
-          <button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>
+          ${myoEnd >= 0 ? '' : `<button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>`}
           ${entry.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeRpSet('${workout.id}','${entryKey}',${entry.sets.length - 1})">&minus; REMOVE LAST SET</button>` : ''}
-          ${nextRepeatableSetIndex(entry) >= 0 ? `<button class="btn btn-ghost btn-sm" onclick="repeatLastRpSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button>` : ''}
+          ${nextRepeatableSetIndex(entry) >= 0 && myoEnd < 0 ? `<button class="btn btn-ghost btn-sm" onclick="repeatLastRpSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button>` : ''}
         </div>
         ${entry.applied ? `
-        <div class="suggestion-box applied">
+        <div class="suggestion-box applied done-keep">
           <div>
             <div class="sugtext">Weight change queued for next workout</div>
             <div class="sugval">${displayedDelta >= 0 ? '+' : ''}${fmt(lbToDisplay(displayedDelta),1)} ${weightUnitLabel()}</div>
@@ -593,7 +600,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         </div>
         <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Locked in for next time — tap SET! to undo if you made a mistake.</div>`
         : sugg.eligible && !isBand && !isBW && !isRing ? `
-        <div class="suggestion-box">
+        <div class="suggestion-box done-keep">
           <div><div class="sugtext">${sugg.note}</div></div>
           <div style="display:flex; align-items:center; gap:8px;">
             <input type="number" step="0.5" placeholder="lb" value="" id="rpsugg_${workout.id}_${entryKey}" style="width:64px;">
@@ -695,12 +702,13 @@ function updateRpSet(workoutId, exId, idx, field, value) {
       const last = lastRingNotch(workoutId, exId, trainCycle(), idx);
       if (last !== '') entry.sets[idx].weight = last;
     } else if (justFilledReps && (w0 === '' || w0 === undefined)) {
-      entry.sets[idx].weight = shownWeightLb(workout, log, exId, trainCycle());   // save the load it was showing
+      entry.sets[idx].weight = topWeight(ex, entry, shownWeightLb(workout, log, exId, trainCycle()));   // save the load it was showing
     }
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
+  stampVolX(workout, ex, entry);
   saveState();
-  if (justFilledReps && restTimerSettings().autoStart && supersetRoundComplete(workout, log, exId, idx)) startRestTimer();
+  if (justFilledReps && restTimerSettings().autoStart && restsAfter(ex, entry, idx) && supersetRoundComplete(workout, log, exId, idx)) startRestTimer();
   render();
 }
 function repeatLastRpSet(workoutId, exId) {
@@ -708,16 +716,19 @@ function repeatLastRpSet(workoutId, exId) {
   const entry = log.entries[exId];
   const nextIdx = nextRepeatableSetIndex(entry);
   if (nextIdx === -1) return;
-  const src = entry.sets[nextIdx - 1];
+  const src = entry.sets[nextIdx - 1], w = getRpWorkout(workoutId), ex = getRpExercise(w, exId);
   entry.sets[nextIdx].weight = src.weight;
   entry.sets[nextIdx].reps = src.reps;
   entry.sets[nextIdx].rir = src.rir;
+  stampVolX(w, ex, entry);
   saveState();
-  if (restTimerSettings().autoStart && supersetRoundComplete(getRpWorkout(workoutId), log, exId, nextIdx)) startRestTimer();
+  if (restTimerSettings().autoStart && restsAfter(ex, entry, nextIdx) && supersetRoundComplete(w, log, exId, nextIdx)) startRestTimer();
   render();
 }
 function addRpSet(workoutId, exId) {
   const log = getRpLog(trainCycle(), workoutId);
+  const ex = getRpExercise(getRpWorkout(workoutId), exId);
+  if (ex && myoStop(ex, log.entries[exId]) >= 0) return;   // a set under 5 ended it
   log.entries[exId].sets.push({ weight: '', reps: '', rir: '' });
   saveState(); render();
 }
@@ -906,8 +917,7 @@ function renderSupersetGroup(workout, cycle, log, keys, supersetNumber) {
   const members = keys.map((k, i) => `<div class="superset-member">${showPrimary && i === 0 ? '<div class="superset-primary-tag">PRIMARY</div>' : ''}${renderSingleExerciseBlock(workout, cycle, log, k)}</div>`).join('');
   return `
     <div class="superset-group ${complete ? 'superset-complete' : ''}">
-      <div class="superset-label">SUPERSET ${supersetNumber}${complete ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>
-      ${prefatigueNote(workout, keys)}
+      <div class="superset-label">SUPERSET ${supersetNumber}${pairTag(workout, keys) === 'PRE-EX' ? ' &middot; PRE-EXHAUST' : ''}${complete ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>
       ${members}
     </div>`;
 }
@@ -1450,8 +1460,8 @@ function isExerciseComplete(workout, cycle, log, key) {
   if (isGz(ex)) return countLoggedSets(log.entries[key]) >= gzSetCount(workout, ex, cycle);
   if (ex && ex.assist) return countLoggedSets(log.entries[key]) >= (ex.setType === 'timed' ? 1 : assistSets531(workout, ex, cycle));
   if (ex) {
-    const dl = workoutDeloadState(cycle, workout.id);
-    return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(rpTargets(workout, cycle, log, ex).sets, dl.style.setsPct) : rpTargets(workout, cycle, log, ex).sets);
+    const [tally, goal] = blockTally(workout, cycle, log, ex, log.entries[key], dayTargets(workout, cycle, log, ex).sets);
+    return countLoggedSets(tally) >= goal;
   }
   return false;
 }

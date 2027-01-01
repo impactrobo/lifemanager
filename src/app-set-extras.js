@@ -6,7 +6,7 @@
 // and doesn't constrain. Spec: docs/TRAINING_PROGRAM_SPEC.md, section 2.
 //
 // ---- Schemes are SET TYPES ----
-// Exercise-list workouts already chose a set type per exercise (Straight / Myorep / Drop Set). Hold
+// Exercise-list workouts already chose a set type per exercise (Straight / Giant set / Myorep). Hold
 // and Negative join that list rather than becoming a second "log as" axis, so the builder keeps one
 // control for "how is this exercise done", and later schemes (pyramids, timed sets) slot in the same.
 //

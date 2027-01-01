@@ -91,6 +91,8 @@ function rpTargets(workout, cycle, log, ex) {
   const mine = (log && log.rp) || {};
   out.sets = Math.max(1, ex.sets + ((run.rp.start || {})[ex.id] || 0) + before + ((mine.adj || {})[ex.id] || 0));
   if (!ex.rirFixed) out.rir = rpWeek(run, date).rir;
+  if (ex.setType === 'myorep') out.rir = Math.min(2, out.rir);   // the mini-sets only work close to failure
+  if (ex.setType === 'giant') out.sets = ex.sets;   // goes up in weight, not sets
   if ((mine.light || []).includes(ex.muscle)) {
     out.light = true;
     out.sets = deloadScaleCount(out.sets, 50); out.repMin = deloadScaleCount(ex.repMin, 50); out.repMax = deloadScaleCount(ex.repMax, 50);
@@ -103,6 +105,7 @@ function rpMuscles(workout) { return [...new Set(workout.exercises.map(e => e.mu
 // "Couldn't match" needs both the weight x reps AND what you had left to be down, so adding weight and
 // losing a rep, or stopping further from failure, doesn't count against you.
 function rpExPerf(workout, log, cycle, ex) {
+  if (ex.setType === 'giant') return null;   // sets there aren't comparable week to week; the muscle's other lifts decide
   const entry = log.entries[ex.id], done = ((entry && entry.sets) || []).filter(s => s.reps !== '' && s.reps !== undefined);
   if (!done.length) return null;
   const rirs = done.filter(s => s.rir !== '' && s.rir !== undefined && s.rir !== null).map(s => Number(s.rir));
@@ -143,10 +146,10 @@ function rpProgramVolume(p, setsOf) {
   const out = {}, k = rpLoopFactor(p);
   p.days.forEach(day => {
     const today = {};
-    expandStackPlanEntries(day).forEach(e => { const w = getWorkout(e.refId); if (rpIsLift(w)) w.exercises.forEach(ex => { if (ex.muscle) today[ex.muscle] = (today[ex.muscle] || 0) + setsOf(w, ex); }); });
+    expandStackPlanEntries(day).forEach(e => { const w = getWorkout(e.refId); if (rpIsLift(w)) w.exercises.forEach(ex => { if (ex.muscle) today[ex.muscle] = (today[ex.muscle] || 0) + setsOf(w, ex) * setVolX(w, ex); }); });
     Object.keys(today).forEach(m => {
       const o = out[m] || (out[m] = { sets: 0, days: 0, dayMax: 0 });
-      o.sets += today[m] * k; o.days += k; o.dayMax = Math.max(o.dayMax, today[m]);
+      o.sets += today[m] * k; o.days += k; o.dayMax = Math.max(o.dayMax, tidySets(today[m]));
     });
   });
   return out;
@@ -158,8 +161,8 @@ function rpStartShift(p, goal) {
   const start = {}, k = rpLoopFactor(p), exs = [...new Set(wpWorkouts(p).filter(rpIsLift))].flatMap(w => w.exercises);
   const vol = rpProgramVolume(p, (w, ex) => ex.sets);
   Object.keys(vol).forEach(m => {
-    const to = rpLandmark(m, goal), from = rpLandmark(m, p.rp.goal), mine = exs.filter(e => e.muscle === m);
-    if (!to) return;
+    const to = rpLandmark(m, goal), from = rpLandmark(m, p.rp.goal), mine = exs.filter(e => e.muscle === m && e.setType !== 'giant');
+    if (!to || !mine.length) return;
     const now = e => e.sets + (start[e.id] || 0);
     const by = to.mev - from.mev, move = by < 0 ? Math.min(0, Math.max(by, to.mev - vol[m].sets)) : by;
     for (let n = Math.round(move / k); n; n -= Math.sign(n)) {
@@ -200,22 +203,23 @@ function rpSuggest(run, workout, log, muscle, sore) {
     : sore === 'early' ? (perf === 'easier' || (perf === 'planned' && rpGoalNow(run, date) !== 'cut') ? 1 : 0) : 0;
   if (!add) return { add: 0, light: false, why: 'Keep the same sets' };
   // No more than 2 a week per muscle, and never past a limit.
-  const mine = workout.exercises.filter(e => e.muscle === muscle), sets = list => list.reduce((n, e) => n + rpTargets(workout, 0, { date }, e).sets, 0);
+  const mine = workout.exercises.filter(e => e.muscle === muscle), sets = list => list.reduce((n, e) => n + rpTargets(workout, 0, { date }, e).sets * setVolX(workout, e), 0);
+  if (mine.every(e => e.setType === 'giant')) return { add: 0, light: false, why: 'Giant sets go up in weight, not sets' };
   const added = past.filter(s => daysBetween(s.log.date, date) < 7).reduce((n, s) => n + s.w.exercises.reduce((k, e) => k + (e.muscle === muscle ? Math.max(0, ((s.log.rp || {}).adj || {})[e.id] || 0) : 0), 0), 0);
   const lm = rpLandmark(muscle, rpGoalNow(run, date));
   /** @type {any[]} */
   const limits = [
     [RP_MUSCLE_WEEK_ADD - added, 'Already added 2 this week'],
     [lm ? Math.floor((lm.mrv - rpWeekPlan(run, date)(muscle)) / rpLoopFactor(workoutProgramById(run.programId))) : 99, 'You\u2019re at your weekly limit'],
-    [RP_MUSCLE_SESSION_MAX - sets(mine), `${RP_MUSCLE_SESSION_MAX} sets is plenty for one session`],
+    [Math.floor(RP_MUSCLE_SESSION_MAX - sets(mine)), `${RP_MUSCLE_SESSION_MAX} sets is plenty for one session`],
   ], room = limits.sort((a, b) => a[0] - b[0])[0];
   if (room[0] < add) add = Math.max(0, room[0]);
   return { add, light: false, why: add ? '' : room[1] };
 }
 // Where the sets go: the exercise with the fewest, one at a time.
 function rpSpread(workout, date, muscle, add) {
-  const adj = {}, mine = workout.exercises.filter(e => e.muscle === muscle).map(e => ({ id: e.id, n: rpTargets(workout, 0, { date }, e).sets }));
-  for (let i = 0; i < add; i++) { const x = mine.slice().sort((a, b) => a.n - b.n)[0]; x.n++; adj[x.id] = (adj[x.id] || 0) + 1; }
+  const adj = {}, mine = workout.exercises.filter(e => e.muscle === muscle && e.setType !== 'giant').map(e => ({ id: e.id, n: rpTargets(workout, 0, { date }, e).sets }));
+  if (mine.length) for (let i = 0; i < add; i++) { const x = mine.slice().sort((a, b) => a.n - b.n)[0]; x.n++; adj[x.id] = (adj[x.id] || 0) + 1; }
   return adj;
 }
 function rpDraft(workout, log, run) {
@@ -266,8 +270,8 @@ function renderRpCheckin(workout, log) {
   const cards = rpMuscles(workout).map(m => {
     const s = rpSuggest(run, workout, log, m, d.sore[m]), exs = workout.exercises.filter(e => e.muscle === m), light = d.light.includes(m);
     const base = e => rpTargets(workout, 0, { date }, e).sets, net = exs.reduce((n, e) => n + (d.adj[e.id] || 0), 0);
-    const today = exs.reduce((n, e) => n + base(e), 0) + net, week = Math.round(plan(m) + net * k), lm = rpLandmark(m, rpGoalNow(run, date));
-    total += light ? 0 : today;
+    const today = tidySets(exs.reduce((n, e) => n + (base(e) + (d.adj[e.id] || 0)) * setVolX(workout, e), 0)), week = Math.round(plan(m) + net * k), lm = rpLandmark(m, rpGoalNow(run, date));
+    total = tidySets(total + (light ? 0 : today));
     const open = d.open[m] !== undefined ? d.open[m] : net !== 0;
     const over = lm && net > 0 && week > lm.mrv ? `That\u2019s ${week} this week, over your limit of ${lm.mrv}.` : net > 0 && today > RP_MUSCLE_SESSION_MAX ? `${today} sets is a lot for one session.` : '';
     const say = light ? 'Light session: half the sets and reps, today only' : s.add ? `+${s.add} set${s.add === 1 ? '' : 's'} suggested` : s.why;
@@ -277,7 +281,7 @@ function renderRpCheckin(workout, log) {
       ${say ? `<div class="phase-cal-note">${say}</div>` : ''}
       ${light || s.light ? `<label class="run-check"><input type="checkbox" ${light ? 'checked' : ''} onchange="toggleRpLight(${jsArg(m)},this.checked)"> Light session for ${m}</label>` : ''}
       ${light ? '' : `<button class="rp-drop" aria-expanded="${open}" onclick="toggleRpOpen(${jsArg(m)},${!open})">Sets by exercise <i>${open ? '&#9650;' : '&#9660;'}</i></button>
-      ${open ? exs.map(e => `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span>
+      ${open ? exs.map(e => e.setType === 'giant' ? `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span><b class="mono">${giantGoal(e)} reps</b></div>` : `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span>
         <button class="icon-btn" ${base(e) + (d.adj[e.id] || 0) <= 1 ? 'disabled' : ''} onclick="bumpRpSet('${e.id}',-1)" aria-label="One set fewer of ${escapeHtml(e.name || 'this exercise')}">&minus;</button>
         <b class="mono${d.adj[e.id] ? ' on' : ''}">${base(e) + (d.adj[e.id] || 0)}</b>
         <button class="icon-btn" onclick="bumpRpSet('${e.id}',1)" aria-label="One more set of ${escapeHtml(e.name || 'this exercise')}">+</button></div>`).join('') : ''}`}
@@ -454,6 +458,6 @@ function renderRpRunFields(p, f) {
 }
 // In the workout editor, for a workout an RP program uses.
 function renderRirFollow(w, ex) {
-  if (!programsUsingWorkout(w.id).some(p => p.rp) || ex.setType === 'hold' || ex.setType === 'negative') return '';
+  if (!programsUsingWorkout(w.id).some(p => p.rp) || ex.setType === 'hold' || ex.setType === 'negative' || ex.setType === 'giant') return '';
   return `<label class="run-check" style="font-size:12px;"><input type="checkbox" ${ex.rirFixed ? '' : 'checked'} onchange="updateRpExField('${w.id}','${ex.id}','rirFixed',!this.checked)"> Follow the RP program\u2019s RIR each week</label>`;
 }
