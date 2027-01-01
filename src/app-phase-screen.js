@@ -796,6 +796,7 @@ function renderBlockEditorModal() {
           ${!isN ? `<button class="btn btn-sm" onclick="insertBlockAfter('${b.id}','deload')">+ DELOAD AFTER</button>` : ''}
           ${e.state === 'future' ? `<button class="btn btn-sm btn-danger" onclick="deleteBlock('${b.id}')">DELETE</button>` : ''}
         </div>`}
+        ${isN ? '' : renderBlockStats(e)}
         </div>
       </div>
     </div>`;
@@ -870,7 +871,7 @@ function renderBlockPlanEditor() {
         <button class="btn btn-sm btn-ghost" onclick="closeBlockPlan()">DONE</button>
       </div>
     </div>
-    ${isN ? renderMealPlanTab({ scope: false }) : renderExercisePlanTab({ scope: false })}`;
+    ${isN ? renderMealPlanTab({ scope: false }) : renderExercisePlanTab({ scope: false }) + renderBlockStats(e)}`;
 }
 
 // The block of each track covering today (or carried past the end), for the many places that just

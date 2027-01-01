@@ -1313,9 +1313,9 @@ function computeVolumeForWeek(weekStart, only) {
 
 
 // The small days-per-week bar: seven cells, one per day trained, with the suggested range outlined.
-function renderFreqBar(days, lm) {
+function renderFreqBar(days, lm, planned) {
   const lo = (lm && lm.freq) || 0, hi = Math.max(lo, (lm && lm.freqMax) || lo), goal = lo ? (hi >= 7 ? lo + '+' : hi > lo ? `${lo}-${hi}` : String(lo)) : '';
-  return `<span class="freq-bar" role="img" aria-label="Trained ${days} day${days === 1 ? '' : 's'} this week${goal ? ', suggested ' + goal : ''}" title="${days}/7 days${goal ? ' (aim ' + goal + ')' : ''}">${
+  return `<span class="freq-bar" role="img" aria-label="${planned ? 'Planned' : 'Trained'} ${days} day${days === 1 ? '' : 's'} ${planned ? 'a' : 'this'} week${goal ? ', suggested ' + goal : ''}" title="${days}/7 days${goal ? ' (aim ' + goal + ')' : ''}">${
     Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}${lo && i + 1 >= lo && i + 1 <= hi ? ' goal' : ''}"></i>`).join('')}<b>${days}d</b></span>`;
 }
 let _confirmCallback = null;

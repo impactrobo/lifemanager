@@ -47,6 +47,13 @@ function rpLandmark(muscle, goal) {
   return lm ? { mev: Math.round(lm.mev * g.mev), mrv: Math.round(lm.mrv * g.mrv), freq: lm.freq || 0 } : null;
 }
 
+// A run's goal for limits. If your diet changes partway, the looser of the two applies: no prompt, no
+// warning, and the starting sets stay as they were.
+function rpGoalNow(run, dateStr) {
+  const b = currentNutritionBlock(dateStr), diet = b && RP_GOALS.find(g => g.key === b.kind);
+  return diet && diet.mrv > rpGoal(run.rp.goal).mrv ? diet.key : run.rp.goal;
+}
+
 // ---- Where a session sits in its run ----
 function rpRunFor(workout, dateStr) {
   if (!rpIsLift(workout) || !allProgramRuns().some(r => r.rp)) return null;
@@ -190,12 +197,12 @@ function rpSuggest(run, workout, log, muscle, sore) {
   if (perf === 'missed') return { add: 0, light: true, why: 'You couldn\u2019t match last week, so a light session today' };
   if (!sore) return { add: 0, light: false, why: '' };
   let add = sore === 'none' ? (perf === 'easier' ? 2 : perf === 'planned' ? 1 : 0)
-    : sore === 'early' ? (perf === 'easier' || (perf === 'planned' && run.rp.goal !== 'cut') ? 1 : 0) : 0;
+    : sore === 'early' ? (perf === 'easier' || (perf === 'planned' && rpGoalNow(run, date) !== 'cut') ? 1 : 0) : 0;
   if (!add) return { add: 0, light: false, why: 'Keep the same sets' };
   // No more than 2 a week per muscle, and never past a limit.
   const mine = workout.exercises.filter(e => e.muscle === muscle), sets = list => list.reduce((n, e) => n + rpTargets(workout, 0, { date }, e).sets, 0);
   const added = past.filter(s => daysBetween(s.log.date, date) < 7).reduce((n, s) => n + s.w.exercises.reduce((k, e) => k + (e.muscle === muscle ? Math.max(0, ((s.log.rp || {}).adj || {})[e.id] || 0) : 0), 0), 0);
-  const lm = rpLandmark(muscle, run.rp.goal);
+  const lm = rpLandmark(muscle, rpGoalNow(run, date));
   /** @type {any[]} */
   const limits = [
     [RP_MUSCLE_WEEK_ADD - added, 'Already added 2 this week'],
@@ -259,7 +266,7 @@ function renderRpCheckin(workout, log) {
   const cards = rpMuscles(workout).map(m => {
     const s = rpSuggest(run, workout, log, m, d.sore[m]), exs = workout.exercises.filter(e => e.muscle === m), light = d.light.includes(m);
     const base = e => rpTargets(workout, 0, { date }, e).sets, net = exs.reduce((n, e) => n + (d.adj[e.id] || 0), 0);
-    const today = exs.reduce((n, e) => n + base(e), 0) + net, week = Math.round(plan(m) + net * k), lm = rpLandmark(m, run.rp.goal);
+    const today = exs.reduce((n, e) => n + base(e), 0) + net, week = Math.round(plan(m) + net * k), lm = rpLandmark(m, rpGoalNow(run, date));
     total += light ? 0 : today;
     const open = d.open[m] !== undefined ? d.open[m] : net !== 0;
     const over = lm && net > 0 && week > lm.mrv ? `That\u2019s ${week} this week, over your limit of ${lm.mrv}.` : net > 0 && today > RP_MUSCLE_SESSION_MAX ? `${today} sets is a lot for one session.` : '';
@@ -376,7 +383,7 @@ function rpLearned() {
       if (!lm || seen.has(m) || (s.log.rp || {}).off || s.log.date <= (lm.learnedOn || '') || rpPerf(s.w, s.log, s.cycle, m) !== 'missed') return;
       seen.add(m);
       const v = computeVolumeForWeek(shiftDate(s.log.date, -6), { minReps: 5 }).find(x => x.muscle === m);
-      (found[m] || (found[m] = [])).push(v.sets / rpGoal(r.rp.goal).mrv);
+      (found[m] || (found[m] = [])).push(v.sets / rpGoal(rpGoalNow(r, s.log.date)).mrv);
     }));
   });
   return Object.keys(found).filter(m => found[m].length >= 2).map(m => {
