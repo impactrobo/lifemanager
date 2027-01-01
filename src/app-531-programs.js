@@ -117,7 +117,7 @@ function createProgram531() {
   });
   P.cardio.forEach(c => { const way = cardioWay531(t, c.role); if (way !== LEAVE_OUT_531) put(makeCardio531(c.role, way, c), c.on, c.when); });
   VIEW.tpl531 = null;
-  const p = addWorkoutProgram(name, days);
+  const p = Object.assign(addWorkoutProgram(name, days), { tpl: t.key });
   p.weeks = program531Weeks(p);
   saveState(); render();
   showToast(`Made ${name}`);
@@ -130,6 +130,7 @@ function renderProgramForm531(t, sel) {
     ${P.versions ? sel('Version', 'version', Object.keys(P.versions).map(k => [k, P.versions[k].label])) : ''}
     ${P.leaders.length + P.anchors.length > 2 ? `<div class="grid-531">${sel('Leader cycles', 'leaders', nums(P.leaders))}
       ${P.anchors[0] ? `<label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 || P.anchors.length < 2 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531(nums(P.anchors), a)}</select></label>` : ''}</div>` : ''}
+    ${describeProgram531(P, t, 'leader')}${a ? describeProgram531(P, t, 'anchor') : ''}
     <div class="sets-531">THE WEEK <span>if it starts on a Monday</span></div>
     <div class="week-531">${P.work.map(w => `<div><b>${w.name}</b><span>${[...new Set(w.on.map(d => d % 7))].sort().map(dayName).join(', ')}${w.when ? `, ${w.when === 'L' ? 'leader' : 'anchor'} weeks` : ''}</span></div>`).join('')}</div>
     ${P.loop === 14 ? '<div class="note-531">The two workouts take turns, so they swap days each week.</div>' : ''}

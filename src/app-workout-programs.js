@@ -103,6 +103,7 @@ function duplicateWorkoutProgram(id) {
   };
   const days = src.days.map(day => day.map(e => Object.assign({ id: uid(), kind: e.kind, refId: e.kind === 'stack' ? copyS(e.refId) : copyW(e.refId) }, e.when ? { when: e.when } : {})));
   const p = { id: uid(), name: wpFreshName(src.name, allWorkoutPrograms()), weeks: src.weeks, rp: src.rp ? Object.assign({}, src.rp) : null, days, createdAt: Date.now() };
+  if (src.tpl) Object.assign(p, { tpl: src.tpl });
   allWorkoutPrograms().splice(allWorkoutPrograms().indexOf(src) + 1, 0, p);
   VIEW.wpEditId = p.id;
   saveState(); render();
@@ -242,6 +243,7 @@ function renderWorkoutProgramsBuilder() {
         <label class="field" style="flex:1;"><span class="lbl">Weeks</span>
           ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
       </div>
+      ${guideProgram(p)}
       ${renderNeedsGz(p)}
       ${wpMain531(p) && !p.rp ? renderNeeds531(p) : renderRpSettings(p)}
       <div class="phase-cal-note" style="margin-bottom:8px;">${wpSummary(p)}. Workouts on the same day always come round together.${wpLocked(p) ? ' It\u2019s been run, so the days are fixed. DUPLICATE it to change them.' : ''}</div>

@@ -68,3 +68,10 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
   - J&T weeks 7-10 T2B: his table (12/10/8/6) over his prose (15/12/10/6).
   - UHF 9 week 9: no second lift, as the page's text says, though it lists a block deadlift on one day.
 - A lift whose variation changes partway (UHF deficit to regular deadlift) is two entries with `wk`.
+
+## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
+- The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.
+- 5/3/1 accessory slots are locked by muscle. PUSH: chest, triceps, front and side delts. PULL: back, biceps, rear and side
+  delts, traps. SINGLE-LEG / CORE: quads, hams, glutes, calves, abs. Forearms and neck fit none of them. Movements added
+  earlier stay where they are.
+- GZCL T3 shows how many to pick and nothing else: no suggested exercises (user's call).

@@ -108,6 +108,8 @@ STATE = {
   // noAssist: ['L1'] (none on purpose), repTest: liftId. assistTargets values can be [lo, hi].
   // Timed tests (app-rep-tests.js): accessory setType 'timed', timeSec; its entry has timed (seconds) and startedAt.
   // Cardio made by a 5/3/1 template: cardioKey (so the same prescription is one shared workout) and hint.
+  // workoutPrograms[].tpl: the 5/3/1 template it was made from, for the intro in HOW THIS WORKS (app-program-guide.js).
+  // sets[].liftId on a GZCL or 5/3/1 entry: what the set was done on, when that isn't the exercise's lift now (a swap).
   // workoutPrograms[].runPlan: 'C25K' | 'C2Triathlon' on the program createRunPlan() made, so it's only made once.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates

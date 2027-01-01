@@ -132,7 +132,7 @@ function gzclpNext(w, ex, cycle) {
   const st = GZ.lp.stages[ex.gz.s], s = { stage: 0, lb: null, test: false, why: '' };
   let first = null;
   gzPast(w, cycle).forEach(({ log }) => {
-    const sets = ((log.entries[ex.id] || {}).sets || []), did = sets.filter(isLogged531), lb = Number(sets[0] && sets[0].weight) || 0;
+    const sets = gzSetsOf(log, ex), did = sets.filter(isLogged531), lb = Number(sets[0] && sets[0].weight) || 0;
     if (!did.length || !lb) return;
     const last = did[did.length - 1];
     if (!st) { s.lb = lb; s.why = ''; if (did.length >= 3 && Number(last.reps) >= 25) { s.lb = lb + gzSmall(); s.why = `${last.reps} reps on the last set, so the weight goes up.`; } return; }
@@ -146,20 +146,20 @@ function gzclpNext(w, ex, cycle) {
     if (ex.gz.s === 't1') { s.test = true; s.why = `Short of ${n * reps} reps on the last stage. Rest 2–3 days, then find a new 5-rep max.`; return; }
     s.stage = 0; s.lb = (first || lb) + gzSmall() * 3; s.why = 'Back to the first stage, a little heavier than it ended before.'; first = null;
   });
-  if (s.lb === null) s.lb = loadWithChangesLb(w.id, ex.id, ex.adjustments, cycle);
+  if (s.lb === null) s.lb = gzStartLb(w, ex, cycle);
   return s;
 }
 // The Rippler's accessories: one weight, moved at the end of weeks 3, 6 and 9 by how many reps you got.
 function gzRipT3(w, ex, cycle) {
   let lb = null, why = '';
   gzPast(w, cycle).forEach(({ log }, i) => {
-    const sets = ((log.entries[ex.id] || {}).sets || []), x = Number(sets[0] && sets[0].weight) || 0, wk = i % 12 + 1, n = repSum531(sets.filter(isLogged531));
+    const sets = gzSetsOf(log, ex), x = Number(sets[0] && sets[0].weight) || 0, wk = i % 12 + 1, n = repSum531(sets.filter(isLogged531));
     if (!x || !n) return;
     lb = x; why = '';
     const at = { 3: 50, 6: 40, 9: 30 }[wk], up = at ? [20, 10, 0].findIndex(over => n > at + over) : -1;
     if (up >= 0) { lb += gzSmall() * [2, 1.5, 1][up]; why = `${n} reps in week ${wk}, so the weight goes up.`; }
   });
-  return { lb: lb === null ? loadWithChangesLb(w.id, ex.id, ex.adjustments, cycle) : lb, why };
+  return { lb: lb === null ? gzStartLb(w, ex, cycle) : lb, why };
 }
 
 // Everything a lift asks for today, or null when it isn't trained this week.
@@ -182,10 +182,23 @@ function gzToday(w, ex, cycle, log) {
   }
   return { week, rows, lb, why, stage, dl, max: gzNeedsMax(ex) ? gzRepMax(gzMaxLift(ex), gzBase(ex), log.date || todayStr()) : null };
 }
+// The sets done on this exercise's current lift. Ones from before a swap are marked with their own (keepSetsAs).
+function gzSetsOf(log, ex) { return ((log.entries[ex.id] || {}).sets || []).filter(s => !s.liftId || s.liftId === ex.liftId); }
+// The weight to start from: last time's plus any change made when starting the run. Nothing carries over a swap.
+function gzStartLb(w, ex, cycle) {
+  for (let c = cycle - 1; c >= 1; c--) {
+    const log = progressionLogFor(c, w.id), s = log && ((log.entries[ex.id] || {}).sets || []).filter(isLogged531)[0];
+    if (!s) continue;
+    if (!s.liftId || s.liftId === ex.liftId) return loadWithChangesLb(w.id, ex.id, ex.adjustments, cycle);
+    const own = gzLast(w, ex, cycle);
+    return own ? Number(own.sets[0].weight) || null : null;
+  }
+  return null;
+}
 // The weight last used for this exercise, any run: where a rep-max set starts from.
 function gzLast(w, ex, cycle) {
   for (let c = cycle - 1; c >= 1; c--) {
-    const log = progressionLogFor(c, w.id), s = log && ((log.entries[ex.id] || {}).sets || []).filter(isLogged531);
+    const log = progressionLogFor(c, w.id), s = log && gzSetsOf(log, ex).filter(isLogged531);
     if (s && s.length) return { date: log.date, sets: s };
   }
   return null;
@@ -216,6 +229,7 @@ function updateGzSet(workoutId, exId, i, field, value) {
   else {
     filled = !isLogged531(row);
     row.reps = sanitizeReps(value);
+    if (filled) delete row.liftId;
     filled = filled && isLogged531(row);
     const r = gzToday(w, ex, cycle, log).rows[i];
     if (r && r.k !== 's') row.max = true;   // an all-out set, for "last time at this weight"
@@ -316,6 +330,7 @@ function renderGzCard(w, ex) {
   return `<div class="panel">
       <div class="subtle-label">${ex.gz.tier}${ex.gz.wk ? ` &middot; weeks ${ex.gz.wk[0]}–${ex.gz.wk[1]}` : ''}</div>
       <div class="row" style="margin-bottom:8px;"><div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, ex.gz.tier[1] === '3' ? 'Pick an accessory' : 'Search, e.g. front squat')}</div>${exCardButtons(w, ex.id)}</div>
+      ${ex.liftId && ex.gz.tier !== 'T3' ? renderSimilar(w, ex, ex.gz.s === 't1' || ex.gz.s === 'dl') : ''}
       ${pick ? `<label class="field"><span class="lbl">Weights come from</span><select onchange="setGzFrom('${w.id}','${ex.id}',this.value)">${options531(from, ex.gz.of || '')}</select></label>` : ''}
       ${gzNeedsMax(ex) && own ? renderGzMaxEditor(own, gzBase(ex)) : ''}
       ${ex.gz.note ? `<div class="note-531">${escapeHtml(ex.gz.note)}</div>` : ''}
@@ -333,7 +348,8 @@ function renderGzEditor(w) {
   const ex = w.exercises.find(isGz), P = ex && GZ[ex.gz.p], add = (kind, label) => `<button class="btn btn-ghost btn-sm" onclick="addGzSlot('${w.id}','${kind}')">${label}</button>`;
   return `${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${P ? `<div class="phase-cal-note" style="margin-bottom:8px;">${P.label}${P.base ? `. Percentages are of your ${P.base}-rep max${P.bases ? ' (5-rep max for T2)' : ''}, worked out from your best set.` : ''}</div>` : ''}
-    ${w.exercises.map(e => isGz(e) ? renderGzCard(w, e) : renderRpExerciseCard(w, e)).join('')}
+    ${guideWorkoutGz(w)}
+    ${w.exercises.map((e, i) => (isGz(e) && e.gz.tier === 'T3' && !w.exercises.slice(0, i).some(x => isGz(x) && x.gz.tier === 'T3') ? `<div class="sets-531">T3 <span>${t3CountText(w, e.gz.p)}. ${GUIDE_GZ[e.gz.p].t3}</span></div>` : '') + (isGz(e) ? renderGzCard(w, e) : renderRpExerciseCard(w, e))).join('')}
     ${ex ? `<div class="btns-531">${add('t3', '+ ADD T3')}${P.s.m2 ? add('m2', '+ ADD T2C') : ''}</div>` : ''}`;
 }
 // A different exercise has its own max; the one it replaced borrowed from a main lift.

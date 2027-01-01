@@ -19,20 +19,20 @@ const TEMPLATES_531 = {
   prep: { label: 'Prep and Fat Loss', extra: 'fsl', sets2: 7, between: 'list', order: '351', noAnchor: true, note: 'Six weeks to get leaner without losing much strength. 5 x 5 First Set Last (7 x 5 in the second cycle), with an accessory set after every main set, and mostly easy cardio. Use 85% for the training max. For experienced lifters; the first two weeks are rough.' },
 };
 const ANCHORS_531 = {
-  'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl' },
-  '5s-fsl':    { label: '5s Pro + First Set Last (easier)', main: '5spro', extra: 'fsl' },
-  'pr-jok-fsl': { label: 'PR sets + Jokers + First Set Last', main: 'pr', extra: 'fsl', jokers: true, order: '351' },
-  '5s-jok-fsl': { label: '5s Pro + Jokers + First Set Last', main: '5spro', extra: 'fsl', jokers: true, order: '351' },
-  'pr-widow':  { label: 'PR sets + Widowmaker', main: 'pr', extra: 'widow' },
-  'pr-none':   { label: 'Original 5/3/1: PR sets only', main: 'pr', extra: 'none' },
-  'beyond-fsl': { label: 'Beyond + First Set Last (experienced)', main: 'beyond', extra: 'fsl', jokers: true },
-  '5x5a':      { label: '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', main: '5x5a', extra: 'none' },
-  '5x5b':      { label: '5x5/3/1: up to 100%', main: '5x5b', extra: 'none' },
-  'pr-sst':    { label: 'PR sets + Simplest Strength', main: 'pr', extra: 'sst' },
-  'lev':       { label: 'Leviathan: single, then a PR set', main: 'leva', extra: 'none' },
-  'svr1':      { label: 'SVR II: Widowmaker, 5 x 5, Jokers', main: 'svra', extra: 'svrw', jokers: true },
-  'svr2':      { label: 'SVR II: Widowmaker, Second Set Last, Jokers', main: 'svr', extra: 'svrw2', jokers: true },
-  'tap':       { label: 'Spinal Tap: 9 sets of 3', main: 'tapa', extra: 'none', jokers: true },
+  'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl', note: 'The standard choice. Push the last main set, then easy extra sets.' },
+  '5s-fsl':    { label: '5s Pro + First Set Last (easier)', main: '5spro', extra: 'fsl', note: 'Nothing all out. Good if the leader left you tired.' },
+  'pr-jok-fsl': { label: 'PR sets + Jokers + First Set Last', main: 'pr', extra: 'fsl', jokers: true, order: '351', note: 'The most chances to lift heavy. For when you feel fresh and strong.' },
+  '5s-jok-fsl': { label: '5s Pro + Jokers + First Set Last', main: '5spro', extra: 'fsl', jokers: true, order: '351', note: 'Heavier sets when you feel good, without any all-out reps.' },
+  'pr-widow':  { label: 'PR sets + Widowmaker', main: 'pr', extra: 'widow', note: 'One lighter set of 20 after the PR set. Short, but brutal, mostly on squats.' },
+  'pr-none':   { label: 'Original 5/3/1: PR sets only', main: 'pr', extra: 'none', note: 'The shortest workouts: the main sets and accessories.' },
+  'beyond-fsl': { label: 'Beyond + First Set Last (experienced)', main: 'beyond', extra: 'fsl', jokers: true, note: 'Up to your training max every week. For experienced lifters with a training max they trust.' },
+  '5x5a':      { label: '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', main: '5x5a', extra: 'none', note: 'Five heavy top sets each week, a little lighter on reps than the leader.' },
+  '5x5b':      { label: '5x5/3/1: up to 100%', main: '5x5b', extra: 'none', note: 'Works up to your full training max in weeks 1 and 3, with 5 x 5 between.' },
+  'pr-sst':    { label: 'PR sets + Simplest Strength', main: 'pr', extra: 'sst', note: 'PR sets with three extra sets that get heavier each week. More work than most anchors.' },
+  'lev':       { label: 'Leviathan: single, then a PR set', main: 'leva', extra: 'none', note: 'A single at your training max, then an all-out set. Heavy and short.' },
+  'svr1':      { label: 'SVR II: Widowmaker, 5 x 5, Jokers', main: 'svra', extra: 'svrw', jokers: true, note: 'A different challenge each week: a set of 15–20, then 5 x 5, then Jokers. The harder of the two.' },
+  'svr2':      { label: 'SVR II: Widowmaker, Second Set Last, Jokers', main: 'svr', extra: 'svrw2', jokers: true, note: 'A different challenge each week, with lighter sets in week 2. The easier of the two.' },
+  'tap':       { label: 'Spinal Tap: 9 sets of 3', main: 'tapa', extra: 'none', jokers: true, note: 'Nine heavy triples every week, with a PR set if you have it.' },
 };
 // The anchors the book lists after each leader: the same seven nearly everywhere. First Set Last leaves out the
 // one that would repeat it, and the 5x5/3/1 anchors only go with the 5x5/3/1 leader.
@@ -66,15 +66,21 @@ function setTemplate531(field, value) {
 }
 // Three leaders lock the anchors to two; going back down restores what you had.
 function templateAnchors531(t) { return t.leaders === 3 && (!PROGRAMS_531[t.key] || PROGRAMS_531[t.key].anchors[0]) ? 2 : t.anchors; }
+function templateBlocks531(t) {
+  const T = TEMPLATES_531[t.key], A = ANCHORS_531[t.anchor];
+  return {
+    leader: { main: T.main || '5spro', cap: null, jokers: false, order: T.order || null, between: T.between || '', extra: Object.assign(extra531(T.extra || t.key), T.sets2 ? { sets2: T.sets2 } : {}) },
+    anchor: { main: A.main, cap: null, jokers: !!A.jokers, order: A.order || null, extra: extra531(A.extra) },
+  };
+}
 function createTemplate531() {
   if (PROGRAMS_531[VIEW.tpl531.key]) return createProgram531();
-  const t = VIEW.tpl531, T = TEMPLATES_531[t.key], label = T.label, A = ANCHORS_531[t.anchor], D = DAYS_531[t.days];
+  const t = VIEW.tpl531, label = TEMPLATES_531[t.key].label, D = DAYS_531[t.days];
   const name = allWorkoutPrograms().some(p => p.name === label) ? wpFreshName(label, allWorkoutPrograms()) : label;
   const made = LIFTS_531.map(([liftId, short]) => {
     const w = createWorkout('weights', STYLE_531), l = liftById(liftId), ex = mains531(w)[0], plan = defaultPlan531();
     plan.type = `la-${t.leaders}-${templateAnchors531(t)}`;
-    plan.blocks.leader = { main: T.main || '5spro', cap: null, jokers: false, order: T.order || null, between: T.between || '', extra: Object.assign(extra531(T.extra || t.key), T.sets2 ? { sets2: T.sets2 } : {}) };
-    plan.blocks.anchor = { main: A.main, cap: null, jokers: !!A.jokers, order: A.order || null, extra: extra531(A.extra) };
+    Object.assign(plan.blocks, templateBlocks531(t));
     w.name = `${name}: ${short}`;
     if (l) Object.assign(ex, { liftId, name: l.name, muscle: l.muscle });
     ex.plan531 = plan;
@@ -84,7 +90,7 @@ function createTemplate531() {
   D.on.forEach((d, i) => { days[d].push({ id: uid(), kind: 'workout', refId: made[i % made.length].id }); });
   addCardio531(t, days);
   VIEW.tpl531 = null;
-  const p = addWorkoutProgram(name, days);
+  const p = Object.assign(addWorkoutProgram(name, days), { tpl: t.key });
   p.weeks = program531Weeks(p);
   saveState(); render();
   showToast(`Made ${name}. Next, add accessories for the leader and the anchor`);
@@ -113,11 +119,11 @@ function renderTemplates531() {
   return `<div class="panel run-form" style="margin-top:12px;">
       <b>New from a 5/3/1 template</b>
       <div style="margin-top:8px;">${top}</div>
-      <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
+      ${describeBlock531(templateBlocks531(t).leader, 'leader', TEMPLATES_531[t.key].note)}
       ${templateAnchors531(t) ? `<label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
         <optgroup label="Recommended after ${TEMPLATES_531[t.key].label}">${options531(good.map(k => [k, '\u2605 ' + ANCHORS_531[k].label]), t.anchor)}</optgroup>
         ${rest.length ? `<optgroup label="Others">${options531(rest.map(k => [k, ANCHORS_531[k].label]), t.anchor)}</optgroup>` : ''}</select></label>
-      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `Not one the book lists for ${TEMPLATES_531[t.key].label}, but you can use it.`}</div>` : ''}
+      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `Not one the book lists for ${TEMPLATES_531[t.key].label}, but you can use it.`}</div>${describeBlock531(templateBlocks531(t).anchor, 'anchor', ANCHORS_531[t.anchor].note)}` : ''}
       <div class="grid-531 g3">${sel('Leader cycles', 'leaders', [['1', '1'], ['2', '2'], ['3', '3']])}
         <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531((TEMPLATES_531[t.key].noAnchor ? [['0', 'None']] : []).concat([['1', '1'], ['2', '2']]), templateAnchors531(t))}</select></label>
         ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>
