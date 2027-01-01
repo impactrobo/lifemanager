@@ -465,9 +465,11 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   // A deload scales the TARGETS this block shows and never the saved workout, so turning it off
   // brings the real numbers back exactly. Both counts floor at 1 -- see deloadScaleCount().
   const dl = workoutDeloadState(cycle, workout.id);
-  const tSets = dl.on ? deloadScaleCount(ex.sets, dl.style.setsPct) : ex.sets;
-  const tRepMin = dl.on ? deloadScaleCount(ex.repMin, dl.style.repsPct) : ex.repMin;
-  const tRepMax = dl.on ? deloadScaleCount(ex.repMax, dl.style.repsPct) : ex.repMax;
+  // In an RP program the sets and RIR move week to week; anywhere else rp is just the workout's own numbers.
+  const rp = rpTargets(workout, cycle, log, ex);
+  const tSets = dl.on ? deloadScaleCount(rp.sets, dl.style.setsPct) : rp.sets;
+  const tRepMin = dl.on ? deloadScaleCount(ex.repMin, dl.style.repsPct) : rp.repMin;
+  const tRepMax = dl.on ? deloadScaleCount(ex.repMax, dl.style.repsPct) : rp.repMax;
   // Rows only ever GROW to match the target, so cutting it mid-session never deletes a set you
   // already did -- an honest record of a session that started full and got cut short.
   while (entry.sets.length < tSets) entry.sets.push({ weight: '', reps: '', rir: '' });
@@ -540,7 +542,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     </div>`;
   }).join('');
 
-  const sugg = computeRpSuggestion(entry, ex, dl.on);
+  const sugg = rp.light ? { eligible: false, missed: false, note: 'Light session: no weight change from this one.' }
+    : computeRpSuggestion(entry, Object.assign({}, ex, { targetRIR: rp.rir }), dl.on);
   const displayedDelta = entry.applied ? entry.appliedDeltaLb : null;
 
   return `
@@ -563,8 +566,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
           : isNeg
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span> &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
-          : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(ex.targetRIR,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
-              dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${ex.sets}&times;${ex.repMin}-${ex.repMax}</span>` : ''}</div>`}
+          : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(rp.rir,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
+              dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${rp.sets}&times;${ex.repMin}-${ex.repMax}</span>` : rp.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : isRing ? 'NOTCH' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
@@ -622,6 +625,8 @@ function renderRpWorkoutLog(workoutId) {
   const cycle = trainCycle();
   const log = getRpLog(cycle, workoutId);
 
+  if (rpCheckDue(workout, log)) return renderRpCheckin(workout, log);
+
   const volLine = renderWeekVolumeLine(workout, log);
 
   let blocks = is531Workout(workout) ? render531LogBlocks(workout, cycle, log)
@@ -638,6 +643,7 @@ function renderRpWorkoutLog(workoutId) {
       </div>
       ${inStackView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
       <div class="subtle-label">SESSION ${cycle} &middot; ${log.date || 'not dated'}</div>
+      ${renderRpSessionBar(workout, log)}
       ${renderWorkoutDeloadControl(cycle, workoutId)}
       ${renderWorkoutModdedControl(cycle, workoutId)}
       <label class="field" style="margin-top:10px;">
@@ -651,6 +657,7 @@ function renderRpWorkoutLog(workoutId) {
       <div class="divider"></div>
       ${volLine}
       ${blocks}
+      ${renderRpFinish(workout, log)}
       <div class="divider"></div>
       <label class="field">
         <span class="lbl">Notes</span>
@@ -763,6 +770,7 @@ function updateRpLogNotes(workoutId, val) {
 function clearRpWorkoutLog(workoutId) {
   showConfirm('Clear all logged data for this workout this week?', () => {
     delete STATE.logs[logKey(trainCycle(), workoutId)];
+    getLog(trainCycle(), workoutId).date = NAV.trainView.date || todayStr();   // or what you re-log has no day
     saveState();
     render();
   });
@@ -1435,7 +1443,7 @@ function isExerciseComplete(workout, cycle, log, key) {
   if (is531Main(ex)) return progress531(log.entries[key], session531(workout, ex, cycle)).complete;
   if (ex) {
     const dl = workoutDeloadState(cycle, workout.id);
-    return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(ex.sets, dl.style.setsPct) : ex.sets);
+    return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(rpTargets(workout, cycle, log, ex).sets, dl.style.setsPct) : rpTargets(workout, cycle, log, ex).sets);
   }
   return false;
 }
@@ -1635,6 +1643,7 @@ function clearWorkoutLog(workoutId) {
     const log = getLog(trainCycle(), workoutId);
     Object.keys(log.entries || {}).forEach(k => { log.entries[k].sets = []; syncResetMax(getWorkout(workoutId), log, k); });
     delete STATE.logs[logKey(trainCycle(), workoutId)];
+    getLog(trainCycle(), workoutId).date = NAV.trainView.date || todayStr();   // or what you re-log has no day
     saveState();
     render();
   });

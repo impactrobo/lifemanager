@@ -704,11 +704,12 @@ function workoutDeloadState(cycle, workoutId) {
   const log = STATE.logs[logKey(cycle, workoutId)];
   const workout = getWorkout(workoutId);
   if (log && typeof log.deload === 'boolean') {
-    return { on: log.deload, style: Object.assign(deloadStyleForDate(log.date || todayStr()), log.deloadStyle || {}), source: 'log' };
+    return { on: log.deload, style: Object.assign(deloadStyleForDate(log.date || todayStr()), rpDeloadStyle(workout, log.date || todayStr()), log.deloadStyle || {}), source: 'log' };
   }
   const dateStr = (log && log.date) || todayStr();
   const on = deloadDueFor(workout, dateStr);
-  return { on, style: deloadStyleForDate(dateStr), source: on ? 'week' : null };
+  // deloadStyle here too: a lever moved before the first set is logged has to show.
+  return { on, style: Object.assign(deloadStyleForDate(dateStr), rpDeloadStyle(workout, dateStr), (log && log.deloadStyle) || {}), source: on ? 'week' : null };
 }
 
 // Freezes what actually happened, the first time anything is written into a log. Called from the set

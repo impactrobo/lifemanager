@@ -6,7 +6,9 @@ Settled with the user 2027-01-01. Programs own training; Phases become diet only
 `src/app-program-runs.js`. Start dates, several at once, RUN AGAIN with CHECK YOUR WEIGHTS, shared deloads,
 locked order after a first start. Runs sit alongside the Phase's own training plan until part 3.
 
-## Part 2: RP programs (next)
+## Part 2: RP programs (shipped)
+`src/app-rp-program.js`. Running a template with another goal shifts its starting sets by that goal's landmarks, for
+that run only. The user builds their own: **no pre-built RP templates for now** (decided 2027-01-01).
 - **Length:** 8 weeks by default (7 hard + 1 deload), 4 to 10 selectable, deload included.
 - **PUSH A WEEK:** in the last hard week, up to twice on any length (12 at most). Warn if reps are dropping;
   never block. **DELOAD EARLY** any time.

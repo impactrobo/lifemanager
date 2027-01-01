@@ -8,6 +8,7 @@ see `tests/README.md` for that.
 ## Programs (running them)
 - [ ] START a program: the date box and weekday dropdowns fit and are easy to tap on an iPhone
 - [ ] RUN AGAIN: typing over a grey weight brings up the number pad and the box stays in view
+- [ ] RP CHECK-IN: soreness buttons and the - / + are easy to hit mid-gym, and SAVE & CONTINUE is easy to reach
 - [ ] The days-per-week cells on Set Volume are readable at phone size
 
 ## Cloud Sync
