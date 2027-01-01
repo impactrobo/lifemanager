@@ -4082,6 +4082,12 @@ textarea.tmpl-input { line-height: 1.5; }
 .warm-531-rows { padding: 0 12px 8px; }
 .warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
 .warm-531-rows span { color: var(--text-dim); }
+.lead-531 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+.lead-531-sets { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; margin: 0; }
+.lead-531-sets .hit-mark { width: 34px; height: 34px; cursor: pointer; }
+.lead-edit-531 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+.lead-edit-531 b { flex: 1; }
+.lead-edit-531 input { width: 52px; text-align: center; }
 .note-531 { font-size: 11px; line-height: 1.5; color: var(--text-dim); margin: 0 0 8px; }
 .btns-531 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
 .btns-531 span { font-size: 11px; color: var(--text-faint); }

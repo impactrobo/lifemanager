@@ -383,6 +383,9 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **5/3/1 jumps and throws (2027-01-01).** Optional lead-ins for the 5/3/1 template, none to start: pick from a
+  dropdown of nine (Forever's list), set sets x reps, and tap a circle per set above the main lifts. Logged, but never
+  counted as volume, PRs or completion.
 - **5/3/1 warm-ups (2027-01-01).** A closed dropdown above each main lift's sets: 40% x 5, 50% x 5, 60% x 3 of the
   training max. Read-only, never logged; hidden on the easy light week, which is those weights already.
 - **Last time at this weight (2027-01-01).** Small grey numbers in the reps boxes: T3, RP and 5/3/1 accessory sets

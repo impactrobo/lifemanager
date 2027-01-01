@@ -562,6 +562,85 @@ function render531Block(workout, cycle, log, ex) {
     </div>`;
 }
 
+// ---- Lead-ins: jumps and throws before lifting, if you want them ----
+// Not a warm-up and not an accessory: a few explosive reps between the two. workout.leadIns is
+// [{key, sets, reps}], empty to start. Each logs under 'lead_<key>', so none of it reaches volume, PRs
+// or the exercise limit. Amounts are Forever's, where it gives one.
+const LEADINS_531 = {
+  box: { label: 'Box jump', group: 'Jumps', sets: 3, reps: 5, hint: 'Box about 80–90% of your best. Land soft, step down.' },
+  long: { label: 'Standing long jump', group: 'Jumps', sets: 5, reps: 3, hint: 'Stick each landing.' },
+  overhead: { label: 'Overhead throw', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Ball overhead, throw forward with your whole body.' },
+  backward: { label: 'Backward throw', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Ball between your legs, throw it back over your head.' },
+  chest: { label: 'Chest pass', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Jump into it; your feet leave the ground.' },
+  hurdle: { label: 'Standing hurdle jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Harder landing than a box jump.' },
+  triple: { label: 'Standing triple jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Quick off the ground; stick the last one.' },
+  boundbox: { label: 'Bounding box jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Hard on ankles and knees. 15 landings at most.' },
+  boundhurdle: { label: 'Bounding hurdle jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'The hardest one. Most people never need it.' },
+};
+function leadIns531(w) { return ((w && w.leadIns) || []).filter(x => x && LEADINS_531[x.key]); }
+function leadKey531(x) { return 'lead_' + x.key; }
+function add531LeadIn(workoutId, key) {
+  const w = getWorkout(workoutId), d = LEADINS_531[key];
+  if (!w || !d || leadIns531(w).some(x => x.key === key)) return;
+  w.leadIns = leadIns531(w).concat({ key, sets: d.sets, reps: d.reps });
+  saveState(); render();
+}
+function remove531LeadIn(workoutId, key) {
+  const w = getWorkout(workoutId);
+  w.leadIns = leadIns531(w).filter(x => x.key !== key);
+  saveState(); render();
+}
+function update531LeadIn(workoutId, key, field, val) {
+  const x = leadIns531(getWorkout(workoutId)).find(l => l.key === key);
+  if (x) x[field] = Math.min(field === 'sets' ? 8 : 10, Math.max(1, Math.round(Number(val) || 1)));
+  saveState(); render();
+}
+function renderLeadInEditor531(w) {
+  const on = leadIns531(w), total = on.reduce((n, x) => n + x.sets * x.reps, 0);
+  const groups = [...new Set(Object.values(LEADINS_531).map(d => d.group))];
+  return `<div class="panel">
+      <div class="sets-531" style="margin-top:0;">JUMPS / THROWS <span>optional, before you lift</span></div>
+      ${on.map(x => { const d = LEADINS_531[x.key], num = (f, name) => `<input type="number" inputmode="numeric" min="1" step="1" aria-label="${name}, ${d.label}" value="${x[f]}" onchange="update531LeadIn('${w.id}','${x.key}','${f}',this.value)">`;
+        return `<div class="lead-edit-531"><b>${d.label}</b>${num('sets', 'Sets')}<span>&times;</span>${num('reps', 'Reps')}
+          <button class="btn btn-ghost btn-sm" aria-label="Remove ${d.label}" onclick="remove531LeadIn('${w.id}','${x.key}')">&#10005;</button></div>`; }).join('')}
+      <select aria-label="Add a jump or throw" onchange="add531LeadIn('${w.id}',this.value)">
+        <option value="">${on.length ? '+ Add another' : 'None'}</option>
+        ${groups.map(g => { const left = Object.keys(LEADINS_531).filter(k => LEADINS_531[k].group === g && !on.some(x => x.key === k));
+          return left.length ? `<optgroup label="${g}">${left.map(k => `<option value="${k}">${LEADINS_531[k].label}</option>`).join('')}</optgroup>` : ''; }).join('')}
+      </select>
+      ${on.length ? `<div class="note-531" style="margin:8px 0 0;">${total} reps a workout. Aim for 10–20 in all.</div>` : ''}
+    </div>`;
+}
+// One circle per set: tap to log it, tap again to take it back.
+function toggleLeadSet531(workoutId, key, idx) {
+  const log = getRpLog(trainCycle(), workoutId), x = leadIns531(getWorkout(workoutId)).find(l => l.key === key);
+  if (!x) return;
+  stampDeloadOnLog(log, workoutId);
+  const entry = log.entries[leadKey531(x)] || (log.entries[leadKey531(x)] = { sets: [] });
+  while (entry.sets.length <= idx) entry.sets.push({ weight: '', reps: '' });
+  entry.sets[idx].reps = isLogged531(entry.sets[idx]) ? '' : x.reps;
+  saveState(); render();
+}
+function renderLeadInBlock531(workout, log) {
+  const on = leadIns531(workout);
+  if (!on.length) return '';
+  const setsOf = x => ((log.entries[leadKey531(x)] || {}).sets || []);
+  const tally = { sets: on.flatMap(x => setsOf(x).filter(isLogged531)) }, owed = on.reduce((n, x) => n + x.sets, 0);
+  return `<div class="tier-block block-531${exBlockClass(workout.id, 'lead', tally, owed)}">
+      <div class="tier-head done-keep">
+        ${exBlockHead(workout.id, 'lead', `<div><div class="tname">JUMPS / THROWS</div>
+          <div class="tmove">After your general warm-up, before you lift</div></div>`, tally, owed, { sub: true })}
+      </div>
+      ${exBlockCollapsed(workout.id, 'lead') ? '' : `<div class="tier-body">
+        ${on.map(x => { const d = LEADINS_531[x.key], sets = setsOf(x);
+          return `<div class="lead-531"><div><b>${d.label}</b> &middot; ${x.sets} &times; ${x.reps}<div class="note-531">${d.hint}</div></div>
+            <div class="set-row lead-531-sets">${Array.from({ length: Math.max(x.sets, sets.length) }, (_, i) => { const done = !!sets[i] && isLogged531(sets[i]);
+              return `<button class="hit-mark ${done ? 'hit' : ''}" aria-pressed="${done}" aria-label="${d.label}, set ${i + 1}" onclick="toggleLeadSet531('${workout.id}','${x.key}',${i})">${done ? '&#10003;' : i + 1}</button>`; }).join('')}</div></div>`; }).join('')}
+        <div class="note-531">Fast and explosive, with full rest between sets.</div>
+      </div>`}
+    </div>`;
+}
+
 // ---- Accessories: a rep total per category, split however you like ----
 function assistKey531(cat) { return 'assist_' + cat; }
 function assistOf531(w, cat) { return ((w && w.exercises) || []).filter(e => e.assist === cat); }
@@ -655,14 +734,15 @@ function renderAssistBlock531(workout, cycle, log, cat) {
     </div>`;
 }
 function render531LogBlocks(workout, cycle, log) {
-  return mains531(workout).map(ex => render531Block(workout, cycle, log, ex)).join('')
+  return renderLeadInBlock531(workout, log) + mains531(workout).map(ex => render531Block(workout, cycle, log, ex)).join('')
     + Object.keys(ASSIST_531).map(cat => renderAssistBlock531(workout, cycle, log, cat)).join('');
 }
-// The blocks on the log screen: one per main lift, one per accessory category in use.
+// The blocks on the log screen: any lead-ins, one per main lift, one per accessory category in use.
 function blockKeys531(w) {
-  return mains531(w).map(e => e.id).concat(Object.keys(ASSIST_531).filter(c => assistOf531(w, c).length).map(assistKey531));
+  return (leadIns531(w).length ? ['lead'] : []).concat(mains531(w).map(e => e.id), Object.keys(ASSIST_531).filter(c => assistOf531(w, c).length).map(assistKey531));
 }
 // Any one movement covers its category, so skipping the others doesn't leave the workout unfinished.
+// Lead-ins are optional, so they don't count either way.
 function completion531(log, w) {
   const units = mains531(w).map(ex => [ex]).concat(Object.keys(ASSIST_531).map(c => assistOf531(w, c)).filter(l => l.length));
   const n = units.filter(u => u.some(ex => entryOrSubHasReps(log, ex.id))).length;
@@ -797,6 +877,7 @@ function render531Editor(w) {
   const mains = mains531(w);
   return `
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
+    ${renderLeadInEditor531(w)}
     ${mains.map(ex => render531Card(w, ex)).join('')}
     ${mains.length < MAX_531_MAINS ? `<button class="btn btn-ghost btn-sm" style="margin-bottom:14px;" onclick="add531Main('${w.id}')">+ ADD MAIN LIFT</button>` : ''}
     <div class="sets-531">ACCESSORIES <span>mix any movements to reach each total</span></div>

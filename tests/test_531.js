@@ -252,6 +252,26 @@ const eq = (got, want, why) => {
   await page.evaluate((id) => { getWorkout(id).exercises[0].plan531.light = 'easy'; setWorkoutDeload(trainCycle(), id, true); }, wid); await settle(page);
   eq(await warm.count(), 0, 'not on the easy light week');
 
+  // ---- Jumps and throws: none until picked, one tap a set, and outside volume and completion ----
+  await page.evaluate(() => { STATE.logs = {}; });
+  await go(0);
+  eq(await page.locator('.lead-531').count(), 0, 'none to start');
+  const pick = page.locator('select[aria-label="Add a jump or throw"]');
+  const build = async () => { await page.evaluate((id) => { NAV.fitnessSubtab = 'builder'; NAV.setupPanel = 'workouts'; NAV.setupSubtab = 'builder'; VIEW.builderType = 'weights'; VIEW.builderSelected.weights = id; render(); }, wid); await settle(page); };
+  await build();
+  eq(await pick.locator('option').first().textContent(), 'None', 'the dropdown says so');
+  await pick.selectOption('box'); await settle(page); await pick.selectOption('chest'); await settle(page);
+  eq(await pick.locator('option[value="box"]').count(), 0, 'each once');
+  await page.locator('input[aria-label="Sets, Chest pass"]').fill('1'); await page.locator('input[aria-label="Sets, Chest pass"]').blur(); await settle(page);
+  eq(await page.getByText('20 reps a workout').count(), 1, 'a total to aim at');
+  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; }); await go(0);
+  const lead = page.locator('.lead-531 button');
+  eq([await lead.count(), await page.locator('.tier-block').first().locator('.lead-531').count()], [4, 2], 'first on the screen');
+  await lead.nth(0).click(); await settle(page); await lead.nth(1).click(); await settle(page); await lead.nth(1).click(); await settle(page);
+  eq(await page.evaluate((id) => { const w = getWorkout(id), l = getLog(trainCycle(), id); return [l.entries.lead_box.sets.map(s => s.reps), completion531(l, w), computeVolumeForWeek(mondayOf(l.date)).reduce((n, v) => n + v.sets, 0)]; }, wid),
+    [[5, ''], 'empty', 0], 'logged, and untapped');
+  await page.evaluate((id) => remove531LeadIn(id, 'chest'), wid);
+
   // ---- 10. Persistence ----
   const before = await page.evaluate((id) => { const d = duplicateWorkout(id); saveState(); return [JSON.stringify(STATE.tm531), d.exercises.length, d.exercises[0].id !== getWorkout(id).exercises[0].id]; }, wid);
   eq(before.slice(1), [1, true], 'a duplicate');
