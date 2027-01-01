@@ -1236,4 +1236,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 
 ## RP set types (2027-01-01)
 - [ ] Giant set and myoreps: log one of each at the gym. The next row is easy to reach, and the rest timer only starts after the last mini-set.
-- [ ] Myorep match: miss the number once. The next row shows what's left, and a set under 5 closes the rest.
+- [ ] Myoreps: a set under 5 greys out the rest, and fixing the number opens them again.

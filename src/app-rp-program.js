@@ -91,7 +91,7 @@ function rpTargets(workout, cycle, log, ex) {
   const mine = (log && log.rp) || {};
   out.sets = Math.max(1, ex.sets + ((run.rp.start || {})[ex.id] || 0) + before + ((mine.adj || {})[ex.id] || 0));
   if (!ex.rirFixed) out.rir = rpWeek(run, date).rir;
-  if (ex.setType === 'myorep' || ex.setType === 'match') out.rir = Math.min(2, out.rir);   // the mini-sets only work close to failure
+  if (ex.setType === 'myorep') out.rir = Math.min(2, out.rir);   // the mini-sets only work close to failure
   if (ex.setType === 'giant') out.sets = ex.sets;   // goes up in weight, not sets
   if ((mine.light || []).includes(ex.muscle)) {
     out.light = true;
@@ -117,7 +117,7 @@ function rpExPerf(workout, log, cycle, ex) {
     const left = (s, t) => s.rir !== '' && s.rir !== undefined && s.rir !== null ? Number(s.rir) : t;
     let now = 0, then = 0, nowAll = 0, thenAll = 0;
     entry.sets.forEach((s, i) => {
-      const p = ex.setType === 'match' && i ? null : was[i];   // a match's later rows are whatever was left
+      const p = was[i];
       if (!p || !(Number(s.reps) >= 0) || s.reps === '' || !(Number(p.reps) > 0) || (!load && String(s.weight || '') !== String(p.weight || ''))) return;
       const v = (x, r) => load && Number(x.weight) > 0 ? est531(x.weight, r) : r;
       now += v(s, Number(s.reps)); then += v(p, Number(p.reps));

@@ -477,8 +477,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   // Rows only ever GROW to match the target, so cutting it mid-session never deletes a set you
   // already did -- an honest record of a session that started full and got cut short.
   while (entry.sets.length < tSets) entry.sets.push({ weight: '', reps: '', rir: '' });
-  autoRow(ex, entry, ex.setType === 'giant' ? dayTargets(workout, cycle, log, ex).goal : tSets);
-  const myo = myoState(ex, entry), [tally, tallyGoal] = blockTally(workout, cycle, log, ex, entry, tSets);
+  giantRows(workout, cycle, log, ex, entry);
+  const myoEnd = myoStop(ex, entry), [tally, tallyGoal] = blockTally(workout, cycle, log, ex, entry, tSets);
 
   const baseLb = rpExEffectiveWeightLb(workout.id, ex, cycle);
   const effectiveLb = (dl.on && baseLb !== null) ? deloadScaleWeightLb(baseLb, dl.style.weightPct) : baseLb;
@@ -502,7 +502,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
     const isSeedMirror = needsSeed && i > 0;
-    if (closedRow(myo, i, s)) return renderClosedRow(i);
+    if (closedRow(myoEnd, i, s)) return renderClosedRow(i);
     let wVal;
     const ringPrefill = isRing && (s.weight === '' || s.weight === undefined);
     if (isRing) {
@@ -521,7 +521,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     const rirVal = s.rir !== '' && s.rir !== undefined && s.rir !== null ? s.rir : '';
     return `<div>
       ${isSeedAnchor && !isBand && !isBW && !isRing ? setLabelRow('SEED', 'var(--reset-text)', 2) : ''}
-      ${rowLabelRp(ex, myo, i)}
+      ${rowLabelRp(ex, i)}
       <div class="set-row-rp">
         <div class="setnum">${i+1}</div>
         ${isBand
@@ -536,7 +536,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
               ${isSeedAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
               ${isSeedMirror ? 'readonly style="opacity:.65;"' : ''}
               onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`}
-        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${isHold ? 'sec' : myo.ask[i] || 'reps'}" value="${repsVal}"
+        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${isHold ? 'sec' : 'reps'}" value="${repsVal}"
           onchange="updateRpSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
         ${isHold
           ? `<button class="btn btn-ghost btn-sm hold-btn${holdRunningIdx === i ? ' running' : ''}" aria-label="${holdRunningIdx === i ? 'Stop hold timer' : 'Start hold timer'} for set ${i + 1}"
@@ -585,9 +585,9 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         ${lastTotalLine(last, isHold ? 'sec' : '')}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: isHold ? '' : ex.tempo, perSetTempo: !isHold, negSec: isNeg ? negativeTargetSec(ex) : null })}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
-          ${myo.stopAt >= 0 ? '' : `<button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>`}
+          ${myoEnd >= 0 ? '' : `<button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>`}
           ${entry.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeRpSet('${workout.id}','${entryKey}',${entry.sets.length - 1})">&minus; REMOVE LAST SET</button>` : ''}
-          ${nextRepeatableSetIndex(entry) >= 0 && myo.stopAt < 0 && ex.setType !== 'match' ? `<button class="btn btn-ghost btn-sm" onclick="repeatLastRpSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button>` : ''}
+          ${nextRepeatableSetIndex(entry) >= 0 && myoEnd < 0 ? `<button class="btn btn-ghost btn-sm" onclick="repeatLastRpSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button>` : ''}
         </div>
         ${entry.applied ? `
         <div class="suggestion-box applied">
@@ -727,15 +727,13 @@ function repeatLastRpSet(workoutId, exId) {
 function addRpSet(workoutId, exId) {
   const log = getRpLog(trainCycle(), workoutId);
   const ex = getRpExercise(getRpWorkout(workoutId), exId);
-  if (ex && myoState(ex, log.entries[exId]).stopAt >= 0) return;   // a set under 5 ended it
+  if (ex && myoStop(ex, log.entries[exId]) >= 0) return;   // a set under 5 ended it
   log.entries[exId].sets.push({ weight: '', reps: '', rir: '' });
   saveState(); render();
 }
 function removeRpSet(workoutId, exId, idx) {
   const log = getRpLog(trainCycle(), workoutId);
   log.entries[exId].sets.splice(idx, 1);
-  const w = getRpWorkout(workoutId);
-  stampVolX(w, getRpExercise(w, exId), log.entries[exId]);
   saveState(); render();
 }
 function applyRpSuggestion(workoutId, exId) {

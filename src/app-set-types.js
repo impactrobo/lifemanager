@@ -1,12 +1,10 @@
-// ================= RP SET TYPES: GIANT SETS, MYOREPS, MYOREP MATCH, PRE-EXHAUST =================
+// ================= RP SET TYPES: GIANT SETS, MYOREPS, PRE-EXHAUST =================
 //
 // From RP's book and its training guides. On an RP-style exercise:
 //   setType 'giant'   one weight, as many sets as it takes to reach `goalReps`. Reaching it in `sets` sets or fewer
 //                     is the cue to add weight, like a P-Zero T3. Never given extra sets by an RP program.
 //   setType 'myorep'  set 1 in repMin-repMax, then mini-sets of 5-10 after a few breaths. `sets` counts them all.
-//   setType 'match'   set 1 in repMin-repMax, then reach set 1's reps again `sets` - 1 times. Each row is one go at it, so a
-//                     match can take a few rows. Weekly volume counts the matches, not the rows.
-// On both, a set under 5 reps ends the exercise: no more sets, unless those few reps were all a match had left.
+//                     A set under 5 reps ends the exercise: no more sets.
 // Drop sets were a label only and are now myoreps (user's call): same effect, and the weight can be typed per set.
 // Pre-exhaust isn't a set type: it's a superset of an isolation lift, then a compound for the same muscle.
 //
@@ -16,7 +14,6 @@ const GIANT_REPS = 50, GIANT_X = 2 / 3, PRE_EX_X = 0.5, MYO_MINI = [5, 10];
 const SET_TYPE_NOTE = {
   giant: 'One weight, normal rest, as many sets as it takes to reach the total. Slow and controlled, 10 or more a set. Do it in your goal sets or fewer and it’s time to add weight. Each set counts as ⅔ of a set.',
   myorep: 'One set close to failure, then a few breaths between sets of 5–10, however many reps you get. Under 5 and you’re done. Best on isolation lifts near the end, about once a workout.',
-  match: 'Your first set picks the number, and every set after it reaches the same reps. Run out early and a few breaths later you do what’s left. Under 5 and you’re done. Full rest once a set is matched.',
 };
 // A P-Zero T3 is 60 reps in 4 sets, so 15 a set: a new rep total starts with that many goal sets.
 const GIANT_PER_SET = 15;
@@ -27,33 +24,14 @@ function topWeight(ex, entry, lb) {
   return SET_TYPE_NOTE[ex.setType] && (ex.resType || 'weight') === 'weight' && typeof w === 'number' ? w : lb;
 }
 function hasReps(s) { return !!s && s.reps !== '' && s.reps !== undefined; }
-// Walks a myorep or match entry. ask[i]: reps row i is after (match only). starts[i]: row i begins match n. ends[i]: row i
-// finished a set. done: sets finished, a part-finished match counting as a part. stopAt: the row that ended it, or -1.
-function myoState(ex, entry) {
-  const rows = (entry && entry.sets) || [], out = { ask: [], starts: [], ends: [], done: 0, whole: 0, stopAt: -1 };
-  const match = ex.setType === 'match', first = hasReps(rows[0]) ? Number(rows[0].reps) : 0;
-  if (!match && ex.setType !== 'myorep') return out;
-  let left = first, n = 0, part = 0;
-  rows.forEach((s, i) => {
-    const got = hasReps(s) ? Number(s.reps) : null;
-    if (match && i > 0) { out.ask[i] = left; if (left === first) out.starts[i] = ++n; }
-    if (match && i > 0 && first) left -= got === null ? left : got;
-    const ended = !match || i === 0 || left <= 0;
-    if (got !== null) {
-      out.ends[i] = ended;
-      part = ended || !first ? 0 : 1 - left / first;
-      if (ended) out.whole++;
-      if (got < MYO_MINI[0] && out.stopAt < 0 && !(match && i > 0 && ended)) out.stopAt = i;
-    }
-    if (ended) left = first;
-  });
-  out.done = out.whole + part;
-  return out;
+// The row that ended a myorep exercise by coming in under 5, or -1.
+function myoStop(ex, entry) {
+  return ex.setType === 'myorep' ? ((entry && entry.sets) || []).findIndex(s => hasReps(s) && Number(s.reps) < MYO_MINI[0]) : -1;
 }
 function giantGoal(ex) { return Math.max(1, Math.round(Number(ex.goalReps) || GIANT_REPS)); }
 function startSetType(ex) {   // sensible numbers when you first pick a type; yours are kept after that
   if (ex.setType === 'giant' && !ex.goalReps) { ex.goalReps = GIANT_REPS; ex.sets = giantSetsFor(GIANT_REPS); }
-  if (ex.setType === 'myorep' || ex.setType === 'match') { ex.repMin = Math.max(10, ex.repMin); ex.repMax = Math.max(20, ex.repMax); ex.targetRIR = Math.min(2, ex.targetRIR); }
+  if (ex.setType === 'myorep') { ex.repMin = Math.max(10, ex.repMin); ex.repMax = Math.max(20, ex.repMax); ex.targetRIR = Math.min(2, ex.targetRIR); }
 }
 function totalRepsOf(entry) { return ((entry && entry.sets) || []).reduce((n, s) => n + (Number(s.reps) || 0), 0); }
 function dayTargets(workout, cycle, log, ex) {
@@ -61,36 +39,30 @@ function dayTargets(workout, cycle, log, ex) {
   return { sets: dl.on ? deloadScaleCount(rp.sets, dl.style.setsPct) : rp.sets,
     goal: dl.on ? deloadScaleCount(giantGoal(ex), dl.style.setsPct) : rp.light ? deloadScaleCount(giantGoal(ex), 50) : giantGoal(ex) };
 }
-// What the header counts: sets, a giant set's reps, or a match's finished sets. Stopping early is finishing.
+// What the header counts: sets, or a giant set's reps. Stopping a myorep early is finishing it.
 function blockTally(workout, cycle, log, ex, entry, sets) {
-  const units = n => ({ sets: Array.from({ length: n }, () => ({ reps: 1 })) });
-  if (ex.setType === 'giant') return [units(totalRepsOf(entry)), dayTargets(workout, cycle, log, ex).goal];
-  if (ex.setType !== 'myorep' && ex.setType !== 'match') return [entry, sets];
-  const st = myoState(ex, entry);
-  return [units(Math.max(st.whole, st.stopAt < 0 ? 0 : 1)), st.stopAt < 0 ? sets : Math.min(sets, Math.max(1, st.whole))];
+  if (ex.setType === 'giant') return [{ sets: Array.from({ length: totalRepsOf(entry) }, () => ({ reps: 1 })) }, dayTargets(workout, cycle, log, ex).goal];
+  return [entry, myoStop(ex, entry) < 0 ? sets : Math.min(sets, countLoggedSets(entry))];
 }
-// There's always a row waiting until a giant set's total, or a match's last set, is reached.
-function autoRow(ex, entry, goal) {
-  const st = myoState(ex, entry);
-  const more = ex.setType === 'giant' ? totalRepsOf(entry) < goal : ex.setType === 'match' && st.stopAt < 0 && st.whole < goal;
-  if (more && entry.sets.length < 20 && entry.sets.every(hasReps)) entry.sets.push({ weight: '', reps: '', rir: '' });
+// A giant set always has a row waiting until the total is reached.
+function giantRows(workout, cycle, log, ex, entry) {
+  if (ex.setType === 'giant' && totalRepsOf(entry) < dayTargets(workout, cycle, log, ex).goal && entry.sets.length < 20 && entry.sets.every(hasReps)) entry.sets.push({ weight: '', reps: '', rir: '' });
 }
-function rowLabelRp(ex, st, i) {
-  const text = ex.setType === 'myorep' ? (i === 0 ? 'FIRST SET' : i === 1 ? 'MINI-SETS' : '') : ex.setType === 'match' ? (i === 0 ? 'FIRST SET' : st.starts[i] ? 'MATCH ' + st.starts[i] : '') : '';
+function rowLabelRp(ex, i) {
+  const text = ex.setType !== 'myorep' ? '' : i === 0 ? 'FIRST SET' : i === 1 ? 'MINI-SETS' : '';
   return text ? `<div class="set-kind">${text}</div>` : '';
 }
 // A row you can't use any more, because an earlier set came in under 5.
-function closedRow(st, i, s) { return st.stopAt >= 0 && i > st.stopAt && !hasReps(s); }
+function closedRow(stop, i, s) { return stop >= 0 && i > stop && !hasReps(s); }
 function renderClosedRow(i) {
   const box = '<input type="text" value="✕" disabled aria-label="Closed">';
   return `<div class="set-row-rp set-closed"><div class="setnum">${i + 1}</div>${box}${box}${box}<div></div></div>`;
 }
 function targetLineRp(ex, t, rir, goal, flags) {
-  const tempo = ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : '', more = t.sets - 1, first = hasReps(t.done[0]) ? t.done[0].reps : 0;
+  const tempo = ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : '', more = t.sets - 1;
   const body = ex.setType === 'giant' ? `<span class="tv">${goal} total reps</span>, slow and controlled, 0–4 RIR each set`
-    : ex.setType === 'myorep' ? `<span class="tv">1&times;${t.lo}-${t.hi}</span>${more > 0 ? `, then <span class="tv">${more}&times;${MYO_MINI.join('-')}</span> after a few breaths each` : ''} @ RIR ${fmt(rir, 1)}`
-    : `<span class="tv">1&times;${t.lo}-${t.hi}</span> @ RIR ${fmt(rir, 1)}${more > 0 ? `, then match it <span class="tv">${more}&times;${first || ''}</span>` : ''}`;
-  const stop = myoState(ex, { sets: t.done }).stopAt;
+    : `<span class="tv">1&times;${t.lo}-${t.hi}</span>${more > 0 ? `, then <span class="tv">${more}&times;${MYO_MINI.join('-')}</span> after a few breaths each` : ''} @ RIR ${fmt(rir, 1)}`;
+  const stop = myoStop(ex, { sets: t.done });
   return `<div class="target-line">Target: ${body}${tempo}${flags}</div>${stop < 0 ? '' : `<div class="myo-stop" role="status">Under 5 reps on set ${stop + 1}. Stop here${stop === 0 ? ' and go lighter next time' : ''}.</div>`}`;
 }
 function giantSuggestion(entry, ex, goal) {
@@ -99,11 +71,9 @@ function giantSuggestion(entry, ex, goal) {
   return n <= ex.sets ? { eligible: true, missed: false, note: `${reps} reps in ${n} set${n === 1 ? '' : 's'}. Time to ${harder}.` }
     : { eligible: false, missed: false, note: `${reps} reps in ${n} sets. Keep this weight and aim for fewer: ${harder} once it takes ${ex.sets} or fewer.` };
 }
-// The next mini-set is only a few breaths away, so no rest timer until the last one, or until a match is finished.
+// The next mini-set is only a few breaths away, so no rest timer until the last one.
 function restsAfter(ex, entry, i) {
-  if (!ex || (ex.setType !== 'myorep' && ex.setType !== 'match')) return true;
-  const st = myoState(ex, entry);
-  return st.stopAt >= 0 || (ex.setType === 'match' ? !!st.ends[i] : entry.sets.slice(i + 1).every(hasReps));
+  return !ex || ex.setType !== 'myorep' || myoStop(ex, entry) >= 0 || entry.sets.slice(i + 1).every(hasReps);
 }
 
 // ---- Pre-exhaust ----
@@ -131,7 +101,7 @@ function setVolX(w, ex) {
 }
 function stampVolX(w, ex, entry) {
   if (!ex || is531Main(ex) || isGz(ex)) return;
-  const rows = countLoggedSets(entry), x = setVolX(w, ex) * (ex.setType === 'match' && rows ? myoState(ex, entry).done / rows : 1);
+  const x = setVolX(w, ex);
   if (x !== 1) entry.volX = x; else delete entry.volX;
 }
 function tidySets(n) { return Math.round(n * 10) / 10; }
