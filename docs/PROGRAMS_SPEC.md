@@ -46,5 +46,6 @@ that run only. The user builds their own: **no pre-built RP templates for now** 
 Replaces the PHASES tab: one timeline with a row for diet, each program and special weeks. Existing training blocks
 become a running program. Keep a backup; remove the old screens only once the new ones match day for day.
 
-## Part 4: library
+## Part 4: library (5/3/1 templates shipped: `src/app-531-templates.js`)
+Templates stay open-ended: main lifts and rep ranges are set, accessory movements are the user's (decided 2027-01-01).
 C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, reps and schedule only, never book text.

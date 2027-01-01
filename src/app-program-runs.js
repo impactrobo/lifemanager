@@ -44,12 +44,14 @@ function runTimeline() {
     if (!wpLifts(p)) return { run, shift: 0, sat: [], due: [], kinds: null, lifts: false };
     const m = run.rp ? null : wpMain531(p), kinds = m ? weeks531(plan531(m.ex.plan531)).map(w => w.kind) : null;
     const due = [];
-    if (kinds) for (let i = 0; i < (run.weeks || 52); i++) { if (kinds[i % kinds.length] === 'light') due.push({ i, light: true }); }
+    // At 3 days a week a 5/3/1 week takes 9 1/3 days, so its light week lands later on the calendar.
+    const pace = kinds ? program531Pace(p) / 7 : 1;
+    if (kinds) for (let i = 0; i * pace < (run.weeks || 52); i++) { if (kinds[i % kinds.length] === 'light') due.push({ i: i * pace, light: true }); }
     else if (run.rp && run.rp.deloadFrom) due.push({ i: 0, on: run.rp.deloadFrom, light: false });
     else if (run.deload && run.weeks > 1) due.push({ i: weeksOf(run) - 1, light: false });
     return { run, shift: 0, sat: [], due, kinds, lifts: true };
   });
-  const at = (s, d) => d.on || shiftDate(s.run.startDate, (d.i + s.shift) * 7);
+  const at = (s, d) => d.on || shiftDate(s.run.startDate, Math.round((d.i + s.shift) * 7));
   const end = s => {
     const full = s.run.rp && s.run.rp.deloadFrom ? shiftDate(s.run.rp.deloadFrom, 6)
       : s.run.weeks ? shiftDate(s.run.startDate, (weeksOf(s.run) + s.shift) * 7 - 1) : WP_NO_END;
@@ -136,10 +138,10 @@ function runWeekText(run, dateStr) {
 }
 // "Leader 2 · 5s week · Anchor starts in 3 weeks". Read from your sessions, so a missed week doesn't skip ahead.
 function run531Text(run) {
-  const m = wpMain531(workoutProgramById(run.programId));
+  const p = workoutProgramById(run.programId), m = wpMain531(p);
   if (!m) return '';
   const wks = weeks531(plan531(m.ex.plan531)), pos = pos531(m.w.id, m.ex, nextCycle531(m.w.id, m.ex));
-  const anchor = wks.findIndex(w => w.block === 'anchor'), away = anchor - pos;
+  const anchor = wks.findIndex(w => w.block === 'anchor'), away = Math.round((anchor - pos) * program531Pace(p) / 7);
   return wks[pos].label + (away > 0 ? ` \u00b7 Anchor starts in ${away} week${away === 1 ? '' : 's'}` : '');
 }
 function renderRunStrip(weekStart) {
@@ -238,7 +240,7 @@ function wpDefaultWeeks(p) {
   if (p.rp) return p.weeks || 8;
   if (p.weeks) return p.weeks;
   const m = wpMain531(p), tags = wpWorkouts(p).map(w => w.programTag);
-  return m ? weeks531(plan531(m.ex.plan531)).length : tags.includes('C25K') ? C25K_TOTAL_WEEKS : tags.includes('C2Triathlon') ? C2TRI_TOTAL_WEEKS : null;
+  return m ? program531Weeks(p) : tags.includes('C25K') ? C25K_TOTAL_WEEKS : tags.includes('C2Triathlon') ? C2TRI_TOTAL_WEEKS : null;
 }
 function phaseWorkoutIdsOn(dateStr) { return phasePlannedOn(dateStr).filter(e => e.kind === 'workout' && e.refId).map(e => e.refId); }
 function openRunForm(programId) {
@@ -323,6 +325,7 @@ function dropRunsOfProgram(p) {
 
 // ---- On the program's card ----
 function runDayPickers(p, startDate, order, onchange) {
+  if (p.days.length > 7 && p.days.length % 7 === 0) return `<div class="phase-cal-note" style="margin:6px 0;">A ${p.days.length / 7}-week loop, so your weekdays stay the same. Training days in week 1: ${p.days.slice(0, 7).map((d, i) => d.length ? new Date(shiftDate(startDate, i) + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' }) : '').filter(Boolean).join(', ')}.</div>`;
   if (p.days.length !== 7) return `<div class="phase-cal-note" style="margin:6px 0;">A ${p.days.length}-day loop, so the weekdays move each time round. Day 1 is ${fmtGoalDate(startDate)}.</div>`;
   const name = slot => MEAL_PLAN_DAY_LABELS[new Date(shiftDate(startDate, slot) + 'T12:00:00').getDay()];
   return p.days.map((day, k) => day.length ? `<label class="run-day"><span><b>DAY ${k + 1}</b> ${day.map(e => escapeHtml(wpItemName(e))).join(' + ')}</span>

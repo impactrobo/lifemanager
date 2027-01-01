@@ -49,8 +49,8 @@ const MAIN_TYPES_531 = {
 // heavy: a hard block, so accessories drop to 25-50 and there are no Jokers on top.
 const EXTRAS_531 = {
   none: { label: 'None' },
-  bbb: { label: 'Boring But Big', sets: 5, reps: 10, load: 'pct', pct: 50, heavy: true, leader: true },
-  bbs: { label: 'Boring But Strong', sets: 10, reps: 5, load: 'first', heavy: true, leader: true },
+  bbb: { label: 'Boring But Big', sets: 5, reps: 10, load: 'pct', pct: 50, heavy: true, leader: true, optional: ['core'], coreNote: 'Abs are enough with this much volume. Skip lower-back work and go easy on single-leg.' },
+  bbs: { label: 'Boring But Strong', sets: 10, reps: 5, load: 'first', heavy: true, leader: true, optional: ['push', 'pull', 'core'] },
   fsl: { label: 'First Set Last', sets: 5, reps: 5, load: 'first' },
   ssl: { label: 'Second Set Last', sets: 5, reps: 5, load: 'second', heavy: true },
   widow: { label: 'Widowmaker', sets: 1, reps: 20, load: 'first' },
@@ -647,6 +647,7 @@ function renderLeadInBlock531(workout, log) {
 function assistKey531(cat) { return 'assist_' + cat; }
 function assistOf531(w, cat) { return ((w && w.exercises) || []).filter(e => e.assist === cat); }
 // The hardest main lift of the day sets the total: 25-50 on a heavy block or light week, else 50-100.
+// BBB drops single-leg/core to 0-50, and Boring But Strong drops all three (EXTRAS_531[key].optional).
 function assistTarget531(w, cat, cycle) {
   const own = Number((w.assistTargets || {})[cat]);
   if (own > 0) return { lo: own, hi: own, auto: false };
@@ -654,7 +655,8 @@ function assistTarget531(w, cat, cycle) {
     const s = session531(w, ex, cycle);
     return s.week.kind !== 'work' || !!EXTRAS_531[s.block.extra.key].heavy;
   });
-  return easy ? { lo: 25, hi: 50, auto: true } : { lo: 50, hi: 100, auto: true };
+  const optional = mains531(w).some(ex => { const s = session531(w, ex, cycle); return s.week.kind === 'work' && (EXTRAS_531[s.block.extra.key].optional || []).includes(cat); });
+  return optional ? { lo: 0, hi: 50, auto: true } : easy ? { lo: 25, hi: 50, auto: true } : { lo: 50, hi: 100, auto: true };
 }
 function assistReps531(w, log, cat) {
   return assistOf531(w, cat).reduce((n, ex) => {
@@ -692,7 +694,8 @@ function updateAssist531(workoutId, exId, idx, field, value) {
 function renderAssistMove531(workout, cycle, log, ex) {
   const subbed = exSubIntercept(workout, cycle, log, ex.id);
   if (subbed !== null) return subbed;
-  const entry = log.entries[ex.id] || (log.entries[ex.id] = { sets: [{ weight: '', reps: '', rir: '' }], applied: false });
+  const entry = log.entries[ex.id] || (log.entries[ex.id] = { sets: [{ weight: '', reps: '', rir: '' }], applied: false }), want = assistSets531(workout, ex, cycle);
+  if (!hasReps531(entry)) while (entry.sets.length < want) entry.sets.push({ weight: '', reps: '', rir: '' });
   const sub = asSub531(ex), res = sub.resType, hold = sub.hold, ids = `'${workout.id}','${ex.id}'`;
   const running = HOLD_TIMER && !HOLD_TIMER.sub && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === ex.id ? HOLD_TIMER.idx : -1;
   const last = ex.liftId ? lastSameLoad(workout.id, ex.id, log, entry.sets.map((r, i) => r.weight !== '' && r.weight !== undefined ? r.weight : subLastLoad(sub, log, i)), res) : null;
@@ -710,6 +713,7 @@ function renderAssistMove531(workout, cycle, log, ex) {
   }).join('');
   return `<div class="assist-move-531">
     <div class="row" style="margin-bottom:4px;"><b>${escapeHtml(ex.name || 'No movement picked')}</b>${exSubButton(workout.id, ex.id, entry)}</div>
+    ${assistTargetLine531(ex, entry, want)}
     ${ex.liftId && !last ? `<div class="target-line">${subLastLine(sub, log)}</div>` : ''}
     ${rows}
     ${lastTotalLine(last, hold ? 'sec' : '')}
@@ -724,10 +728,12 @@ function renderAssistBlock531(workout, cycle, log, cat) {
   if (!moves.length) return '';
   const key = assistKey531(cat), t = assistTarget531(workout, cat, cycle), reps = assistReps531(workout, log, cat);
   const tally = { sets: Array.from({ length: reps }, () => ({ reps: 1 })) };
-  return `<div class="tier-block block-531${exBlockClass(workout.id, key, tally, t.lo)}">
+  // Nothing is owed on a 0-50 bucket, so what you planned is what fills it.
+  const goal = t.lo || Math.min(t.hi, assistPlanned531(workout, cat).lo) || 1;
+  return `<div class="tier-block block-531${exBlockClass(workout.id, key, tally, goal)}">
       <div class="tier-head done-keep">
         ${exBlockHead(workout.id, key, `<div><div class="tname">${ASSIST_531[cat].label}</div>
-          <div class="tmove">${t.lo === t.hi ? t.lo : t.lo + '–' + t.hi} total reps</div></div>`, tally, t.lo, { sub: true })}
+          <div class="tmove">${t.lo === t.hi ? t.lo : t.lo ? t.lo + '–' + t.hi : 'up to ' + t.hi} total reps</div></div>`, tally, goal, { sub: true })}
       </div>
       ${exBlockCollapsed(workout.id, key) ? '' : `<div class="tier-body">
         ${moves.map(ex => renderAssistMove531(workout, cycle, log, ex)).join('')}
@@ -770,7 +776,7 @@ function add531Main(workoutId) {
 function add531Assist(workoutId, cat) {
   const w = getWorkout(workoutId);
   if (!w || !ASSIST_531[cat] || w.exercises.length >= maxRpExercises(w)) return;
-  w.exercises.push(Object.assign(blankRpExercise(), { assist: cat }));
+  w.exercises.push(Object.assign(blankRpExercise(), { assist: cat, planned: true, sets: 3, repMin: 10, repMax: 15 }));
   saveState(); render();
 }
 function setAssistTarget531(workoutId, cat, val) {
@@ -865,13 +871,16 @@ function render531Card(w, ex) {
 function renderAssistCard531(w, cat) {
   const A = ASSIST_531[cat], own = (w.assistTargets || {})[cat], moves = assistOf531(w, cat), full = w.exercises.length >= maxRpExercises(w);
   const t = assistTarget531(w, cat, logsForWorkout(w.id).reduce((m, s) => Math.max(m, s.cycle), 0) + 1);
+  const plan = assistPlanned531(w, cat), lead = mains531(w).map(ex => plan531(ex.plan531)).filter(p => p.type !== 'classic').map(p => EXTRAS_531[p.blocks.leader.extra.key].coreNote).find(Boolean);
   return `<div class="panel">
       <div class="row" style="margin-bottom:8px;"><div><div class="subtle-label" style="margin:0;">${A.label}</div><div class="note-531" style="margin:2px 0 0;">${A.hint}</div></div>
         <label class="assist-target-531">Total reps <input type="number" inputmode="numeric" min="0" step="5" placeholder="${t.auto ? t.lo + '–' + t.hi : 'auto'}" value="${own || ''}" onchange="setAssistTarget531('${w.id}','${cat}',this.value)"></label></div>
       ${moves.map(ex => `<div class="row" style="margin-bottom:8px; gap:6px;">
         <div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, 'Search movements')}</div>
         <select style="width:auto; flex:none;" aria-label="Resistance" onchange="updateRpExField('${w.id}','${ex.id}','resType',this.value)">${options531(Object.keys(RP_RES_TYPES).map(k => [k, RP_RES_TYPES[k]]), ex.resType)}</select>
-        <button class="icon-btn" aria-label="Remove" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button></div>`).join('')}
+        <button class="icon-btn" aria-label="Remove" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button></div>${renderAssistScheme531(w, ex)}`).join('')}
+      ${plan.hi ? `<div class="note-531">Planned: ${plan.lo === plan.hi ? plan.lo : plan.lo + '–' + plan.hi} reps.${plan.lo > t.hi ? ` More than the usual ${t.hi}, if you want it.` : ''}</div>` : ''}
+      ${cat === 'core' && lead ? `<div class="note-531">${lead}</div>` : ''}
       ${full ? '<div class="note-531">This workout is full.</div>' : `<button class="btn btn-ghost btn-sm" onclick="add531Assist('${w.id}','${cat}')">+ ADD MOVEMENT</button>`}
     </div>`;
 }

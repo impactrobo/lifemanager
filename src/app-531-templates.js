@@ -1,0 +1,114 @@
+// ================= 5/3/1 TEMPLATES (BUILDER > PROGRAMS) =================
+//
+// Makes an ordinary Program: four workouts, one main lift each, with the leader, the anchor and the
+// accessory buckets set up and the movements left for you to pick. Nothing stays linked to the template
+// afterwards, so everything can be changed. Sets, reps and schedules only; never the books' text.
+//
+// 3 days a week runs the four lifts in turn, so each comes round every 9 or 10 days. The pattern repeats
+// after 12 sessions, which is exactly 4 weeks, so it's stored as a 28-day loop and the weekdays never move.
+const TEMPLATES_531 = {
+  bbb: { label: 'Boring But Big', note: '5 x 10 after the main sets. Size, and the most soreness.' },
+  bbs: { label: 'Boring But Strong', note: '10 x 5 with the first-set weight. Strength, and a bit easier to recover from than BBB.' },
+  ssl: { label: 'Second Set Last', note: '5 x 5 with the second-set weight. Heavier, fewer reps.' },
+  fsl: { label: 'First Set Last', note: '5 x 5 with the first-set weight. The easiest to recover from, good when time is short.' },
+};
+const ANCHORS_531 = {
+  'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl' },
+  '5s-fsl':    { label: '5s Pro + First Set Last (easier)', main: '5spro', extra: 'fsl' },
+  'pr-widow':  { label: 'PR sets + Widowmaker', main: 'pr', extra: 'widow' },
+  'pr-none':   { label: 'Original 5/3/1: PR sets only', main: 'pr', extra: 'none' },
+};
+const LIFTS_531 = [['bb-back-squat', 'Squat'], ['bb-bench', 'Bench'], ['bb-deadlift', 'Deadlift'], ['bb-overhead-press', 'Press']];
+const DAYS_531 = {
+  4: { loop: 7, on: [0, 1, 3, 4] },
+  3: { loop: 28, on: Array.from({ length: 12 }, (_, i) => Math.floor(i / 3) * 7 + (i % 3) * 2) },
+};
+
+function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, type: 'la-2-1', anchor: 'pr-fsl' }; render(); }
+function setTemplate531(field, value) { VIEW.tpl531[field] = field === 'days' ? Number(value) : value; render(); }
+function createTemplate531() {
+  const t = VIEW.tpl531, label = TEMPLATES_531[t.key].label, A = ANCHORS_531[t.anchor], D = DAYS_531[t.days];
+  const name = allWorkoutPrograms().some(p => p.name === label) ? wpFreshName(label, allWorkoutPrograms()) : label;
+  const made = LIFTS_531.map(([liftId, short]) => {
+    const w = createWorkout('weights', STYLE_531), l = liftById(liftId), ex = mains531(w)[0], plan = defaultPlan531();
+    plan.type = t.type;
+    plan.blocks.leader = { main: '5spro', cap: null, extra: extra531(t.key) };
+    plan.blocks.anchor = { main: A.main, cap: null, extra: extra531(A.extra) };
+    w.name = `${name}: ${short}`;
+    if (l) Object.assign(ex, { liftId, name: l.name, muscle: l.muscle });
+    ex.plan531 = plan;
+    return w;
+  });
+  const days = Array.from({ length: D.loop }, () => []);
+  D.on.forEach((d, i) => { days[d].push({ id: uid(), kind: 'workout', refId: made[i % made.length].id }); });
+  VIEW.tpl531 = null;
+  const p = addWorkoutProgram(name, days);
+  p.weeks = program531Weeks(p);
+  saveState(); render();
+  showToast(`Made ${name}. Add your accessories, then START`);
+  return p;
+}
+// How many calendar days one week of the 5/3/1 plan takes in a program: 7, or 9 1/3 at 3 days a week.
+function program531Pace(p) {
+  const m = wpMain531(p);
+  if (!m) return 7;
+  const n = p.days.reduce((c, day) => c + expandStackPlanEntries(day).filter(e => e.refId === m.w.id).length, 0);
+  return n ? p.days.length / n : 7;
+}
+function program531Weeks(p) { return Math.ceil(Math.round(weeks531(plan531(wpMain531(p).ex.plan531)).length * program531Pace(p)) / 7); }
+
+function renderTemplates531() {
+  const t = VIEW.tpl531;
+  if (!t) return '';
+  const sel = (lbl, f, list) => `<label class="field"><span class="lbl">${lbl}</span><select onchange="setTemplate531('${f}',this.value)">${options531(list, t[f])}</select></label>`;
+  const names = o => Object.keys(o).map(k => [k, o[k].label]);
+  return `<div class="panel run-form" style="margin-top:12px;">
+      <b>New from a 5/3/1 template</b>
+      <div style="margin-top:8px;">${sel('Leader', 'key', names(TEMPLATES_531))}</div>
+      <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
+      ${sel('Anchor', 'anchor', names(ANCHORS_531))}
+      <div class="grid-531">${sel('Cycles', 'type', names(PLANS_531).filter(x => x[0] !== 'classic').map(([k, l]) => [k, l.replace('Leader / Anchor: ', '')]))}
+        ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>
+      <div class="phase-cal-note">${t.days === 3 ? 'Squat, bench, deadlift and press take turns over 3 days, so each comes round every 9 or 10 days. Start on a Monday for Mon, Wed, Fri.'
+        : 'Squat, bench, deadlift and press each get a day. You can change which weekdays when you start.'}</div>
+      <div class="run-btns"><button class="btn btn-primary" onclick="createTemplate531()">CREATE</button>
+        <button class="btn btn-ghost" onclick="openTemplates531()">CANCEL</button></div>
+    </div>`;
+}
+
+// ---- Accessory schemes: sets x reps per movement ----
+// ex.planned marks a movement with a scheme. Ones added before this had none, and keep logging row by row.
+function assistPlanned531(w, cat) {
+  return assistOf531(w, cat).filter(e => e.planned).reduce((t, e) => e.setType === 'hold' ? { lo: t.lo + e.sets * HOLD_REPS_531, hi: t.hi + e.sets * HOLD_REPS_531 }
+    : { lo: t.lo + e.sets * e.repMin, hi: t.hi + e.sets * e.repMax }, { lo: 0, hi: 0 });
+}
+function setAssistScheme531(workoutId, exId, field, val) {
+  const ex = getRpExercise(getWorkout(workoutId), exId), n = Math.round(Number(val));
+  if (!ex.planned) Object.assign(ex, { planned: true, sets: 3, repMin: 10, repMax: 15 });
+  ex[field] = Math.max(1, Math.min(field === 'sets' ? 10 : 100, n || 1));
+  if (ex.repMax < ex.repMin) { if (field === 'repMin') ex.repMax = ex.repMin; else ex.repMin = ex.repMax; }
+  saveState(); render();
+}
+function renderAssistScheme531(w, ex) {
+  const hold = ex.setType === 'hold', box = (f, lbl) => `<label><span>${lbl}</span><input type="number" inputmode="numeric" min="1" aria-label="${lbl} for ${escapeHtml(ex.name || 'this movement')}" placeholder="\u2013" value="${ex.planned ? ex[f] : ''}" onchange="setAssistScheme531('${w.id}','${ex.id}','${f}',this.value)"></label>`;
+  return `<div class="assist-scheme">${box('sets', 'Sets')}${hold ? '' : box('repMin', 'Reps from') + box('repMax', 'to')}</div>`;
+}
+// Sets to lay out today: half on a light week or a deload.
+function assistSets531(workout, ex, cycle) {
+  if (!ex.planned) return 1;
+  const light = workoutDeloadState(cycle, workout.id).on || mains531(workout).some(m => session531(workout, m, cycle).week.kind !== 'work');
+  return light ? Math.ceil(ex.sets / 2) : ex.sets;
+}
+function assistTargetLine531(ex, entry, sets) {
+  if (!ex.planned) return '';
+  const hold = ex.setType === 'hold', done = entry.sets.filter(isLogged531);
+  const top = !hold && (ex.resType || 'weight') === 'weight' && done.length >= ex.sets && done.every(s => Number(s.reps) >= ex.repMax);
+  return `<div class="target-line">Target: <span class="tv">${sets}&times;${hold ? holdTargetSec(ex) + 's' : ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '\u2013' + ex.repMax}</span>${top ? ` &middot; every set hit ${ex.repMax}, so add a little weight next time` : ''}</div>`;
+}
+
+// What a 5/3/1 program still needs before it's ready: a training max per main lift, and accessories.
+function renderNeeds531(p) {
+  const list = wpWorkouts(p).filter(is531Workout), names = a => a.map(w => `<button class="link-btn" onclick="editWorkout('${w.id}')">${escapeHtml(w.name.replace(/^.*: /, ''))}</button>`).join(', ');
+  const noMax = list.filter(w => mains531(w).some(ex => !ex.liftId || !tm531Lb(ex.liftId, shiftDate(todayStr(), 1)))), bare = list.filter(w => !w.exercises.some(ex => ex.assist));
+  return noMax.length || bare.length ? `<div class="phase-cal-note" style="margin-bottom:8px;">${noMax.length ? `Needs a training max: ${names(noMax)}.` : ''}${noMax.length && bare.length ? '<br>' : ''}${bare.length ? `No accessories yet: ${names(bare)}.` : ''}</div>` : '';
+}

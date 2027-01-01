@@ -207,6 +207,8 @@ let VIEW = {
   dietLogSearchQuery: '',
   exPlanExpanded: {},
   stackEditId: null,   // the Stack open for editing in BUILDER > STACKS (app-stacks.js)
+  tpl531: null,        // the 5/3/1 template form (app-531-templates.js)
+  wpWeeksOpen: new Set(),   // weeks open in a long program loop, as 'programId:week'
   blockStatsOpen: false,   // STARTING OUTPUT on a training block (app-block-stats.js)
   rpCheck: null,       // the CHECK-IN being filled in before an RP workout (app-rp-program.js)
   runForm: null,       // the START / RUN AGAIN form being filled in (app-program-runs.js)

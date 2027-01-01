@@ -194,6 +194,7 @@ STATE = {
   ],
   programRuns: [ { id, programId, startDate, weeks /* null = ongoing */, deload, fresh /* weeks restart */, replacesPhase,   // app-program-runs.js
     orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */,
+    // A 5/3/1 accessory (assist: 'push'|'pull'|'core') with planned: true has a sets x repMin-repMax scheme.
     rp: { goal, comeback, pushes, deloadFrom, start: { exId: n } } | null } ],                     // RP programs (app-rp-program.js)
     // An RP session's log also gets: rp: { done, sore: { muscle }, adj: { exId: n }, light: [muscle], perf: { muscle }, off }
     // Set changes live there, so clearing a session undoes them. Exercises gain rirFixed; landmarks gain learnedOn.
