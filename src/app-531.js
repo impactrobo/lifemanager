@@ -492,6 +492,17 @@ function renderSetRow531(workout, ex, entry, s, idx) {
       ${t.plus ? 'style="border-color:var(--accent);"' : ''} onchange="update531Set(${call},'reps',this.value)">
     ${mark}${last ? lastRepsMark(last.reps) : ''}</div>${lastAmrapLine(last, wt)}`;
 }
+// Warm-up weights, to read and not to log: nothing here counts as a set. Closed until you tap it.
+const WARMUP_531 = [[40, 5], [50, 5], [60, 3]];
+function toggleWarm531(key) { if (!VIEW.warm531.delete(key)) VIEW.warm531.add(key); render(); }
+function renderWarm531(workout, ex, cycle, s) {
+  if (!s.tm || !s.main.length || s.main[0].pct <= 60) return '';   // the easy light week IS these weights
+  const key = logKey(cycle, workout.id) + ':' + ex.id, open = VIEW.warm531.has(key);
+  return `<div class="warm-531">
+      <button class="warm-531-head" aria-expanded="${open}" onclick="toggleWarm531('${key}')">WARM-UP <span>40 / 50 / 60%</span><b>${open ? '&#9650;' : '&#9660;'}</b></button>
+      ${open ? `<div class="warm-531-rows">${WARMUP_531.map(([pct, reps]) => `<div><span>${pct}%</span><b>${fmt(Number(lbToDisplay(round531(s.tm * pct / 100))), 1)} ${weightUnitLabel()}</b><span>&times; ${reps}</span></div>`).join('')}</div>` : ''}
+    </div>`;
+}
 function muscleTag531(ex) {
   return ex.muscle ? ` <span style="background:${muscleColor(ex.muscle)}; color:#1a1a1a; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; margin-left:4px;">${escapeHtml(ex.muscle)}</span>` : '';
 }
@@ -532,6 +543,7 @@ function render531Block(workout, cycle, log, ex) {
         ${prev && !hasReps531(entry) ? renderTmBox531(workout, ex, prev.cycle, true) : ''}
         ${s.tm === null ? (ex.liftId ? renderTmEditor531(ex.liftId) : `<div class="note-531">Pick a lift for this in Builder.</div>`) : ''}
         ${prLine531(s, log)}
+        ${renderWarm531(workout, ex, cycle, s)}
         <div class="sets-531">MAIN SETS <span>${s.main.map(t => t.pct).join(' / ')}%</span></div>
         ${html('m')}
         ${html('j')}

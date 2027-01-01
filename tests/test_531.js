@@ -238,6 +238,20 @@ const eq = (got, want, why) => {
   eq([await box.count(), await page.locator('.tm-back-531').count()], [1, 0], 'not offered when no reps were missed');
   await at(0);
 
+  // ---- Warm-ups: closed, then the day's weights, never logged ----
+  const warm = page.locator('.warm-531');
+  await page.evaluate(() => { STATE.logs = {}; STATE.tm531['bb-bench'].adjustments = []; });
+  await go(0);
+  eq(await warm.locator('.warm-531-rows').count(), 0, 'closed to start');
+  const sets = () => page.evaluate((id) => JSON.stringify(getLog(trainCycle(), id).entries), wid), was = await sets();
+  await warm.locator('button').click(); await settle(page);
+  eq(await warm.locator('.warm-531-rows div').evaluateAll(l => l.map(x => x.innerText.replace(/\s+/g, ' '))), ['40% 67.5 lb × 5', '50% 85 lb × 5', '60% 102.5 lb × 3'], 'off the training max');
+  eq(await sets(), was, 'nothing logged');
+  await warm.locator('button').click(); await settle(page);
+  eq(await warm.locator('.warm-531-rows').count(), 0, 'and closed again');
+  await page.evaluate((id) => { getWorkout(id).exercises[0].plan531.light = 'easy'; setWorkoutDeload(trainCycle(), id, true); }, wid); await settle(page);
+  eq(await warm.count(), 0, 'not on the easy light week');
+
   // ---- 10. Persistence ----
   const before = await page.evaluate((id) => { const d = duplicateWorkout(id); saveState(); return [JSON.stringify(STATE.tm531), d.exercises.length, d.exercises[0].id !== getWorkout(id).exercises[0].id]; }, wid);
   eq(before.slice(1), [1, true], 'a duplicate');

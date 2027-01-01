@@ -172,6 +172,7 @@ let UI = defaultTransientUi();
 // notes filter should still be there when you come back to that screen. That's the same boundary
 // slice A drew, now made explicit by which object a field lives on.
 let VIEW = {
+  warm531: new Set(),                // 5/3/1 warm-up dropdowns open, by session + lift
   aestheticGroupsOpen: new Set(),    // which Settings aesthetic groups are expanded
   builderType: 'weights',            // 'weights' | 'cardio' | 'mobility' | 'warmup'
   builderSelected: { weights: null, cardio: null, mobility: null, warmup: null },
