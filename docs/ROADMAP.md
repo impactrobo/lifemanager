@@ -383,6 +383,11 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Programs, step 1: build and file them (2027-01-01).** BUILDER > PROGRAMS saves a set of workouts and Stacks with the
+  day of the loop each falls on (any loop length) and how many weeks it runs. SAVE MY CURRENT PLAN makes one from the
+  rotation you're on. DUPLICATE copies the workouts too. ALL WORKOUTS and the Builder's picker group by program. Also:
+  deleting a workout now clears it from days 8+ of a long rotation. Next: running them (own start dates, several at
+  once, RUN AGAIN with a weight check), then a library (C25K, GZCL, 5/3/1). Covered by `test_workout_programs.js`.
 - **5/3/1 jumps and throws (2027-01-01).** Optional lead-ins for the 5/3/1 template, none to start: pick from a
   dropdown of nine (Forever's list), set sets x reps, and tap a circle per set above the main lifts. Logged, but never
   counted as volume, PRs or completion.

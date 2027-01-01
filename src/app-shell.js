@@ -207,6 +207,8 @@ let VIEW = {
   dietLogSearchQuery: '',
   exPlanExpanded: {},
   stackEditId: null,   // the Stack open for editing in BUILDER > STACKS (app-stacks.js)
+  wpEditId: null,      // the Program open for editing in BUILDER > PROGRAMS (app-workout-programs.js)
+  wpFoldersOpen: new Set(),   // program folders open in BUILDER > ALL WORKOUTS
   exPlanClipboard: null,
   // Which date the Planner is editing FOR. null = today. Lets a block that hasn't started yet
   // be filled in ahead of time without pretending today is inside it.

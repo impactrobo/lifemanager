@@ -192,6 +192,8 @@ STATE = {
     ...        // measured SINCE the goal started; the lifetime best shows alongside as context.
                // No projection: strength and cardio move in steps and stalls
   ],
+  workoutPrograms: [ { id, name, weeks /* null = ongoing */, createdAt,   // BUILDER > PROGRAMS (app-workout-programs.js).
+    days: [ [ { id, kind: 'workout' | 'stack', refId } ] ] } ],   // One array per day of the loop; [] = rest. NOT `programs` (Phases).
   stacks: [                // several workouts done as one ("Leg Day" = warm-up -> mobility -> lift ->
     { id, name,            // cardio), added 2026-12-21. Placed in a rotation as a plan entry
       workoutIds,          // { kind: 'stack', refId }; rawPlannedWorkoutsOn() expands it into one

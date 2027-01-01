@@ -1702,6 +1702,7 @@ function renderExerciseSetup() {
   else if (NAV.setupSubtab === 'viewWorkouts') body = renderViewWorkouts();
   else if (NAV.setupSubtab === 'ladders') body = renderLaddersScreen();
   else if (NAV.setupSubtab === 'stacks') body = renderStacksBuilder();
+  else if (NAV.setupSubtab === 'programs') body = renderWorkoutProgramsBuilder();
   // Anything else -- 'general', 'plan', 'planner', 'lifts' -- is a retired subtab riding in on a saved nav
   // snapshot, and lands on EXERCISES. GENERAL held the program cycle length, which rotations made
   // meaningless; its other tenants (units, rounding, rest behaviour) had already moved to where
@@ -1716,6 +1717,7 @@ function renderExerciseSetup() {
     ${subNav(`
       <button class="${NAV.setupSubtab==='builder'?'active':''}" onclick="setSetupSubtab('builder')">WORKOUT</button>
       <button class="${NAV.setupSubtab==='viewWorkouts'?'active':''}" onclick="setSetupSubtab('viewWorkouts')">ALL WORKOUTS</button>
+      <button class="${NAV.setupSubtab==='programs'?'active':''}" onclick="setSetupSubtab('programs')">PROGRAMS</button>
       <button class="${NAV.setupSubtab==='stacks'?'active':''}" onclick="setSetupSubtab('stacks')">STACKS</button>
       <button class="${NAV.setupSubtab==='tm'?'active':''}" onclick="setSetupSubtab('tm')">EXERCISES</button>
       <button class="${NAV.setupSubtab==='ladders'?'active':''}" onclick="setSetupSubtab('ladders')">LADDERS</button>

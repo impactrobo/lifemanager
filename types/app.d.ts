@@ -830,6 +830,8 @@ interface AppState {
   skills: Skill[];
   /** Saved groups of workouts done back to back (src/app-stacks.js). */
   stacks: { id: string; name: string; workoutIds: string[]; createdAt?: number }[];
+  /** Workouts saved with the days they fall on (src/app-workout-programs.js). Not `programs`, which is Phases. */
+  workoutPrograms: { id: string; name: string; weeks: number | null; days: { id: string; kind: string; refId: string }[][]; createdAt?: number }[];
   skillSession: SkillSession | null;
   skillTargets: SkillTarget[];
   labs: LabPanel[];

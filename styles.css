@@ -4042,6 +4042,19 @@ textarea.tmpl-input { line-height: 1.5; }
 .stack-member-n { width: 20px; flex: none; font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
 .stack-member-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 .stack-member-name i, .stack-member-title i { font-style: normal; font-size: 10px; color: var(--text-faint); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+/* BUILDER > PROGRAMS, and the folders in ALL WORKOUTS */
+.wp-day { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.wp-day-head { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 4px; }
+.wp-day-head span { color: var(--text-faint); letter-spacing: 0; }
+.wp-day-head .icon-btn:first-of-type { margin-left: auto; }
+.wp-item { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px; }
+.wp-item-name { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; text-align: left; }
+.wp-item i { font-style: normal; font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
+.wp-item .icon-btn { margin-left: auto; }
+.wp-folder-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.wp-folder-head span { font-size: 11px; color: var(--text-faint); }
+.wp-folder-head i { margin-left: auto; font-style: normal; font-size: 11px; color: var(--text-faint); }
+.wp-folder-head + * { margin-top: 10px; }
 .stack-mark { display: inline-flex; vertical-align: -0.12em; flex: none; }
 .stack-mark .icon-svg { width: 1em; height: 1em; }
 .stack-cell-count { font-size: 10px; color: var(--text-faint); font-family: var(--font-mono); }

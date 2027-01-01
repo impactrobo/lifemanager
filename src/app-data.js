@@ -1081,6 +1081,8 @@ function defaultState() {
     skills: [],
     // Saved groups of workouts done back to back (app-stacks.js): [{ id, name, workoutIds, createdAt }]
     stacks: [],
+    // Workouts saved with the days they fall on, as one repeatable plan (app-workout-programs.js).
+    workoutPrograms: [],
     // The practice block you are in the MIDDLE of. In STATE and not UI because a session spans
     // real minutes at a guitar or a desk -- a reload or a backgrounded phone must not lose it.
     // One at a time, because you practise one thing at a time. See src/app-skill-session.js.

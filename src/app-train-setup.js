@@ -577,7 +577,7 @@ function renderWorkoutBuilder() {
       <label class="field" style="margin-bottom:10px;">
         <span class="lbl">${WORKOUT_TYPE_LABELS[VIEW.builderType]}</span>
         <select onchange="setBuilderSelected(this.value)">
-          ${list.map((wo, i) => `<option value="${wo.id}" ${wo.id === w.id ? 'selected' : ''}>${i + 1} — ${escapeHtml(wo.name)}</option>`).join('')}
+          ${wpWorkoutOptions(list, w.id)}
         </select>
       </label>
       <div class="field-row" style="margin-bottom:4px;">
@@ -585,6 +585,7 @@ function renderWorkoutBuilder() {
         <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="duplicateWorkout('${w.id}')">&#10697; DUPLICATE</button>
         <button class="btn btn-ghost btn-sm" style="flex:1; color:var(--bad);" onclick="deleteWorkout('${w.id}')">&minus; DELETE WORKOUT</button>
       </div>
+      ${renderWpUsedIn(w)}
       ${presetsForType(VIEW.builderType).length ? `<div class="field-row" style="margin-bottom:4px;">${presetButton(VIEW.builderType)}</div>` : ''}
     </div>`;
 
@@ -621,9 +622,8 @@ function duplicateName(name) {
   for (let n = 2; n < 100; n++) { const c = base + ' v' + n; if (!taken.has(c)) return c; }
   return base + ' copy';
 }
-function duplicateWorkout(id) {
-  const src = getWorkout(id);
-  if (!src) return null;
+// The copy itself, added right after its original. Callers save and say so.
+function copyWorkout(src) {
   const w = JSON.parse(JSON.stringify(src));
   w.id = uid();
   w.name = duplicateName(src.name);
@@ -636,6 +636,12 @@ function duplicateWorkout(id) {
   delete w.presetKey;
   const i = STATE.workouts.indexOf(src);
   STATE.workouts.splice(i + 1, 0, w);
+  return w;
+}
+function duplicateWorkout(id) {
+  const src = getWorkout(id);
+  if (!src) return null;
+  const w = copyWorkout(src);
   VIEW.builderType = w.type;
   if (VIEW.builderSelected) VIEW.builderSelected[w.type] = w.id;
   saveState();
@@ -726,8 +732,8 @@ function updateCardioField(id, field, val) {
 // ---------------- VIEW WORKOUTS (Setup -> Exercise -> View Workouts) ----------------
 function renderViewWorkouts() {
   const types = ['weights','cardio','mobility','warmup'];
-  const sections = types.map(type => {
-    const list = workoutsByType(type);
+  const byType = (from) => types.map(type => {
+    const list = workoutsByType(type).filter(w => from.includes(w));
     if (!list.length) return '';
     return `
       <div class="subtle-label" style="margin:18px 0 8px;">${WORKOUT_TYPE_LABELS[type].toUpperCase()}</div>
@@ -735,6 +741,7 @@ function renderViewWorkouts() {
         ${list.map(renderWorkoutCard).join('')}
       </div>`;
   }).join('');
+  const sections = renderWpFolders(byType) || byType(STATE.workouts);
   return `
     <div class="row" style="margin:18px 0 0;">
       <div class="subtle-label" style="margin-bottom:0;">ALL WORKOUTS</div>

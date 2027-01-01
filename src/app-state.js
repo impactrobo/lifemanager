@@ -85,6 +85,7 @@ function loadState() {
       exTargets: parsed.exTargets || [],
       skills: parsed.skills || [],
       stacks: parsed.stacks || [],
+      workoutPrograms: parsed.workoutPrograms || [],
       skillSession: parsed.skillSession || null,
       skillTargets: parsed.skillTargets || [],
       labs: parsed.labs || [],
@@ -895,10 +896,12 @@ function deleteWorkout(id) {
     // and render as a blank row in that phase forever. (There is no global plan to sweep any more --
     // every plan belongs to a phase.)
     allExercisePlans().forEach(plan => {
-      for (let d = 0; d <= 6; d++) plan[d] = (plan[d] || []).filter(e => !(e.kind === 'workout' && e.refId === id));
+      // Every slot it has: a rotation can be longer than a week.
+      Object.keys(plan).forEach(d => { if (Array.isArray(plan[d])) plan[d] = plan[d].filter(e => !(e.kind === 'workout' && e.refId === id)); });
     });
     // ...and every Stack it was part of.
     (STATE.stacks || []).forEach(s => { s.workoutIds = (s.workoutIds || []).filter(x => x !== id); });
+    dropFromWorkoutPrograms('workout', id);
     saveState();
     showToast('Workout deleted');
     render();
