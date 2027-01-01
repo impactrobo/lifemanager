@@ -155,7 +155,7 @@ function plan531(raw) {
       cap: Number(b.cap) > 0 ? Number(b.cap) : null,
       order: ORDERS_531[b.order] ? b.order : null,   // null = the plan's
       jokers: b.jokers !== false,
-      between: b.between === 'turns' || b.between === 'list' ? b.between : '',   // accessories between main sets (app-531-pairs.js)
+      between: ['turns', 'list', 'each'].includes(b.between) ? b.between : '',   // accessories between main sets (app-531-pairs.js)
       hold: !!b.hold,                                                          // the training max stays put for this block
       extra: e && EXTRAS_531[e.key] ? Object.assign(extra531(e.key), e) : d.blocks[k].extra,
     };

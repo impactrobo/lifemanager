@@ -1222,3 +1222,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Krypteia: log a real session on the phone. Accessories follow each main set, rest starts after the accessory, and the minutes look right.
 - [ ] 10-minute test: lock the phone mid-test and come back. The clock is still right, and it beeps at the end if the app is open.
 - [ ] A sled, hill or bike workout opens with its instructions, and the interval timer runs.
+- [ ] Krypteia (Expert Mode): one real session. The screen is long (22 accessory sets); check it's easy to keep your place.

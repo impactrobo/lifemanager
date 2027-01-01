@@ -379,6 +379,11 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Krypteia (Expert Mode), and C25K as a program (2027-01-01).** The repeat version of Krypteia does one set of both accessories
+  after every main set ("all of them every time" under Accessories on any 5/3/1 block). All Krypteia versions now come with the
+  book's easy days, optional. COUCH TO 5K and COUCH TO TRIATHLON in BUILDER > PROGRAMS lay the existing sessions out on a week,
+  so they start, run and repeat like any other program.
+
 - **Full 5/3/1 programs, cardio, and timed rep tests (2027-01-01).** BUILDER > PROGRAMS > 5/3/1 TEMPLATES now has Krypteia
   (part 1, parts 2 and 3), Strength & Conditioning, Bodybuild the Upper / Athlete the Lower, the Original 5/3/1 Challenge,
   Limited Time (five versions) and the Wendler Classic, plus a Prep and Fat Loss leader (`app-531-programs.js`).

@@ -100,12 +100,13 @@ STATE = {
   // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a
   // liftId when an extra was done with another lift. Also at531 (when its first
   // rep was logged; misses since the last training max change are counted from it), xMore, tmAdjId, tmDeltaLb, tmSkip.
-  // Between-set accessories (app-531-pairs.js): a plan531 block adds between: '' | 'turns' | 'list' and hold (training max stays put);
+  // Between-set accessories (app-531-pairs.js): a plan531 block adds between: '' | 'turns' | 'list' | 'each' and hold (training max stays put);
   // extra adds sets2 (sets from the second cycle on). An accessory adds solo (after lifting instead). Sets still log to the
   // movement's own entry; the log adds clock531: { from, to }. Workout: circuit (no main lift, done in rounds), hint, goalMin,
   // noAssist: ['L1'] (none on purpose), repTest: liftId. assistTargets values can be [lo, hi].
   // Timed tests (app-rep-tests.js): accessory setType 'timed', timeSec; its entry has timed (seconds) and startedAt.
   // Cardio made by a 5/3/1 template: cardioKey (so the same prescription is one shared workout) and hint.
+  // workoutPrograms[].runPlan: 'C25K' | 'C2Triathlon' on the program createRunPlan() made, so it's only made once.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.

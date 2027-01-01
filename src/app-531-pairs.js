@@ -1,7 +1,8 @@
 // ================= 5/3/1: ACCESSORIES BETWEEN MAIN SETS, AND CIRCUITS =================
 //
 // block.between on a plan531 block: 'turns' (A, B, A, B...) or 'list' (all of A, then all of B) puts one
-// accessory set after every set of the main lift, warm-ups included. A workout with no main lift and
+// accessory set after every set of the main lift, warm-ups included; 'each' puts one set of EVERY accessory there
+// (Krypteia's Expert Mode), so how many sets each gets comes from the gaps, not from its own sets. A workout with no main lift and
 // w.circuit = true does the same with nothing in between: round 1 of everything, round 2 of everything.
 //
 // ONLY THE LAYOUT CHANGES. Every set still logs to the movement's own entry (or its sub), exactly as if it
@@ -40,19 +41,19 @@ function bonusSets531(w, cycle) {
 function pairSets531(log, ex) { const sub = exSubOf(log, ex.id); return (sub || log.entries[ex.id] || { sets: [] }).sets; }
 function pairPlan531(w, cycle, log) {
   const mode = between531(w, cycle), moves = pairMoves531(w, cycle).filter(inGaps531);
-  const bonus = bonusSets531(w, cycle);
+  const bonus = bonusSets531(w, cycle), gaps = gaps531(w, cycle), each = mode === 'each';
   moves.forEach((ex, i) => {
     if (exSubOf(log, ex.id)) return;
     const entry = log.entries[ex.id] || (log.entries[ex.id] = { sets: [], applied: false });
-    const want = assistSets531(w, ex, cycle) + Math.floor(bonus / moves.length) + (i < bonus % moves.length ? 1 : 0);
+    const want = each ? gaps.length : assistSets531(w, ex, cycle) + Math.floor(bonus / moves.length) + (i < bonus % moves.length ? 1 : 0);
     if (!hasReps531(entry)) while (entry.sets.length < want) entry.sets.push({ weight: '', reps: '', rir: '' });
   });
   const count = moves.map(ex => pairSets531(log, ex).length), seq = [];
   if (mode === 'list') moves.forEach((ex, m) => { for (let i = 0; i < count[m]; i++) seq.push({ ex, i }); });
   else for (let i = 0; i < Math.max(0, ...count); i++) moves.forEach((ex, m) => { if (i < count[m]) seq.push({ ex, i }); });
-  const gaps = gaps531(w, cycle), at = {};
-  gaps.forEach((g, i) => { if (seq[i]) at[g.exId + g.k + g.n] = seq[i]; });
-  return { mode, moves, seq, at, gaps: gaps.length, left: seq.slice(gaps.length) };
+  const at = {};   // gap -> the accessory sets in it, in order
+  gaps.forEach((g, i) => { const here = each ? seq.filter(x => x.i === i) : seq.slice(i, i + 1); if (here.length) at[g.exId + g.k + g.n] = here; });
+  return { mode, moves, seq, at, gaps: gaps.length, left: each ? seq.filter(x => x.i >= gaps.length) : seq.slice(gaps.length) };
 }
 
 // ---- Logging a paired set ----
@@ -85,8 +86,8 @@ function updatePair531(workoutId, exId, i, field, value) {
 // True when the next thing to do is the accessory in this set's gap, so rest shouldn't start yet.
 function pairNext531(w, cycle, log, exId, row, entry) {
   if (!between531(w, cycle)) return false;
-  const n = entry.sets.filter(x => x.k === row.k).indexOf(row), p = pairPlan531(w, cycle, log).at[exId + row.k + n];
-  return !!p && !isLogged531(pairSets531(log, p.ex)[p.i]);
+  const n = entry.sets.filter(x => x.k === row.k).indexOf(row), here = pairPlan531(w, cycle, log).at[exId + row.k + n] || [];
+  return here.some(p => !isLogged531(pairSets531(log, p.ex)[p.i]));
 }
 function renderPairRow531(w, log, p) {
   const { ex, i } = p, info = pairInfo531(log, ex), sets = pairSets531(log, ex), r = sets[i], res = info.resType || 'weight', hold = !!info.hold;
@@ -108,7 +109,7 @@ function renderPairRow531(w, log, p) {
 }
 // The rows of one main lift with their accessories slotted in. html(k) gives each set of a kind, already rendered.
 function renderGaps531(w, log, plan, exId, k, rows) {
-  return rows.map((h, n) => { const p = plan.at[exId + k + n]; return h + (p ? renderPairRow531(w, log, p) : ''); }).join('');
+  return rows.map((h, n) => h + (plan.at[exId + k + n] || []).map(p => renderPairRow531(w, log, p)).join('')).join('');
 }
 function renderWarmRows531(w, log, plan, exId, s) {
   const list = warmRows531(s);
@@ -141,7 +142,7 @@ function renderPairsBlock531(w, cycle, log) {
   const title = circuit ? 'CIRCUIT' : plan.moves.length ? 'BETWEEN SETS' : 'AFTER LIFTING';
   return `<div class="tier-block block-531${exBlockClass(w.id, 'pairs', tally, goal)}">
       <div class="tier-head done-keep">${exBlockHead(w.id, 'pairs', `<div><div class="tname">${title}</div>
-        <div class="tmove">${circuit ? 'One set of each, then round again' : 'One accessory set after every main set'}</div></div>`, tally, goal, { sub: true })}</div>
+        <div class="tmove">${circuit ? 'One set of each, then round again' : plan.mode === 'each' ? 'One set of each after every main set' : 'One accessory set after every main set'}</div></div>`, tally, goal, { sub: true })}</div>
       ${exBlockCollapsed(w.id, 'pairs') ? '' : `<div class="tier-body">
         ${w.hint ? `<div class="note-531">${escapeHtml(w.hint)}</div>` : ''}
         ${plan.moves.length ? clockLine531(w, log, done.length === all.length) : ''}
@@ -158,11 +159,12 @@ function addPairSet531(workoutId, exId, by) {
 }
 
 // ---- Builder ----
-const BETWEEN_531 = [['', 'After lifting'], ['turns', 'Between sets, taking turns'], ['list', 'Between sets, one at a time']];
+const BETWEEN_531 = [['', 'After lifting'], ['turns', 'Between sets, taking turns'], ['list', 'Between sets, one at a time'], ['each', 'Between sets, all of them every time']];
 function betweenIn531(w, slot) {
   if (w.circuit && !mains531(w).length) return true;
   return mains531(w).some(ex => { const p = plan531(ex.plan531), b = p.type === 'classic' ? 'classic' : slot[0] === 'A' ? 'anchor' : 'leader'; return !!p.blocks[b].between; });
 }
+function eachIn531(w, slot) { return mains531(w).some(ex => { const p = plan531(ex.plan531); return p.blocks[p.type === 'classic' ? 'classic' : slot[0] === 'A' ? 'anchor' : 'leader'].between === 'each'; }); }
 // How many gaps a cycle's first week has, for planning sets against.
 function gapCount531(w, slot) {
   return mains531(w).reduce((n, ex) => {
@@ -174,6 +176,7 @@ function gapCount531(w, slot) {
 }
 function renderGapNote531(w, slot) {
   if (!betweenIn531(w, slot) || !mains531(w).length) return '';
+  if (eachIn531(w, slot)) return `<div class="note-531" style="margin:0 0 8px;">One set of each goes after every main set, warm-ups included: <b>${gapCount531(w, slot)} sets each</b> in the first week, whatever number is set below.</div>`;
   const planned = Object.keys(ASSIST_531).flatMap(c => assistOf531(w, c, slot)).filter(inGaps531).reduce((n, ex) => n + (ex.planned ? ex.sets : 1), 0), gaps = gapCount531(w, slot);
   return `<div class="note-531" style="margin:0 0 8px;">One accessory set goes after every main set, warm-ups included: <b>${gaps} gaps</b>, ${planned} set${planned === 1 ? '' : 's'} planned.${planned > gaps ? ' The rest are done after lifting.' : ''}</div>`;
 }

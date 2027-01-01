@@ -54,6 +54,6 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 - All cardio is optional. Sled and vest work is pre-picked and marked recommended because the book prescribes it; accessories
   aren't, except where a program names the exact movement (Krypteia, the timed tests, Kroc rows, WaLRUS).
 - Krypteia is two programs: part 1 is leader-only with the training max held, parts 2 and 3 are a normal 2 + 1.
-  The alternate version (both accessories after every set) isn't built.
+  Expert Mode is the repeat version: parts 2 and 3 with both accessories after every set.
 - Programs that alternate two workouts over three days use a 14-day loop, so their light week is one session of each.
 - Cardio that changes between leader and anchor is two entries with `when`, worked out from the calendar, not from what's logged.

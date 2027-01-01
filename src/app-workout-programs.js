@@ -51,6 +51,24 @@ function addWorkoutProgram(name, days) {
 function createWorkoutProgram() {
   return addWorkoutProgram('Program ' + (allWorkoutPrograms().length + 1), Array.from({ length: WP_DAYS_DEFAULT }, () => []));
 }
+// C25K and C2Triathlon as Programs: the same tagged workouts the Builder makes, laid out on their days. Their weeks
+// are still read from how many of each you've done since the run started (freshBase), so nothing is stored here.
+const RUN_PLANS = {
+  C25K: { name: 'Couch to 5K', weeks: C25K_TOTAL_WEEKS, on: [0, 2, 4] },
+  C2Triathlon: { name: 'Couch to Triathlon', weeks: C2TRI_TOTAL_WEEKS, on: [0, 1, 2, 3, 4, 5, 6] },
+};
+function createRunPlan(tag) {
+  const P = RUN_PLANS[tag], have = allWorkoutPrograms().find(p => p.runPlan === tag);
+  if (have) { openWorkoutProgram(have.id); showToast(`You already have ${have.name}`); return have; }
+  generateProgramWorkouts(tag);   // tops up, so a set you already made is used as it is
+  const list = programWorkouts(tag), days = Array.from({ length: 7 }, () => []);
+  P.on.forEach((d, i) => days[d].push({ id: uid(), kind: 'workout', refId: list[i].id }));
+  const p = addWorkoutProgram(P.name, days);
+  p.weeks = P.weeks; p.runPlan = tag;
+  saveState(); render();
+  showToast(`Made ${P.name}: ${P.weeks} weeks`);
+  return p;
+}
 // The rotation you're on now, kept as a Program. Practice (skills) stays out: it isn't training.
 function wpDaysFromPlan() {
   const eff = exercisePlanInEffect(todayStr()), plan = eff.plan || {};
@@ -242,6 +260,8 @@ function renderWorkoutProgramsBuilder() {
       <button class="btn btn-primary" onclick="createWorkoutProgram()">+ NEW PROGRAM</button>
       ${wpDaysFromPlan() ? '<button class="btn" onclick="saveCurrentPlanAsProgram()">SAVE MY CURRENT PLAN</button>' : ''}
       <button class="btn" onclick="openTemplates531()">5/3/1 TEMPLATES</button>
+      <button class="btn" onclick="createRunPlan('C25K')">COUCH TO 5K</button>
+      <button class="btn" onclick="createRunPlan('C2Triathlon')">COUCH TO TRIATHLON</button>
     </div>
     ${renderTemplates531()}
   </div>`;

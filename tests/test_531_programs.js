@@ -40,6 +40,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   // ---- 1 + 2 Krypteia ----
   const k1 = await make('kry1');
   eq([k1.weeks, k1.loop, k1.work[0], k1.work.map(w => w[0] + w[1]).join()], [7, 7, ['Press', '0', 'la-2-0 OHP: 5spro fsl 5x5@first turns hold > pr fsl 5x5@first'], 'Press0,Squat1,Bench3,Deadlift4'], 'Krypteia 1');
+  eq(await page.evaluate(() => P.days.map((d, i) => d.some(e => getWorkout(e.refId).cardioKey) ? i : '').join('')), '25', 'two easy days');
   eq(await page.evaluate(() => W.slice(0, 2).map(w => w.exercises.filter(e => e.assist).map(e => `${e.assist} ${e.name} ${e.sets}x${e.repMin}${e.solo ? ' after' : ''}`))),
     [['core Dumbbell Squat 6x10', 'core Stiff-Leg Dumbbell Deadlift 5x10', 'pull Cable Face Pull 4x25 after'], ['push Chest Dip 6x10', 'pull Chin-Up 5x10', 'pull Cable Face Pull 4x25 after']], 'its pairs');
   const play = (weeks, step) => page.evaluate(([weeks, step]) => {   // logs every paired set of every workout as written, adding a little weight each week
@@ -74,6 +75,21 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   eq([taps, await page.evaluate(() => { const l = STATE.logs[logKey(trainCycle(), W[1].id)]; return [W[1].exercises.filter(e => e.assist && !e.slot && !e.solo).map(e => l.entries[e.id].sets.map(s => s.weight + 'x' + s.reps)[0]), computeVolumeForWeek('2026-06-15').filter(v => ['Chest', 'Quads', 'Hams'].includes(v.muscle)).map(v => v.muscle + v.sets)]; })],
     [19, [['90x10', '90x10'], ['Chest8', 'Quads6', 'Hams5']]], 'tap through: 8 main sets and 11 accessories, each to its own muscle');
   await page.evaluate(() => backToGrid()); await settle(page);
+
+  // ---- Expert Mode: both accessories after every set ----
+  const k3 = await make('kry3');
+  eq([k3.weeks, k3.work.map(w => w.slice(0, 2).join(' ')), k3.work[1][2]], [11, ['Squat 0', 'Bench 2', 'Deadlift 4'], 'la-2-1 BB Bench: 5spro bbb 5x10@first each > pr fsl 5x5@first each'], 'Krypteia (Expert Mode)');
+  eq(await page.evaluate(() => P.days.map(d => d.map(e => getWorkout(e.refId)).filter(w => w.type === 'cardio').map(w => w.name).join())), ['', 'Easy bike 30 min', '', 'Easy bike 30 min', '', 'Easy bike 30 min', ''], 'easy days between');
+  const three = (await play(11, 18)).filter(x => x.startsWith('Squat')).map(x => x.split(' ').slice(1, 4).join(' '));
+  eq(three, ['L1A 11 22', 'L1B 11 22', 'L1C 11 22', 'L2A 11 22', 'L2B 11 22', 'L2C 11 22', 'L2light 7 14', 'A1A 11 22', 'A1B 11 22', 'A1C 11 22', 'A1test 7 14'], 'two accessory sets for every main set, every week');
+  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; openWorkoutLog(W[1].id); }); await settle(page); await shot('kry3-log');
+  eq(await page.locator('.pair-name-531').evaluateAll(l => l.slice(0, 4).map(x => x.textContent)), ['Dumbbell Squat 1 of 11', 'Stiff-Leg Dumbbell Deadlift 1 of 11', 'Dumbbell Squat 2 of 11', 'Stiff-Leg Dumbbell Deadlift 2 of 11'], 'both, then the next set');
+  eq(await page.evaluate(() => { const w = W[1], c = trainCycle(), log = getRpLog(c, w.id), M = mains531(w)[0], e = log.entries[M.id], row = e.sets.find(r => r.k === 'm'), at = pairPlan531(w, c, log).at[M.id + 'm0'], left = () => pairNext531(w, c, log, M.id, row, e), out = [left()];
+    at.forEach(p => { updatePair531(w.id, p.ex.id, p.i, 'reps', 10); out.push(left()); }); return out; }), [true, true, false], 'rest waits for both');
+  await settle(page);
+  await page.evaluate(() => { backToGrid(); editWorkout(W[1].id); }); await settle(page);
+  eq(await page.getByText('11 sets each').count() > 0, true, 'the builder says how many');
+  await page.evaluate(() => { allProgramRuns().length = 0; });
 
   // ---- 1 + 3 the rest ----
   const sc = await make('sc');
