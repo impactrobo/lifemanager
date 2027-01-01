@@ -9,7 +9,8 @@
 //   6. Extra sets, Jokers, 3/5/1 order, and extras done with another lift count for that lift.
 //   7. Accessories: rep totals, the block's range, subs and holds.
 //   8. Two main lifts at most, in the template and in Free Entry; both log screens render.
-//   9. Reload keeps it; an old save gains tm531; a duplicate is its own workout.
+//   9. Set weights are fixed; missed reps flag the lift until its max changes, which waits for the cycle.
+//  10. Reload keeps it; an old save gains tm531; a duplicate is its own workout.
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');
 const path = require('path');
@@ -63,7 +64,7 @@ const eq = (got, want, why) => {
     const p = (o) => weeks531(plan531(o));
     const short = l => l.map(w => w.kind === 'work' ? w.block[0] + w.wk + (w.tmUp ? '^' : '') + (w.pr ? '' : '-') : w.kind + (w.tmUp ? '^' : '')).join(' ');
     return [short(p({})), short(p({ type: 'classic' })), short(p({ type: 'la-2-1', order: '351' })), p({ type: 'la-3-2' }).length, p({ type: 'la-2-2' }).length, p({ type: 'junk' }).length];
-  }), ['lA lB lC^ lA lB lC^ light aA aB aC^ test', 'cA cB cC^ cA cB cC light^',
+  }), ['lA lB lC^ lA lB lC^ light aA aB aC^ test', 'cA cB cC^ cA cB cC^ light',
     'lB lA- lC^ lB lA- lC^ light aB aA- aC^ test', 17, 14, 11], 'plans');
 
   // ---- 3. A whole plan, one session a week ----
@@ -74,8 +75,8 @@ const eq = (got, want, why) => {
       const { ex, s, e } = look(id);
       logMains(id, s.week.kind === 'test' ? 5 : undefined);
       const sg = suggest531(getWorkout(id), ex, c);
-      seen.push(`${s.pos}:${s.week.kind === 'work' ? s.week.wk : s.week.kind}:${s.main.map(m => m.show).join('/')}:${s.extra ? s.extra.key : '-'}:${sg ? sg.dir : '-'}`);
-      if (sg && sg.dir === 'up' && i !== 5) applyTm531(id, ex.id, c);          // week 6 is held instead
+      seen.push(`${s.pos}:${s.week.kind === 'work' ? s.week.wk : s.week.kind}:${s.main.map(m => m.show).join('/')}:${s.extra ? s.extra.key : '-'}:${sg ? (sg.deltaLb > 0 ? 'up' : sg.deltaLb ? 'down' : 'hold') : '-'}`);
+      if (sg && sg.deltaLb > 0 && i !== 5) applyTm531(id, ex.id, c);          // week 6 is held instead
       if (i === 5) skipTm531(id, ex.id, c, true);
       if (i === 2) { applyTm531(id, ex.id, c); undoTm531(id, ex.id, c); applyTm531(id, ex.id, c); }
       if (e.sets[0].weight !== s.main[0].lb) throw new Error('logging reps saves the weight shown');
@@ -87,12 +88,13 @@ const eq = (got, want, why) => {
 
   // ---- 4. Suggestions ----
   const sug = await page.evaluate((id) => {
+    const dir = sg => sg.deltaLb > 0 ? 'up' : sg.deltaLb ? 'down' : 'hold';
     const reset = (pos) => { STATE.logs = {}; const ex = mains531(getWorkout(id))[0]; STATE.tm531['bb-bench'] = { weightLb: 200, reps: 1, pct: 100, adjustments: [] }; STATE.tm531['bb-bench'].pct = 85; update531Plan(id, ex.id, 'jump', pos); return ex; };
     const out = {};
     let ex = reset(10), c = open531(id, day(0)); logMains(id, 2);
-    let sg = suggest531(getWorkout(id), ex, c); out.fail = [sg.dir, Math.round(170 + sg.deltaLb)]; applyTm531(id, ex.id, c); out.lowered = [tm531Lb('bb-bench', day(0)), Math.round(tm531Lb('bb-bench', day(1)))];
-    ex = reset(10); STATE.tm531['bb-bench'].pct = 90; c = open531(id, day(0)); logMains(id, 3); out.pct90 = suggest531(getWorkout(id), ex, c).dir;
-    ex = reset(9); c = open531(id, day(0)); logMains(id, 0); out.missed = suggest531(getWorkout(id), ex, c).dir;
+    let sg = suggest531(getWorkout(id), ex, c); out.fail = [dir(sg), Math.round(170 + sg.deltaLb)]; applyTm531(id, ex.id, c); out.lowered = [tm531Lb('bb-bench', day(0)), Math.round(tm531Lb('bb-bench', day(1)))];
+    ex = reset(10); STATE.tm531['bb-bench'].pct = 90; c = open531(id, day(0)); logMains(id, 3); out.pct90 = dir(suggest531(getWorkout(id), ex, c));
+    ex = reset(9); c = open531(id, day(0)); logMains(id, 0); out.missed = dir(suggest531(getWorkout(id), ex, c));
     // Left unanswered, it's offered next session, and then counts for that session.
     ex = reset(2); c = open531(id, day(0)); logMains(id);
     const c2 = open531(id, day(7)); const html = render531Block(getWorkout(id), c2, getLog(c2, id), ex);
@@ -101,12 +103,12 @@ const eq = (got, want, why) => {
     const w2 = createWorkout('weights', '5/3/1'); onPickLift(`ex:${w2.id}:${w2.exercises[0].id}`, 'bb-bench');
     out.copied = [w2.exercises[0].plan531.type, w2.exercises[0].plan531.jump];
     update531Plan(w2.id, w2.exercises[0].id, 'jump', 2); const c3 = open531(w2.id, day(2)); logMains(w2.id);
-    out.twice = suggest531(w2, w2.exercises[0], c3).dir;
+    out.twice = dir(suggest531(w2, w2.exercises[0], c3));
     STATE.workouts = STATE.workouts.filter(w => w !== w2);
     out.steps = [step531Lb('bb-bench'), step531Lb(DL)];
     return out;
   }, wid);
-  eq(sug, { fail: ['down', 155], lowered: [170, 155], pct90: 'hold', missed: 'hold', pending: true, after: 175, copied: ['la-2-1', null], twice: 'hold', steps: [5, 10] }, 'suggestions');
+  eq(sug, { fail: ['down', 155], lowered: [170, 155], pct90: 'hold', missed: 'down', pending: true, after: 175, copied: ['la-2-1', null], twice: 'hold', steps: [5, 10] }, 'suggestions');
 
   // ---- 5. Phase deload ----
   eq(await page.evaluate((id) => {
@@ -133,9 +135,9 @@ const eq = (got, want, why) => {
     const { s, e } = look(id);
     update531Set(id, ex.id, 3, 'reps', 2);
     out.jokers = [e.sets.filter(r => r.k === 'j').length, e.sets[3].weight > e.sets[2].weight * 1.04, progress531(e, s).complete];
-    // Change one extra set's weight: the rest follow. Done with deadlift, they count for deadlift.
+    // Done with deadlift, they're at its weight and count for it.
     update531BlockField(id, ex.id, 'anchor', 'xlift', DL); syncRows531(e, look(id).s);
-    update531Set(id, ex.id, 5, 'weight', '200'); update531Set(id, ex.id, 5, 'reps', 5);
+    update531Set(id, ex.id, 5, 'reps', 5);
     hit531Set(id, ex.id, 6, 5);
     const day0 = day(0);
     out.pair = [e.sets[6].weight, liftSetHistory(DL).length, liftSetHistory('bb-bench').length,
@@ -154,7 +156,7 @@ const eq = (got, want, why) => {
     return out;
   }, wid), {
     presets: [null, '5x10@50', '10x5@65', '5x5@65', '5x5@75', '1x15–20@65', '2x5@75', '5x5@80', '5x3@90', '5x1@100', '5x10@65'],
-    noJokerYet: false, joker: true, jokers: [2, true, false], pair: [200, 2, 4, ['Back2', 'Chest4']], done: true, rule50: [false, true], o351: ['3+j', '5', '1+j'],
+    noJokerYet: false, joker: true, jokers: [2, true, false], pair: [220, 2, 4, ['Back2', 'Chest4']], done: true, rule50: [false, true], o351: ['3+j', '5', '1+j'],
   }, 'extras and Jokers');
 
   // ---- 7. Accessories ----
@@ -199,11 +201,38 @@ const eq = (got, want, why) => {
   eq(await page.evaluate((id) => look(id).e.sets[0].reps, free.id), 5, 'one tap logs a set');
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= 390), true, 'nothing overflows the screen');
 
-  // ---- 9. Persistence ----
+  // ---- 9. Fixed weights, misses, and when the training max can change ----
+  const at = async (n) => { await page.clock.setFixedTime(new Date(Date.parse('2026-06-15T13:30:00') + n * 864e5)); };
+  await page.evaluate((id) => { const w = getWorkout(id); STATE.logs = {}; STATE.workouts = [w]; w.exercises = [w.exercises[0]]; w.exercises[0].plan531 = defaultPlan531();
+    STATE.tm531 = { 'bb-bench': { weightLb: 200, reps: 1, pct: 85, adjustments: [] } }; NAV.fitnessSubtab = 'workouts'; }, wid);
+  const go = async (n, top) => { await at(n * 7); await page.evaluate(([id, k, r]) => { open531(id, todayStr()); if (k) logMains(id, r); }, [wid, top !== undefined, top === null ? undefined : top]); await settle(page); };
+  const seen = () => page.evaluate((id) => [(document.querySelector('.block-531 .miss-531') || { textContent: '' }).textContent, tmLock531('bb-bench') ? 'locked' : 'free', Math.round(tm531Lb('bb-bench', day(400)))], wid);
+  const box = page.locator('.tm-box-531 input');
+  await go(0);
+  eq(await page.locator('.block-531 .set-row input:first-of-type').evaluateAll(l => l.every(x => x.readOnly) && l.length), 8, 'main and extra weights are fixed');
+  eq(await seen(), ['', 'free', 170], 'nothing logged yet');
+  await go(0, 3); eq([await seen(), await box.count()], [['!', 'locked', 170], 0], 'a miss is flagged, and the max waits');
+  await page.evaluate(() => { updateTm531('bb-bench', 'weightLb', '500'); useBestSet531('bb-bench'); });
+  eq((await seen())[2], 170, 'Builder cannot change it mid-cycle either');
+  await go(1, 4); eq((await seen())[0], '!!', 'a second miss stacks');
+  await go(2, null); eq([await seen(), await box.count()], [['!!', 'free', 170], 1], 'a good week does not clear it, and the cycle is done');
+  if (!(Number(await box.inputValue()) < 0)) throw new Error('after misses it suggests lowering');
+  await page.locator('.tm-box-531 button:text-is("HOLD")').click(); await settle(page);
+  await go(3, null); eq((await seen())[0], '!!', 'holding keeps the flags');
+  await go(4, null); await go(5, null);
+  await box.fill('-20'); await page.locator('.tm-box-531 button:text-is("APPLY")').click(); await settle(page);
+  eq(await seen(), ['', 'free', 150], 'any amount, and changing it clears the flags');
+  await page.locator('.suggestion-box.applied button').click(); await settle(page);
+  eq(await seen(), ['!!', 'free', 170], 'undo brings them back');
+  await box.fill('15'); await page.locator('.tm-box-531 button:text-is("APPLY")').click(); await settle(page);
+  await go(6); eq(await seen(), ['', 'free', 185], 'more than the usual step is fine too');
+  await at(0);
+
+  // ---- 10. Persistence ----
   const before = await page.evaluate((id) => { const d = duplicateWorkout(id); saveState(); return [JSON.stringify(STATE.tm531), d.exercises.length, d.exercises[0].id !== getWorkout(id).exercises[0].id]; }, wid);
-  eq(before.slice(1), [5, true], 'a duplicate');
+  eq(before.slice(1), [1, true], 'a duplicate');
   await page.reload(); await settle(page);
-  eq(await page.evaluate((id) => [JSON.stringify(STATE.tm531), mains531(getWorkout(id)).length, is531Workout(getWorkout(id))], wid), [before[0], 2, true], 'reload');
+  eq(await page.evaluate((id) => [JSON.stringify(STATE.tm531), mains531(getWorkout(id)).length, is531Workout(getWorkout(id))], wid), [before[0], 1, true], 'reload');
   eq(await page.evaluate(() => { const k = Object.keys(localStorage).find(x => (localStorage.getItem(x) || '').includes('"tm531"')); const s = JSON.parse(localStorage.getItem(k)); delete s.tm531; localStorage.setItem(k, JSON.stringify(s)); STATE = loadState(); return STATE.tm531; }), {}, 'an older save');
 
   if (errors.length) throw new Error(errors.join('\n'));

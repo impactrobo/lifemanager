@@ -72,7 +72,7 @@ STATE = {
   },                                        // Base TM = testWeightLb * conv, DERIVED -- no cached tmLb.
                                             // Upper/lower/core is derived from the lift's muscle (MUSCLE_LU).
   tm531: {                                  // 5/3/1 training maxes, SPARSE by liftId, separate from liftMaxes
-    [liftId]: { weightLb, reps, pct, adjustments: [ { id, fromDate, deltaLb } ] },   // (app-531.js)
+    [liftId]: { weightLb, reps, pct, changedAt?, adjustments: [ { id, fromDate, deltaLb, at } ] },   // (app-531.js)
   },                                        // TM = estimated 1RM of the best set x pct + adjustments, derived.
   workouts: [ /* 12 slots, GZCL/P-Zero-style */
     {
@@ -95,7 +95,8 @@ STATE = {
   //     blocks: { leader, anchor, classic: { main: '5spro'|'pr', cap, extra: { key, sets, reps, load, pct, liftId } } } }
   // and an accessory adds assist: 'push'|'pull'|'core'. A main lift's log entry stamps pos531 (which week it
   // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a
-  // liftId when an extra was done with another lift. Also xMore, tmAdjId, tmDeltaLb, tmSkip.
+  // liftId when an extra was done with another lift. Also at531 (when its first
+  // rep was logged; misses since the last training max change are counted from it), xMore, tmAdjId, tmDeltaLb, tmSkip.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.

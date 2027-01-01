@@ -383,6 +383,10 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **5/3/1 weights are fixed for the cycle (2027-01-01).** Main and extra set weights are read-only (Jokers aren't), and
+  the training max can't change mid-cycle. After each cycle's third week you can change it by any amount, + or -; a
+  failed test week still offers a lower one. Each session that misses required reps adds a red ! to the lift until the
+  training max changes. Classic plans now change it after week 6, not after the light week.
 - **T1/T2 set weights are fixed (2027-01-01).** They come from the training max and are read-only once a lift has one.
   The bottom of the block takes any + or - training max change when no increase was earned. The weight entered on a
   reset now becomes the new starting point (`syncResetMax`); before, the next session went back to the failed weight.
