@@ -79,11 +79,11 @@ const eq = (got, want, why) => {
   await pick('1'); locks.push(await cyc());
   eq(locks, [['1', false], ['2', true], ['1', false]], '3 leaders locks 2 anchors');
   // recommended anchors follow the leader
-  const rec = async k => { await field('Leader').selectOption(k); await settle(page); return [await page.locator('optgroup').first().locator('option').count(), await page.locator('optgroup[label=Others] option').allInnerTexts(), await page.locator('.rec-531').count()]; };
-  eq([await rec('fsl'), await rec('5x5')], [[6, ['5s Pro + First Set Last (easier)', '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', '5x5/3/1: up to 100%'], 1], [9, [], 1]], 'recommended anchors');
+  const rec = async k => { await field('Leader').selectOption(k); await settle(page); return [await page.locator('optgroup').first().locator('option').count(), await page.locator('optgroup[label=Others] option').count(), await page.locator('.rec-531').count()]; };
+  eq([await rec('fsl'), await rec('5x5')], [[7, 7, 1], [9, 5, 1]], 'recommended anchors');
   await rec('ssl'); await field('Anchor').selectOption('5x5a'); await settle(page);
-  eq([await page.locator('.rec-531').count(), await page.getByText('pair this with Second Set Last').count()], [0, 1], 'others still allowed'); await shot(8);
-  eq(await page.evaluate(() => Object.keys(TEMPLATES_531).filter(k => !(PAIRS_531[k] || []).includes('pr-fsl') || PAIRS_531[k].some(a => !ANCHORS_531[a]))), [], 'every leader has a valid list');
+  eq([await page.locator('.rec-531').count(), await page.getByText('Not one the book lists for Second Set Last').count()], [0, 1], 'others still allowed'); await shot(8);
+  eq(await page.evaluate(() => Object.keys(TEMPLATES_531).filter(k => !(PAIRS_531[k] || []).length || PAIRS_531[k].some(a => !ANCHORS_531[a]))), [], 'every leader has a valid list');
   await pick('3');
   await field('Leader').selectOption('5x5'); await settle(page);
   await field('Anchor').selectOption('5x5b'); await settle(page);
@@ -100,6 +100,29 @@ const eq = (got, want, why) => {
     ['70x5 80x5 90x5 | 70 J', '65x5 75x5 85x5 | 65', '75x5 85x5 95x5 | 75 J'],
     Array(3).fill('70x5 80x3–5 90x1–5 100x1–5 | 70 J'),
     ['70x5 80x5 ' + Array(5).fill('90x3').join(' '), '65x5 75x5 ' + Array(5).fill('85x5').join(' '), '75x5 85x5 ' + Array(5).fill('95x2').join(' ')]], 'anchors');
+
+  // Leaders with their own anchors: picking one brings it along
+  await page.evaluate(() => { openWorkoutProgram(null); openTemplates531(); }); await settle(page);
+  const pair = async k => { await field('Leader').selectOption(k); await settle(page); return field('Anchor').inputValue(); };
+  eq([await pair('sst'), await pair('tap'), await pair('lev'), await pair('svr'), await pair('bbb')], ['pr-fsl', 'tap', 'lev', 'svr1', 'pr-fsl'], 'own anchors');
+  await pair('svr'); await shot(9);
+  eq(await page.evaluate(() => { const w = B, ex = mains531(w)[0], keep = JSON.stringify(ex.plan531), squash = a => a.reduce((o, x) => { const l = o[o.length - 1]; if (l && l[0] === x) l[1]++; else o.push([x, 1]); return o; }, []).map(([x, n]) => x + (n > 1 ? '*' + n : '')).join(' ');
+    const run = (leader, anchor) => { const T = TEMPLATES_531[leader], A = ANCHORS_531[anchor]; ex.plan531.blocks.leader = { main: T.main || '5spro', jokers: false, extra: extra531(T.extra || leader) }; ex.plan531.blocks.anchor = { main: A.main, jokers: !!A.jokers, order: A.order || null, extra: extra531(A.extra) };
+      return [0, 1, 2, 7, 8, 9].map(pos => { ex.plan531.jump = { cycle: 60, pos }; const s = session531(w, ex, 60), f = m => m.pct + 'x' + m.show; return squash(s.main.map(f)) + (s.extra ? ' | ' + s.extra.label + ' ' + squash(s.extra.rows.map(f)) : '') + (s.jokers ? ' J' : '') + ' ' + assistTarget531(w, 'pull', 60).lo; }); };
+    const out = { sst: run('sst', 'pr-sst'), lev: run('lev', 'lev'), svr: run('svr', 'svr1'), svr2: run('svr', 'svr2').slice(3), tap: run('tap', 'tap') };
+    // Spinal Tap ends lighter than it peaks: a Joker goes over the 95% set
+    const s = session531(w, ex, 60), e = { sets: s.main.map(m => ({ k: 'm', weight: m.lb, reps: m.reps })).concat({ k: 'j', weight: '', reps: '' }) };
+    out.joker = rowTarget531(e, s, 9).lb > Math.max(...s.main.map(m => m.lb)); ex.plan531 = JSON.parse(keep); return out; }), {
+    sst: ['65x5 75x5 85x5 | Simplest Strength 50x10 60x10 70x10 25', '70x5 80x5 90x5 | Simplest Strength 60x10 70x8 80x6 25', '75x5 85x5 95x5 | Simplest Strength 65x5 75x5 85x5 25',
+      '65x5 75x5 85x5+ | Simplest Strength 50x10 60x10 70x10 50', '70x3 80x3 90x3+ | Simplest Strength 60x10 70x8 80x6 50', '75x5 85x3 95x1+ | Simplest Strength 65x5 75x5 85x5 50'],
+    lev: Array(3).fill('70x1–3 80x1–3 90x1–3 100x1 | First Set Last 70x5*5 25').concat(['85x5+', '90x3+', '95x1+'].map(x => `70x1–3 80x1–3 90x1–3 100x1 ${x} 50`)),
+    svr: ['70x5 80x5 90x5+ | Widowmaker 70x15–20 25', '65x5 75x5 85x5 | Boring But Big 65x10*5 25', '75x5 85x5 95x5 | Second Set Last 85x5*5 25',
+      '70x5 80x5 90x5+ | Widowmaker 70x15–20 50', '65x5 75x5 85x5*5 50', '75x5 85x5 95x5 J 50'],
+    svr2: ['70x5 80x5 90x5+ | Widowmaker 70x15–20 50', '65x5 75x5 85x5 | Second Set Last 75x5*5 50', '75x5 85x5 95x5 J 50'],
+    tap: Array(3).fill('70x5 80x5 90x5 75x5 85x5 95x5 65x5 75x5 85x5 50').concat(Array(3).fill('70x3 80x3 90x3 75x3 85x3 95x3+ 65x3 75x3 85x3 J 50')), joker: true }, 'the four new leaders and their anchors');
+  await click('CREATE');
+  await page.evaluate(() => { const w = wpWorkouts(STATE.workoutPrograms[STATE.workoutPrograms.length - 1])[0]; NAV.fitnessSubtab = 'workouts'; openWorkoutLog(w.id); }); await settle(page); await shot(10);
+  await page.evaluate(() => backToGrid()); await settle(page);
 
   // ---- 5 ----
   await page.evaluate(() => editWorkout(B.id)); await settle(page);

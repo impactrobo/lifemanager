@@ -55,10 +55,29 @@ const MAIN_TYPES_531 = {
   beyond: { label: 'Beyond: up to the training max', note: 'Sets of 1–5 up to 100%, then Jokers if it moves well. For experienced lifters', sets: {
     A: [[70, 5], [80, 3, '3–5'], [90, 1, '1–5'], [100, 1, '1–5']], B: [[70, 5], [80, 3, '3–5'], [90, 1, '1–5'], [100, 1, '1–5']], C: [[70, 5], [80, 3, '3–5'], [90, 1, '1–5'], [100, 1, '1–5']] } },
 };
+// Work up to a single at the training max: every Leviathan week starts this way.
+/** @type {any[][]} */
+const TO_MAX_531 = [[70, 1, '1–3'], [80, 1, '1–3'], [90, 1, '1–3'], [100, 1]];
+// Spinal Tap: three waves, the same nine sets every week.
+const tap531 = (reps, pr) => [70, 80, 90, 75, 85, 95, 65, 75, 85].map(p => pr && p === 95 ? [p, reps, reps + '+', 1, true] : [p, reps]);
+Object.assign(MAIN_TYPES_531, {
+  // light: accessories stay at 25-50 whatever the extra sets are. jokers: the only weeks they're offered.
+  lev: { label: 'Leviathan: a single at 100%', note: 'Work up to one rep at the training max, then the extra sets', hard: true, light: true, sets: { A: TO_MAX_531, B: TO_MAX_531, C: TO_MAX_531 } },
+  leva: { label: 'Leviathan anchor: single, then a PR set', note: 'One rep at the training max, then a PR set at 85, 90 or 95%', hard: true, sets: {
+    A: TO_MAX_531.concat([[85, 5, '5+', 1, true]]), B: TO_MAX_531.concat([[90, 3, '3+', 1, true]]), C: TO_MAX_531.concat([[95, 1, '1+', 1, true]]) } },
+  svr: { label: 'SVR II: 5s Pro, PR set in week 1', note: 'Every set × 5, with an all-out last set in week 1 only', order: '351', jokers: ['C'], sets: {
+    B: [[70, 5], [80, 5], [90, 5, '5+', 1, true]], A: [[65, 5], [75, 5], [85, 5]], C: [[75, 5], [85, 5], [95, 5]] } },
+  svra: { label: 'SVR II anchor: 5 x 5 in week 2', note: 'PR set in week 1, 5 x 5 in week 2, Jokers in week 3. If week 2 is a grind, use the Second Set Last version', order: '351', jokers: ['C'], sets: {
+    B: [[70, 5], [80, 5], [90, 5, '5+', 1, true]], A: [[65, 5], [75, 5], [85, 5, '5', 5]], C: [[75, 5], [85, 5], [95, 5]] } },
+  tap: { label: 'Spinal Tap: 9 sets of 5', note: 'Three waves, no extra reps. Pair each set with an accessory to save time', hard: true, sets: { A: tap531(5), B: tap531(5), C: tap531(5) } },
+  tapa: { label: 'Spinal Tap anchor: 9 sets of 3', note: 'A PR set at 95% if you have it, and 1–2 Jokers', jokers: ['A', 'B', 'C'], sets: { A: tap531(3, true), B: tap531(3, true), C: tap531(3, true) } },
+});
 // One week's main sets as [{pct, reps, show, plus}]. prWeek: false on the 5s week of 3/5/1.
+function setList531(list) { return list.flatMap(([pct, reps, show, n, plus]) => Array.from({ length: n || 1 }, () => ({ pct, reps, show: show || String(reps), plus: !!plus }))); }
+function extraCount531(x, wk) { const E = EXTRAS_531[x.key]; return x.key === 'none' ? 0 : E.weeks ? setList531(E.weeks[wk]).length : x.key === 'pyramid' ? 2 : Math.max(1, Number(x.sets) || 1); }
 function mainSets531(main, wk, prWeek) {
   const own = MAIN_TYPES_531[main].sets, W = WEEKS_531[wk];
-  if (own) return own[wk].flatMap(([pct, reps, show, n, plus]) => Array.from({ length: n || 1 }, () => ({ pct, reps, show: show || String(reps), plus: !!plus })));
+  if (own) return setList531(own[wk]);
   return W.pcts.map((pct, i) => {
     const reps = main === '5spro' ? 5 : W.reps[i], plus = main === 'pr' && prWeek && i === 2;
     return { pct, reps, show: reps + (plus ? '+' : ''), plus };
@@ -77,6 +96,18 @@ const EXTRAS_531 = {
   s5x5: { label: '5 x 5 @ 80%', sets: 5, reps: 5, load: 'pct', pct: 80, heavy: true },
   s5x3: { label: '5 x 3 @ 90%', sets: 5, reps: 3, load: 'pct', pct: 90, heavy: true },
   s5x1: { label: '5 x 1 @ 100%', sets: 5, reps: 1, load: 'pct', pct: 100, heavy: true },
+  // weeks: each week's own sets, in the same form as a main type's. names: what that week's extra is called.
+  // anchorFull: back to 50-100 accessories when it's in an anchor.
+  sst: { label: 'Simplest Strength', fixed: true, heavy: true, anchorFull: true, note: 'Three extra sets, from 10s in week 1 down to 5s in week 3', weeks: {
+    A: [[50, 10], [60, 10], [70, 10]], B: [[60, 10], [70, 8], [80, 6]], C: [[65, 5], [75, 5], [85, 5]] } },
+  sst3: { label: 'Simplest Strength, heavier', fixed: true, heavy: true, anchorFull: true, note: 'Three sets at the top weight: 10s, then 6s, then 5s', weeks: {
+    A: [[70, 10, '10', 3]], B: [[80, 6, '6', 3]], C: [[85, 5, '5', 3]] } },
+  svr: { label: 'SVR II, with Boring But Big', fixed: true, heavy: true, leader: true, note: 'Widowmaker, then 5 x 10, then 5 x 5 heavier', names: { B: 'Widowmaker', A: 'Boring But Big', C: 'Second Set Last' }, weeks: {
+    B: [[70, 15, '15–20']], A: [[65, 10, '10', 5]], C: [[85, 5, '5', 5]] } },
+  svrs: { label: 'SVR II, with Boring But Strong', fixed: true, heavy: true, leader: true, note: 'Widowmaker, then 10 x 5, then 5 x 5 heavier', names: { B: 'Widowmaker', A: 'Boring But Strong', C: 'Second Set Last' }, weeks: {
+    B: [[70, 15, '15–20']], A: [[65, 5, '5', 10]], C: [[85, 5, '5', 5]] } },
+  svrw: { label: 'SVR II anchor: Widowmaker in week 1', fixed: true, names: { B: 'Widowmaker' }, weeks: { B: [[70, 15, '15–20']], A: [], C: [] } },
+  svrw2: { label: 'SVR II anchor: Widowmaker, then Second Set Last', fixed: true, names: { B: 'Widowmaker', A: 'Second Set Last' }, weeks: { B: [[70, 15, '15–20']], A: [[75, 5, '5', 5]], C: [] } },
   rule50: { label: 'Rule of 50', sets: 5, reps: 10, load: 'first', total: 50, note: '50 reps in as many sets as it takes' },
 };
 const PLANS_531 = {
@@ -308,19 +339,20 @@ function session531(workout, ex, cycle) {
   s.block = block;
   s.main = sets.map(x => Object.assign({ lb: at(x.pct, tm) }, x));
   const E = EXTRAS_531[block.extra.key], x = block.extra;
-  s.jokers = block.jokers && week.pr && !E.heavy && !M.hard;
-  if (x.key === 'none') return s;
+  s.jokers = block.jokers && (M.jokers ? M.jokers.includes(week.wk) : week.pr) && !E.heavy && !M.hard;
+  if (x.key === 'none' || (E.weeks && !E.weeks[week.wk].length)) return s;
   const liftId = x.liftId && x.liftId !== ex.liftId && tm531Of(x.liftId) ? x.liftId : null;
   const xTm = liftId ? tm531Lb(liftId, date) : tm;
   let rows;
-  if (x.key === 'pyramid') {
+  if (E.weeks) rows = setList531(E.weeks[week.wk]).map(r => Object.assign({ lb: at(r.pct, xTm) }, r));
+  else if (x.key === 'pyramid') {
     rows = [1, 0].map((i, n) => ({ pct: sets[i].pct, reps: sets[i].reps, show: sets[i].reps + (week.pr && n === 1 ? '+' : ''), plus: week.pr && n === 1, lb: at(sets[i].pct, xTm) }));
   } else {
     const pct = x.load === 'first' ? sets[0].pct : x.load === 'second' ? sets[1].pct : Number(x.pct) || 50;
     const show = x.key === 'widow' ? `${Math.max(1, x.reps - 5)}–${x.reps}` : String(x.reps);
     rows = Array.from({ length: Math.max(1, x.sets) }, () => ({ pct, reps: x.key === 'widow' ? Math.max(1, x.reps - 5) : x.reps, show, lb: at(pct, xTm) }));
   }
-  s.extra = { key: x.key, label: E.label, liftId, total: E.total || null, rows, same: x.key !== 'pyramid' };
+  s.extra = { key: x.key, label: (E.names && E.names[week.wk]) || E.label, liftId, total: E.total || null, rows, same: rows.every(r => r.pct === rows[0].pct && r.reps === rows[0].reps) };
   return s;
 }
 const ofKind531 = (entry, k) => ((entry && entry.sets) || []).filter(x => x.k === k);
@@ -353,9 +385,9 @@ function rowTarget531(entry, s, idx) {
   const row = entry.sets[idx], n = entry.sets.slice(0, idx).filter(x => x.k === row.k).length;
   if (row.k === 'm') return s.main[n] || null;
   if (row.k === 'j') {
-    // A Joker is 5-10% over the set before it, and always at least one plate jump.
-    const prev = entry.sets.slice(0, idx).reverse().find(x => x.k !== 'x' && x.weight !== '');
-    const from = prev ? Number(prev.weight) : (s.main[s.main.length - 1] || {}).lb;
+    // A Joker is 5-10% over the heaviest set before it, and always at least one plate jump.
+    // Over the heaviest so far, not just the last: Spinal Tap ends on a lighter wave.
+    const from = Math.max(0, ...entry.sets.slice(0, idx).filter(x => x.k !== 'x' && x.weight !== '').map(x => Number(x.weight) || 0)) || Math.max(0, ...s.main.map(m => m.lb || 0));
     if (!from) return { lb: null, show: '1–3', reps: 1 };
     return { lb: Math.max(round531(from * 1.05), from + (STATE.rounding || 2.5)), show: '1–3', reps: 1 };
   }
@@ -552,7 +584,7 @@ function render531Block(workout, cycle, log, ex) {
   const misses = ex.liftId ? misses531(ex.liftId) : [], missed = misses.length;
   const x = s.extra;
   const xReps = repSum531(ofKind531(entry, 'x'));
-  const xHead = !x ? '' : x.total ? `${xReps} of ${x.total} reps` : x.same ? `${x.rows.length} × ${x.rows[0].show}` : 'back down';
+  const xHead = !x ? '' : x.total ? `${xReps} of ${x.total} reps` : x.same ? `${x.rows.length} × ${x.rows[0].show}` : x.key === 'pyramid' ? 'back down' : x.rows.map(r => r.pct).join(' / ') + '%';
   return `
     <div class="tier-block block-531${exBlockClass(workout.id, ex.id, tally, p.total)}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
@@ -695,15 +727,20 @@ function assistAt531(w, cat, cycle) {
 // BBB drops single-leg/core to 0-50, and Boring But Strong drops all three (EXTRAS_531[key].optional).
 function assistTarget531(w, cat, cycle) {
   const ss = mains531(w).map(ex => session531(w, ex, cycle));
-  return assistRange531(w, cat, assistSlot531(w, cycle), ss.map(s => s.week.kind === 'work' ? s.block.extra.key : null), workoutDeloadState(cycle, w.id).on);
+  return assistRange531(w, cat, assistSlot531(w, cycle), ss.map(s => s.week.kind === 'work' ? assistDay531(s.block, s.week.block) : null), workoutDeloadState(cycle, w.id).on);
 }
 function assistTotalKey531(slot, cat) { return slot === 'L1' ? cat : slot + ':' + cat; }
-// keys: each main lift's extra work that day, null on a light or test week.
-function assistRange531(w, cat, slot, keys, deload) {
+// What a lift's block leaves room for: { easy: 25-50, optional: [buckets that drop to 0-50], note }.
+function assistDay531(b, blockName) {
+  const E = EXTRAS_531[b.extra.key];
+  return { easy: !!MAIN_TYPES_531[b.main].light || (!!E.heavy && !(E.anchorFull && blockName === 'anchor')), optional: E.optional || [], note: E.coreNote };
+}
+// days: assistDay531 for each main lift that day, null on a light or test week.
+function assistRange531(w, cat, slot, days, deload) {
   const own = Number((w.assistTargets || {})[assistTotalKey531(assistSrc531(w, slot), cat)]);
   if (own > 0) return { lo: own, hi: own, auto: false };
-  const easy = deload || keys.some(k => k === null || !!EXTRAS_531[k].heavy);
-  const optional = keys.some(k => k !== null && (EXTRAS_531[k].optional || []).includes(cat));
+  const easy = deload || days.some(d => d === null || d.easy);
+  const optional = days.some(d => d !== null && d.optional.includes(cat));
   return optional ? { lo: 0, hi: 50, auto: true } : easy ? { lo: 25, hi: 50, auto: true } : { lo: 50, hi: 100, auto: true };
 }
 function assistReps531(w, log, cat) {
@@ -954,8 +991,8 @@ function renderAssistEditor531(w) {
   const tabs = slots.length < 2 ? '' : subNav(slots.map(s =>
     `<button role="tab" aria-selected="${s === at}" class="${s === at ? 'active' : ''}" onclick="setAssistTab531('${w.id}','${s}')">${name(s)}${shares(s) && own(s) ? ' *' : ''}</button>`).join(''));
   // Every cycle's rep range comes from its own extra work, whether or not it has its own movements.
-  const keys = mains531(w).map(ex => { const p = plan531(ex.plan531), x = weeks531(p).find(k => k.slot === at && k.block); return x ? p.blocks[x.block].extra.key : 'none'; });
-  const range = c => assistRange531(w, c, at, keys, false);
+  const days = mains531(w).map(ex => { const p = plan531(ex.plan531), x = weeks531(p).find(k => k.slot === at && k.block); return x ? assistDay531(p.blocks[x.block], x.block) : { easy: false, optional: [], note: undefined }; });
+  const range = c => assistRange531(w, c, at, days, false);
   if (!own(at)) return `${tabs}<div class="panel">
       <div class="note-531" style="margin-top:0;">Same as ${name(src)}.</div>
       ${cats.map(c => { const t = range(c), moves = assistOf531(w, c, at); return `<div class="assist-same"><b>${ASSIST_531[c].label}</b> <span>${t.lo === t.hi ? t.lo : t.lo + '–' + t.hi} reps</span><div>${moves.map(assistLine531).join(', ') || 'None yet'}</div></div>`; }).join('')}
@@ -965,11 +1002,11 @@ function renderAssistEditor531(w) {
   return `${tabs}${!shares(at) ? (more.length ? `<div class="note-531" style="margin:0 0 8px;">${more.join(' and ')} use${more.length === 1 ? 's' : ''} these too, unless you change ${more.length === 1 ? 'it' : 'them'}.</div>` : '')
         + (at === 'A1' && empty && cats.some(c => assistOf531(w, c, 'L1').length) ? `<button class="btn btn-sm" style="margin-bottom:10px;" onclick="copyAssist531('${w.id}','A1','L1')">COPY FROM LEADER 1</button>` : '')
       : `<div class="row" style="margin-bottom:8px;"><span class="note-531" style="margin:0;">Only for ${name(at)}.</span><button class="btn btn-ghost btn-sm" onclick="shareAssist531('${w.id}','${at}')">USE ${name(back).toUpperCase()}\u2019S</button></div>`}
-    ${cats.map(c => renderAssistCard531(w, c, at, range(c), keys)).join('')}`;
+    ${cats.map(c => renderAssistCard531(w, c, at, range(c), days)).join('')}`;
 }
-function renderAssistCard531(w, cat, slot, t, keys) {
+function renderAssistCard531(w, cat, slot, t, days) {
   const A = ASSIST_531[cat], own = (w.assistTargets || {})[assistTotalKey531(slot, cat)], moves = assistOf531(w, cat, slot), full = slotFull531(w, slot);
-  const plan = assistPlanned531(moves), lead = keys.map(k => EXTRAS_531[k].coreNote).find(Boolean);
+  const plan = assistPlanned531(moves), lead = days.map(d => d.note).find(Boolean);
   return `<div class="panel">
       <div class="row" style="margin-bottom:8px;"><div><div class="subtle-label" style="margin:0;">${A.label}</div><div class="note-531" style="margin:2px 0 0;">${A.hint}</div></div>
         <label class="assist-target-531">Total reps <input type="number" inputmode="numeric" min="0" step="5" placeholder="${t.auto ? t.lo + '–' + t.hi : 'auto'}" value="${own || ''}" onchange="setAssistTarget531('${w.id}','${cat}',this.value,'${slot}')"></label></div>

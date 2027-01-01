@@ -12,6 +12,10 @@ const TEMPLATES_531 = {
   ssl: { label: 'Second Set Last', note: '5 x 5 with the second-set weight. Heavier, fewer reps.' },
   fsl: { label: 'First Set Last', note: '5 x 5 with the first-set weight. The easiest to recover from, good when time is short.' },
   '5x5': { label: '5x5/3/1', main: '5x5', extra: 'none', note: 'The last main weight for 5 x 5, and no extra sets. Set each training max to 80%. The book only runs it 2 + 1.' },
+  sst: { label: 'Simplest Strength', note: 'Three extra sets, lighter 10s in week 1 down to heavier 5s in week 3. A good change after BBB.' },
+  lev: { label: 'Leviathan', main: 'lev', extra: 'fsl', note: 'A single at your training max every session, then extra sets. Starts with 5 x 5 First Set Last; in each workout you can switch a lift to BBB, Boring But Strong, Second Set Last or a Widowmaker. Strong, but taxing.' },
+  svr: { label: 'SVR II', main: 'svr', extra: 'svr', note: 'Changes weekly: PR set and Widowmaker, then BBB, then Second Set Last. Hard on all four lifts at once, so the book suggests 3 days a week.' },
+  tap: { label: 'Spinal Tap (5s Pro)', main: 'tap', extra: 'none', note: 'Nine sets of 5 in three waves, with accessories between sets. Best when you\u2019re already in good shape. 2 or 3 cycles.' },
 };
 const ANCHORS_531 = {
   'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl' },
@@ -23,11 +27,20 @@ const ANCHORS_531 = {
   'beyond-fsl': { label: 'Beyond + First Set Last (experienced)', main: 'beyond', extra: 'fsl', jokers: true },
   '5x5a':      { label: '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', main: '5x5a', extra: 'none' },
   '5x5b':      { label: '5x5/3/1: up to 100%', main: '5x5b', extra: 'none' },
+  'pr-sst':    { label: 'PR sets + Simplest Strength', main: 'pr', extra: 'sst' },
+  'lev':       { label: 'Leviathan: single, then a PR set', main: 'leva', extra: 'none' },
+  'svr1':      { label: 'SVR II: Widowmaker, 5 x 5, Jokers', main: 'svra', extra: 'svrw', jokers: true },
+  'svr2':      { label: 'SVR II: Widowmaker, Second Set Last, Jokers', main: 'svr', extra: 'svrw2', jokers: true },
+  'tap':       { label: 'Spinal Tap: 9 sets of 3', main: 'tapa', extra: 'none', jokers: true },
 };
 // The anchors the book lists after each leader: the same seven nearly everywhere. First Set Last leaves out the
 // one that would repeat it, and the 5x5/3/1 anchors only go with the 5x5/3/1 leader.
+// Leviathan, SVR II and Spinal Tap each have their own. Simplest Strength is also an anchor, after BBB or First Set Last.
 const ANY_531 = ['pr-fsl', '5s-fsl', 'pr-jok-fsl', '5s-jok-fsl', 'pr-widow', 'pr-none', 'beyond-fsl'];
-const PAIRS_531 = { bbb: ANY_531, bbs: ANY_531, ssl: ANY_531, fsl: ANY_531.filter(k => k !== '5s-fsl'), '5x5': ['5x5a', '5x5b'].concat(ANY_531) };
+const PAIRS_531 = { 
+  bbb: ANY_531.concat('pr-sst'), bbs: ANY_531, ssl: ANY_531, sst: ANY_531, fsl: ANY_531.filter(k => k !== '5s-fsl').concat('pr-sst'),
+  '5x5': ['5x5a', '5x5b'].concat(ANY_531), lev: ['lev'], svr: ['svr1', 'svr2'], tap: ['tap'],
+};
 const LIFTS_531 = [['bb-back-squat', 'Squat'], ['bb-bench', 'Bench'], ['bb-deadlift', 'Deadlift'], ['bb-overhead-press', 'Press']];
 const DAYS_531 = {
   4: { loop: 7, on: [0, 1, 3, 4] },
@@ -35,7 +48,13 @@ const DAYS_531 = {
 };
 
 function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, leaders: 2, anchors: 1, anchor: 'pr-fsl' }; render(); }
-function setTemplate531(field, value) { VIEW.tpl531[field] = ['days', 'leaders', 'anchors'].includes(field) ? Number(value) : value; render(); }
+function setTemplate531(field, value) {
+  const t = VIEW.tpl531;
+  t[field] = ['days', 'leaders', 'anchors'].includes(field) ? Number(value) : value;
+  // A new leader that doesn't go with the anchor you had brings its own.
+  if (field === 'key' && !PAIRS_531[value].includes(t.anchor)) t.anchor = PAIRS_531[value][0];
+  render();
+}
 // Three leaders lock the anchors to two; going back down restores what you had.
 function templateAnchors531(t) { return t.leaders === 3 ? 2 : t.anchors; }
 function createTemplate531() {
@@ -82,7 +101,7 @@ function renderTemplates531() {
       <label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
         <optgroup label="Recommended after ${TEMPLATES_531[t.key].label}">${options531(good.map(k => [k, '\u2605 ' + ANCHORS_531[k].label]), t.anchor)}</optgroup>
         ${rest.length ? `<optgroup label="Others">${options531(rest.map(k => [k, ANCHORS_531[k].label]), t.anchor)}</optgroup>` : ''}</select></label>
-      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `The book doesn\u2019t pair this with ${TEMPLATES_531[t.key].label}, but you can.`}</div>
+      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `Not one the book lists for ${TEMPLATES_531[t.key].label}, but you can use it.`}</div>
       <div class="grid-531 g3">${sel('Leader cycles', 'leaders', [['1', '1'], ['2', '2'], ['3', '3']])}
         <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531([['1', '1'], ['2', '2']], templateAnchors531(t))}</select></label>
         ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>

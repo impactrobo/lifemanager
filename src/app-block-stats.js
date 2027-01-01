@@ -13,9 +13,8 @@ function startingSets(w) {
   if (is531Workout(w)) {
     mains531(w).forEach(ex => {
       const plan = plan531(ex.plan531), wk = weeks531(plan)[0], block = plan.blocks[wk.block], x = (block && block.extra) || { key: 'none' };
-      const extra = x.key === 'none' ? 0 : x.key === 'pyramid' ? 2 : Math.max(1, Number(x.sets) || 1);
       lift(ex.liftId, mainSets531(block.main, wk.wk, wk.pr).length);
-      lift(x.liftId || ex.liftId, extra);
+      lift(x.liftId || ex.liftId, extraCount531(x, wk.wk));
     });
     w.exercises.forEach(ex => { if (ex.assist && ex.planned && !ex.slot) add(ex.muscle, ex.sets); });
     return out;
