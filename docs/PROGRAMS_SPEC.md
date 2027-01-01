@@ -77,16 +77,18 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 
 ## RP set types (2027-01-01, `src/app-set-types.js`)
 - Sources: RP's hypertrophy book, plus its glute, drop set and intensity technique articles on rpstrength.com.
-- Weekly count, from RP: down sets and myoreps 1 each, giant sets 2/3, a pre-exhaust pair 1.5. Fixed on the day you log it.
+- Weekly count, from RP: myoreps 1 each, giant sets 2/3, a pre-exhaust pair 1.5. Fixed on the day you log it.
 - Giant set: RP gives no rule for adding weight. Ours is the goal reached in the chosen number of sets or fewer (user's call:
   progress like a T3). An RP program never adds sets to one, and it isn't rated.
 - Myoreps follow the program's RIR but never above 2, and can be used in any block. Rest timer waits for the last mini-set.
-- Myorep match: set 1's reps are the target for every later set, in mini-sets if needed. Counts 1 a set, as myoreps do (RP gives no
-  number for it). RP's article is brief; the detail is from a third-party guide.
+- Myorep match: set 1's reps, reached again for every later set. Each row is one go; the next row shows what's left. Counts 1 per
+  finished set and part of 1 for an unfinished one, not per row (RP gives no number for match).
+- On both, a set under 5 reps closes the exercise (user's call). Not when those few reps were all a match had left.
+- No cap on sets per exercise: RP's book gives none, only that about 8 of one lift may be too many, and about 15 a muscle a session.
 - A new giant set total starts with 15 reps a set as its goal sets, from P-Zero's T3 (60 in 4). Yours to change. To be revisited.
 - For all of these, a weight typed on set 1 carries to the sets after it.
 - PRE-EX is an isolation lift followed by a compound that uses the same muscle, judged from the exercise names.
-- Left out: pyramid up (not RP), occlusion (too niche), drop sets as their own type.
+- Left out: down sets (user's call: too loosely defined, and a lot of adjusting mid-workout), pyramid up (not RP), occlusion (too niche), drop sets as their own type.
 - RP's "resensitization" is about a month at maintenance volume, twice a week, mostly 5-10 reps, after a whole training block.
   Not built. "Metabolite" is not a phase of its own: later blocks just shift toward lighter sets.
 

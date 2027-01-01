@@ -117,7 +117,7 @@ function rpExPerf(workout, log, cycle, ex) {
     const left = (s, t) => s.rir !== '' && s.rir !== undefined && s.rir !== null ? Number(s.rir) : t;
     let now = 0, then = 0, nowAll = 0, thenAll = 0;
     entry.sets.forEach((s, i) => {
-      const p = was[i];
+      const p = ex.setType === 'match' && i ? null : was[i];   // a match's later rows are whatever was left
       if (!p || !(Number(s.reps) >= 0) || s.reps === '' || !(Number(p.reps) > 0) || (!load && String(s.weight || '') !== String(p.weight || ''))) return;
       const v = (x, r) => load && Number(x.weight) > 0 ? est531(x.weight, r) : r;
       now += v(s, Number(s.reps)); then += v(p, Number(p.reps));

@@ -115,8 +115,7 @@ function upgradeMuscleLandmarks(all) {
 }
 const RP_SET_TYPES = {
   straight: { label: 'Straight', short: 'STR' },
-  // Down, giant and myorep sets: see app-set-types.js.
-  down:     { label: 'Down sets', short: 'DWN' },
+  // Giant and myorep sets: see app-set-types.js.
   giant:    { label: 'Giant set', short: 'GNT' },
   myorep:   { label: 'Myorep',   short: 'MYO' },
   match:    { label: 'Myorep match', short: 'MYM' },

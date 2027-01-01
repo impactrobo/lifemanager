@@ -379,7 +379,7 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
-- **RP set types (2027-01-01).** Down sets (each lighter set steps down), Giant set (reach a rep total, add weight when it takes few
+- **RP set types (2027-01-01).** Giant set (reach a rep total, add weight when it takes few
   enough sets), a real Myorep layout, and Myorep match. Drop Set was only a label and is now Myorep. Supersets are tagged SUPER or PRE-EX;
   the old pre-fatigue note was wrong and is gone (`app-set-types.js`).
 - **Supersets in every exercise-list workout (2027-01-01).** RP, mobility, warm-up and 5/3/1 get P-Zero's EXERCISE ORDER /

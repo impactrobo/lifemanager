@@ -1,4 +1,4 @@
-// test_set_types.js — down sets, giant sets, myoreps and the weekly count of each (src/app-set-types.js).
+// test_set_types.js — giant sets, myoreps, myorep match and the weekly count of each (src/app-set-types.js).
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');
 const path = require('path');
@@ -28,37 +28,12 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   }, [type, o || {}, before]);
   const weights = () => page.locator('.set-row-rp input[placeholder="wt"]').evaluateAll(l => l.map(x => x.value));
   const reps = (i, n) => run(([i, n]) => updateRpSet(W.id, X.id, i, 'reps', n), [i, n]);
-  const entry = () => page.evaluate(() => { const e = getRpLog(trainCycle(), W.id).entries[X.id]; return { w: e.sets.map(s => s.weight), x: e.volX || 1 }; });
   const week = () => page.evaluate(() => computeVolumeForWeek('2026-06-15').find(v => v.muscle === 'Biceps').sets);
-
-  // ---- Down sets ----
-  await make('down', { sets: 4, downSets: 2, downPct: 10 }, true);
-  eq(await weights(), ['100', '100', '90', '81'], 'each lighter set is 10% under the one before');
-  eq([await page.locator('.set-kind').allInnerTexts(), (await text('.target-line')).includes('last 2 lighter')], [['LIGHTER'], true], 'labelled');
-  await shot('st-down');
-  await reps(0, 10); await reps(2, 12);
-  eq((await entry()).w, [100, '', 90, ''], 'reps save the weight shown for that set');
-  await run(() => { const e = getRpLog(trainCycle(), W.id).entries[X.id]; e.sets[1] = { weight: 100, reps: 9, rir: 2 }; e.sets[2] = { weight: '', reps: '', rir: '' }; repeatLastRpSet(W.id, X.id); });
-  eq((await entry()).w, [100, 100, 90, ''], 'REPEAT LAST SET steps down too');
-  eq(await week(), 3, 'each is a full set');
-  await make('down', { sets: 3, downSets: 2, downPct: 20 });
-  await run(() => updateRpSet(W.id, X.id, 0, 'weight', 100));
-  eq(await weights(), ['100', '80', '64'], 'first time too');
-
-  // Today's top set moves the lighter ones with it, and next time starts from it.
-  await make('down', { sets: 4, downSets: 2, downPct: 10 }, true);
-  await run(() => updateRpSet(W.id, X.id, 0, 'weight', 110));
-  eq(await weights(), ['110', '110', '99', '89.1'], 'the drops come off the top set');
-  await reps(0, 10); await reps(3, 12);
-  eq((await entry()).w.map(w => typeof w === 'number' ? Math.round(w * 10) / 10 : w), [110, '', '', 89.1], 'and are saved that way');
-  eq(await page.evaluate(() => rpExEffectiveWeightLb(W.id, X, trainCycle() + 1)), 110, 'next time starts at the top weight');
-  await make('down', { sets: 3, downSets: 7, downPct: 10 }, true);
-  eq(await weights(), ['100', '90', '81'], 'always at least one top set');
 
   // ---- Giant sets ----
   eq(await page.evaluate(() => [30, 50, 60, 100].map(giantSetsFor)), [2, 3, 4, 7], 'goal sets follow the total, 15 a set like a T3');
   await make('giant', { sets: 3 }, true);
-  eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 50 total reps, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
+  eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 50 total reps, slow and controlled, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
   await reps(0, 18); await reps(1, 14); await reps(2, 10);
   eq([await weights().then(w => w.length), await text('.ex-fold-sum'), await week(), await page.getByText('8 reps to go.').count()], [4, '42 / 50', 2, 1], 'another row until it gets there; 3 sets count as 2');
   await shot('st-giant');
@@ -73,21 +48,38 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   await run(() => { STATE.settings = STATE.settings || {}; window.RESTS = 0; window.startRestTimer = () => { RESTS++; }; window.restTimerSettings = () => ({ autoStart: true }); });
   await make('myorep', { sets: 4 }, true);
   eq([await text('.target-line'), await page.locator('.set-kind').allInnerTexts()], ['Target: 1×10-20, then 3×5-10 after a few breaths each @ RIR 2', ['FIRST SET', 'MINI-SETS']], 'one set, then mini-sets');
-  await reps(0, 16); await reps(1, 7); await reps(2, 4);
-  eq([await page.getByText('Under 5 reps. A good place to stop.').count(), await page.evaluate(() => RESTS)], [1, 0], 'under 5, and no rest timer between mini-sets');
+  const closed = () => page.locator('.set-closed').count(), add = () => page.getByRole('button', { name: '+ ADD SET' }).count(), rests = () => page.evaluate(() => RESTS);
+  await reps(0, 16); await reps(1, 7);
+  eq([await closed(), await add(), await rests()], [0, 1, 0], 'open, and no rest timer between mini-sets');
+  await reps(2, 4);
+  eq([await text('.myo-stop'), await closed(), await add(), await page.getByRole('button', { name: 'REPEAT LAST SET' }).count(), await rests(), await week(), await page.locator('.tier-block.is-done').count()],
+    ['Under 5 reps on set 3. Stop here.', 1, 0, 0, 1, 3, 1], 'under 5 closes the rest, and that is finished');
+  await run(() => addRpSet(W.id, X.id));
+  eq(await closed(), 1, 'no adding one anyway');
   await shot('st-myo');
-  await reps(3, 4);
-  eq([await page.evaluate(() => RESTS), await week()], [1, 4], 'rest after the last; each counts');
+  await reps(2, 6);
+  eq([await closed(), await add()], [0, 1], 'fixing a typo opens it again');
 
+  // ---- Myorep match ----
   await run(() => { RESTS = 0; });
   await make('match', { sets: 3 }, true);
-  const ph = () => page.locator('.set-row-rp input[onchange*="\'reps\'"]').evaluateAll(l => l.map(x => x.placeholder));
-  eq([await text('.target-line'), await ph()], ['Target: 1×10-20 @ RIR 2, then 2×the same reps, pausing a few breaths when you need to', ['reps', 'reps', 'reps']], 'before the first set');
+  const ph = () => page.locator('.set-row-rp input[onchange*="\'reps\'"]').evaluateAll(l => l.map(x => x.value || '?' + x.placeholder));
+  const kinds = () => page.locator('.set-kind').allInnerTexts();
   await reps(0, 16);
-  eq([await text('.target-line').then(t => t.includes('then 2×16')), await ph(), await page.evaluate(() => RESTS)], [true, ['reps', '16', '16'], 1], 'the first set is the target, with full rest after it');
+  eq([await text('.target-line'), await ph(), await rests()], ['Target: 1×10-20 @ RIR 2, then match it 2×16', ['16', '?16', '?16'], 1], 'the first set is the number');
+  await reps(1, 9);
+  eq([await ph(), await rests(), await text('.ex-fold-sum'), await week()], [['16', '9', '?7'], 1, '1 / 3', 1.6], 'the next row shows what is left; no rest yet');
+  await reps(2, 7);
+  eq([await ph(), await kinds(), await rests(), await text('.ex-fold-sum'), await week()], [['16', '9', '7', '?16'], ['FIRST SET', 'MATCH 1', 'MATCH 2'], 2, '2 / 3', 2], 'matched: rest, and a row for the next one');
+  await reps(3, 12); await reps(4, 4);
+  eq([await closed(), await page.locator('.myo-stop').count(), await page.locator('.tier-block.is-done').count(), await week()], [0, 0, 1, 3], 'the last 4 were all it needed, so that is a match');
   await shot('st-match');
-  await reps(1, 16); await reps(2, 16);
-  eq([await week(), await page.locator('.tier-block.is-done').count()], [3, 1], 'each counts');
+  await make('match', { sets: 4 }, true);
+  await reps(0, 16); await reps(1, 8); await reps(2, 4);
+  eq([await text('.myo-stop'), await closed(), await add(), await page.locator('.tier-block.is-done').count(), await week()], ['Under 5 reps on set 3. Stop here.', 1, 0, 1, 1.8], 'under 5 and still short: closed');
+  await shot('st-match-stop');
+  await run(() => removeRpSet(W.id, X.id, 2));
+  eq(await week(), 1.5, 'removing a set recounts');
 
   // ---- Pre-exhaust counts 1.5 ----
   await run(() => {
@@ -100,7 +92,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
 
   // ---- Builder, and old drop sets ----
   await make('giant', {}); await run(() => editWorkout(W.id));
-  eq([await page.getByLabel('Total reps').inputValue(), await page.locator('select option').allInnerTexts().then(l => l.filter(t => /set|Myorep/i.test(t)))], ['50', ['Down sets', 'Giant set', 'Myorep', 'Myorep match']], 'fields, and no Drop Set');
+  eq([await page.getByLabel('Total reps').inputValue(), await page.locator('select option').allInnerTexts().then(l => l.filter(t => /set|Myorep/i.test(t)))], ['50', ['Giant set', 'Myorep', 'Myorep match']], 'fields, and no Drop Set');
   await shot('st-builder');
   await run(() => { X.setType = 'drop'; saveState(); });
   await page.reload(); await settle(page);
