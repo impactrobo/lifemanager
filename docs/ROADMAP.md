@@ -383,6 +383,10 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **T1/T2 set weights are fixed (2027-01-01).** They come from the training max and are read-only once a lift has one.
+  The bottom of the block takes any + or - training max change when no increase was earned. The weight entered on a
+  reset now becomes the new starting point (`syncResetMax`); before, the next session went back to the failed weight.
+  Covered by `test_tier_locked.js`.
 - **Tap to log T1/T2 sets (2027-01-01).** Tapping a set's circle logs its target reps, as in 5/3/1; AMRAP sets are
   still typed. Logging reps on a T1/T2 set now also saves the suggested weight it was showing, so the set counts for
   PRs, goals and charts (it used to save reps only). Sets logged before this are unchanged. Covered by `test_tap_to_log.js`.

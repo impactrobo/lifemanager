@@ -736,6 +736,7 @@ function setWorkoutDeload(cycle, workoutId, on) {
       if (lb !== '' && was[i] !== '') (log.entries[keys[i]].sets || []).forEach(s => { if (s.weight === was[i]) s.weight = lb; });
     });
   }
+  if (w) keys.forEach(k => syncResetMax(w, log, k));
   saveState();
   showToast(on ? 'Logged as a deload — it won’t count toward progression' : 'Back to full volume');
   render();

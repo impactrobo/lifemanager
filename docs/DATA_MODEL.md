@@ -88,6 +88,7 @@ STATE = {
   // Free Entry workouts (2027-01-01, app-free-entry.js) carry BOTH shapes: the slots above plus exercises[].
   // exerciseOrder then also lists exercise ids, and a slot has `added: true` once it's on the builder
   // (the *Revealed counters stay at their maximum). migrateFreeEntryWorkouts() upgrades older ones.
+  // A T1/T2 log entry on a reset carries resetAdjId: the lift-max adjustment its entered weight queued.
   // 5/3/1 (2027-01-01, app-531.js): style '5/3/1', a flat exercises[] plus assistTargets: { push?, pull?, core? }
   // (rep totals; no key = automatic). A main lift (here or in Free Entry) adds to the RP exercise shape
   //   scheme: '531', plan531: { type, order: '531'|'351', light: 'heavy'|'easy', jump: null | {cycle, pos},

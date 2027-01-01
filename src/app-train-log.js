@@ -961,6 +961,21 @@ function tierTarget(workout, cycle, log, tierKey, liftId) {
     targetLb: dl.on ? deloadScaleWeightLb(baseTargetLb, dl.style.weightPct) : baseTargetLb,
   };
 }
+// T1/T2 set weights are fixed, so the weight you enter on a reset has to become the new starting point:
+// it's queued as a training max change, dated like any other. Without it the next session would go
+// straight back to the weight you just failed. Re-run on every edit, so it's only ever queued once.
+function syncResetMax(workout, log, entryKey) {
+  const entry = log.entries[entryKey], liftId = TIER_SCHEMES[entryKey] ? liftIdForLogEntry(workout, entryKey) : null;
+  const m = liftId ? liftMax(liftId, entryKey) : null;
+  if (!entry || !m) return;
+  if (entry.resetAdjId) m.adjustments = (m.adjustments || []).filter(a => a.id !== entry.resetAdjId);
+  delete entry.resetAdjId;
+  const t = tierTarget(workout, trainCycle(), log, entryKey, liftId), lb = Number(entry.sets[0] && entry.sets[0].weight) || 0;
+  if (!t.needsReset || t.dl.on || !lb || !t.baseTargetLb) return;
+  const date = log.date || todayStr();
+  entry.resetAdjId = uid();
+  m.adjustments = (m.adjustments || []).concat({ id: entry.resetAdjId, fromDate: date, deltaLb: lb / TIER_SCHEMES[entryKey].intensity - liftTmLb(liftId, entryKey, date) });
+}
 // The weight a blank T1/T2 set is showing, or '' when it has nothing to suggest: no training max, or
 // a reset, where you enter the weight yourself.
 function shownTierWeightLb(workout, log, entryKey) {
@@ -1051,6 +1066,7 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
         <input type="number" inputmode="decimal" step="0.5" placeholder="wt" value="${wVal === '' ? '' : fmt(wVal,1)}"
           ${isResetAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
           ${isResetMirror ? 'readonly style="opacity:.65;"' : ''}
+          ${/* Straight sets off the training max; with no max there's nothing to fix them at. */ !needsReset && targetLb > 0 ? 'readonly' : ''}
           onchange="updateSet('${workout.id}','${entryKey}',${i},'weight',this.value)">
         <input type="number" inputmode="numeric" min="0" step="1" placeholder="${targetReps}${isAmrap ? '+' : ''}" value="${repsVal}"
           ${isAmrap ? 'style="border-color:var(--accent);"' : ''}
@@ -1062,6 +1078,8 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
   }).join('');
 
   const sugg = computeSuggestion(workout, tierKey, liftId, entry, stageDef);
+  // Finished, or a set already missed. Not sooner: the AMRAP may still earn a suggestion.
+  const offTarget = entry.sets.some((s, i) => s.reps !== '' && s.reps !== undefined && (i === entry.sets.length - 1 || Number(s.reps) < tReps));
   const appliedClass = entry.applied ? 'applied' : '';
   const displayedDelta = entry.applied ? entry.appliedDeltaLb : sugg.lb;
   const tierField = tierKeyToField(tierKey);
@@ -1088,7 +1106,7 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
       <div class="tier-body">
         ${renderCuesRow('lift:' + liftId)}
         ${needsReset
-          ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">Reset triggered — missed Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it. Back to Stage 1: ${stageDef.sets}&times;${stageDef.reps}${stageDef.amrapLast ? ' (last set AMRAP)' : ''}</div>`
+          ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">Reset triggered — missed Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it, and next time starts from it. Back to Stage 1: ${stageDef.sets}&times;${stageDef.reps}${stageDef.amrapLast ? ' (last set AMRAP)' : ''}</div>`
           : `<div class="target-line">Target: <span class="tv">${fmtWeight(targetLb)} ${weightUnitLabel()}</span> &middot; ${tSets}&times;${tReps}${(stageDef.amrapLast && !dl.on) ? ' (last set AMRAP)' : ''}${stageDef.testNote ? ' &mdash; ' + stageDef.testNote : ''}${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${fmtWeight(baseTargetLb)} &middot; ${stageDef.sets}&times;${stageDef.reps}</span>` : ''}</div>`
         }
@@ -1121,6 +1139,15 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
         <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">${sugg.note}</div>`
         : sugg.missed ? `<div style="font-size:11px; color:var(--bad); margin-top:6px; font-weight:600;">${sugg.note}</div>`
         : `<div style="font-size:11px; color:var(--text-faint); margin-top:6px;">${sugg.note}</div>`}
+        ${/* The set weights are fixed, so this is how to move them when no increase was earned. */
+          !entry.applied && !sugg.eligible && !needsReset && targetLb > 0 && offTarget ? `
+        <div class="suggestion-box">
+          <div><div class="sugtext">Change the training max next time?</div></div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="number" step="0.5" placeholder="+/- ${weightUnitLabel()}" aria-label="Training max change for next time" value="" id="sugg_${workout.id}_${entryKey}">
+            <button class="btn btn-sm" onclick="applySuggestion('${workout.id}','${entryKey}','${liftId}')">APPLY</button>
+          </div>
+        </div>` : ''}
       </div>`}
     </div>`;
 }
@@ -1460,7 +1487,10 @@ function updateSet(workoutId, entryKey, idx, field, value) {
   const t3slot = entryKey.indexOf('t3_') === 0 && workout ? (workout.t3 || [])[Number(entryKey.slice(3))] : null;
   const isRing = !!(t3slot && t3slot.resType === 'ring');
   let justFilledReps = false;
-  if (field === 'weight') entry.sets[idx].weight = value === '' ? '' : isRing ? Number(value) : displayToLb(value);
+  if (field === 'weight') {
+    entry.sets[idx].weight = value === '' ? '' : isRing ? Number(value) : displayToLb(value);
+    syncResetMax(workout, log, entryKey);
+  }
   else {
     const wasBlank = entry.sets[idx].reps === '' || entry.sets[idx].reps === undefined;
     entry.sets[idx].reps = sanitizeReps(value);
@@ -1494,6 +1524,7 @@ function applySuggestion(workoutId, entryKey, liftId) {
   if (entry.applied) return; // guard against double-apply
   const input = document.getElementById(`sugg_${workoutId}_${entryKey}`);
   const deltaLb = displayToLb(input.value);
+  if (!deltaLb) { showToast('Enter how much to change it by'); return; }
   const m = ensureLiftMax(liftId, entryKey);
   const adjId = uid();
   // Dated to THIS session and applied strictly after it -- never affects the workout it was
@@ -1505,7 +1536,7 @@ function applySuggestion(workoutId, entryKey, liftId) {
   entry.appliedDeltaLb = deltaLb;
   entry.appliedAdjustmentId = adjId;
   saveState();
-  showToast(`Queued: ${liftName(liftId, 'lift')} ${liftSchemeOf(entryKey).toUpperCase()} +${fmt(lbToDisplay(deltaLb),1)} ${weightUnitLabel()} starting next workout`);
+  showToast(`Queued: ${liftName(liftId, 'lift')} ${liftSchemeOf(entryKey).toUpperCase()} ${deltaLb > 0 ? '+' : ''}${fmt(lbToDisplay(deltaLb),1)} ${weightUnitLabel()} starting next workout`);
   render();
 }
 function undoSuggestion(workoutId, entryKey, liftId) {
@@ -1576,6 +1607,7 @@ function undoT3Suggestion(workoutId, entryKey, t3idx) {
 function updateLogDate(workoutId, val) {
   const log = getLog(trainCycle(), workoutId);
   log.date = val;
+  Object.keys(log.entries || {}).forEach(k => syncResetMax(getWorkout(workoutId), log, k));
   saveState();
 }
 function updateLogNotes(workoutId, val) {
@@ -1585,6 +1617,8 @@ function updateLogNotes(workoutId, val) {
 }
 function clearWorkoutLog(workoutId) {
   showConfirm('Clear all logged data for this workout this week?', () => {
+    const log = getLog(trainCycle(), workoutId);
+    Object.keys(log.entries || {}).forEach(k => { log.entries[k].sets = []; syncResetMax(getWorkout(workoutId), log, k); });
     delete STATE.logs[logKey(trainCycle(), workoutId)];
     saveState();
     render();
