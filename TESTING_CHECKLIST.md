@@ -9,6 +9,7 @@ see `tests/README.md` for that.
 - [ ] START a program: the date box and weekday dropdowns fit and are easy to tap on an iPhone
 - [ ] RUN AGAIN: typing over a grey weight brings up the number pad and the box stays in view
 - [ ] RP CHECK-IN: soreness buttons and the - / + are easy to hit mid-gym, and SAVE & CONTINUE is easy to reach
+- [ ] 5/3/1 TEMPLATES: make one at 3 days a week, add accessories, START on a Monday, and check Home shows Mon / Wed / Fri
 - [ ] The days-per-week cells on Set Volume are readable at phone size
 
 ## Cloud Sync
@@ -1216,3 +1217,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 
 ## Last time at this weight (2027-01-01)
 - [ ] On the phone, the grey number in a reps box is readable and doesn't run into the reps you type (RP rows are the narrowest)
+
+## Full 5/3/1 programs and timed tests (2027-01-01)
+- [ ] Krypteia: log a real session on the phone. Accessories follow each main set, rest starts after the accessory, and the minutes look right.
+- [ ] 10-minute test: lock the phone mid-test and come back. The clock is still right, and it beeps at the end if the app is open.
+- [ ] A sled, hill or bike workout opens with its instructions, and the interval timer runs.

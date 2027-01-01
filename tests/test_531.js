@@ -155,13 +155,13 @@ const eq = (got, want, why) => {
     update531Plan(id, ex.id, 'order', '531');
     return out;
   }, wid), {
-    presets: [null, '5x10@50', '10x5@65', '5x5@65', '5x5@75', '1x15–20@65', '2x5@75', '5x5@80', '5x3@90', '5x1@100', '5x10@65'],
+    presets: [null, '5x10@50', '10x5@65', '5x5@65', '5x5@75', '1x15–20@65', '2x5@75', '5x5@80', '5x3@90', '5x1@100', '3x10@50', '3x10@70', '5x10@65', '10x5@65', null, '5x5@75', '5x10@65'],
     noJokerYet: false, joker: true, jokers: [2, true, false], pair: [220, 2, 4, ['Back2', 'Chest4']], done: true, rule50: [false, true], o351: ['3+j', '5', '1+j'],
   }, 'extras and Jokers');
 
   // ---- 7. Accessories ----
   eq(await page.evaluate((id) => {
-    const out = {}, w = getWorkout(id), ex = mains531(w)[0]; STATE.logs = {};
+    const out = {}, w = getWorkout(id), ex = mains531(w)[0]; STATE.logs = {}; delete w.assistOwn;   // made before anchors had their own list, so its anchor uses the leader's
     ['push', 'push', 'core'].forEach(c => add531Assist(id, c));
     const [a, b, c] = w.exercises.filter(e => e.assist);
     a.name = 'Dip'; a.liftId = allLifts().find(l => /Dip/.test(l.name)).id; b.name = 'Push-Up'; b.resType = 'bodyweight'; c.name = 'Plank'; c.setType = 'hold';

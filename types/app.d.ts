@@ -834,7 +834,7 @@ interface AppState {
   /** A workoutProgram on the calendar (src/app-program-runs.js). */
   programRuns: { id: string; programId: string; startDate: string; weeks: number | null; deload: boolean; fresh: boolean; replacesPhase: boolean; orders: { from: string; order: number[] }[]; endedOn: string | null; closed: boolean; wids?: string[];
     /** RP programs only (src/app-rp-program.js). */ rp?: { goal: string; comeback: boolean; pushes: number; deloadFrom: string | null; start: Record<string, number> } | null }[];
-  workoutPrograms: { id: string; name: string; weeks: number | null; rp?: { goal: string; comeback: boolean } | null; days: { id: string; kind: string; refId: string }[][]; createdAt?: number }[];
+  workoutPrograms: { id: string; name: string; weeks: number | null; rp?: { goal: string; comeback: boolean } | null; days: { id: string; kind: string; refId: string; when?: string }[][]; createdAt?: number }[];
   skillSession: SkillSession | null;
   skillTargets: SkillTarget[];
   labs: LabPanel[];

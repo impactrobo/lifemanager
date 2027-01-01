@@ -634,7 +634,7 @@ function copyWorkout(src) {
   const newIds = {};
   if (Array.isArray(w.exercises)) w.exercises.forEach(ex => { ex.id = newIds[ex.id] = uid(); });
   if (Array.isArray(w.exerciseOrder)) w.exerciseOrder = w.exerciseOrder.map(line => line.map(k => newIds[k] || k));
-  delete w.presetKey;
+  delete w.presetKey; delete w.cardioKey;
   const i = STATE.workouts.indexOf(src);
   STATE.workouts.splice(i + 1, 0, w);
   return w;

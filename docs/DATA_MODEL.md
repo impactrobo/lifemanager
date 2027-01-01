@@ -93,11 +93,19 @@ STATE = {
   // and leadIns?: [ { key, sets, reps } ] (jumps/throws, LEADINS_531), logged under entries['lead_' + key],
   // (rep totals; no key = automatic). A main lift (here or in Free Entry) adds to the RP exercise shape
   //   scheme: '531', plan531: { type, order: '531'|'351', light: 'heavy'|'easy', jump: null | {cycle, pos},
-  //     blocks: { leader, anchor, classic: { main: '5spro'|'pr', cap, extra: { key, sets, reps, load, pct, liftId } } } }
-  // and an accessory adds assist: 'push'|'pull'|'core'. A main lift's log entry stamps pos531 (which week it
+  //     blocks: { leader, anchor, classic: { main: '5spro'|'pr'|'5x5'|'5x5a'|'5x5b'|'beyond'|'lev'|'leva'|'svr'|'svra'|'tap'|'tapa', cap, order: null|'531'|'351', jokers, extra: { key, sets, reps, load, pct, liftId } } } }
+  // and an accessory adds assist: 'push'|'pull'|'core'. Those with no slot are Leader 1's and serve Leaders 2-3 (and the anchor, if w.assistOwn lacks A1: older workouts). w.assistOwn
+  // lists the cycles (L2, L3, A1, A2) with their own, whose movements carry that slot and whose totals are 'A1:push'.
+  // slot 'off' = a dropped list kept because it was logged. A main lift's log entry stamps pos531 (which week it
   // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a
   // liftId when an extra was done with another lift. Also at531 (when its first
   // rep was logged; misses since the last training max change are counted from it), xMore, tmAdjId, tmDeltaLb, tmSkip.
+  // Between-set accessories (app-531-pairs.js): a plan531 block adds between: '' | 'turns' | 'list' and hold (training max stays put);
+  // extra adds sets2 (sets from the second cycle on). An accessory adds solo (after lifting instead). Sets still log to the
+  // movement's own entry; the log adds clock531: { from, to }. Workout: circuit (no main lift, done in rounds), hint, goalMin,
+  // noAssist: ['L1'] (none on purpose), repTest: liftId. assistTargets values can be [lo, hi].
+  // Timed tests (app-rep-tests.js): accessory setType 'timed', timeSec; its entry has timed (seconds) and startedAt.
+  // Cardio made by a 5/3/1 template: cardioKey (so the same prescription is one shared workout) and hint.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.
@@ -194,11 +202,12 @@ STATE = {
   ],
   programRuns: [ { id, programId, startDate, weeks /* null = ongoing */, deload, fresh /* weeks restart */, replacesPhase,   // app-program-runs.js
     orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */,
+    // A 5/3/1 accessory (assist: 'push'|'pull'|'core') with planned: true has a sets x repMin-repMax scheme.
     rp: { goal, comeback, pushes, deloadFrom, start: { exId: n } } | null } ],                     // RP programs (app-rp-program.js)
     // An RP session's log also gets: rp: { done, sore: { muscle }, adj: { exId: n }, light: [muscle], perf: { muscle }, off }
     // Set changes live there, so clearing a session undoes them. Exercises gain rirFixed; landmarks gain learnedOn.
   workoutPrograms: [ { id, name, weeks /* null = ongoing */, rp /* { goal, comeback } or null */, createdAt,   // BUILDER > PROGRAMS (app-workout-programs.js).
-    days: [ [ { id, kind: 'workout' | 'stack', refId } ] ] } ],   // One array per day of the loop; [] = rest. NOT `programs` (Phases).
+    days: [ [ { id, kind: 'workout' | 'stack', refId, when? /* 'L' | 'A': only in its 5/3/1 plan's leader or anchor weeks */ } ] ] } ],   // One array per day of the loop; [] = rest. NOT `programs` (Phases).
   stacks: [                // several workouts done as one ("Leg Day" = warm-up -> mobility -> lift ->
     { id, name,            // cardio), added 2026-12-21. Placed in a rotation as a plan entry
       workoutIds,          // { kind: 'stack', refId }; rawPlannedWorkoutsOn() expands it into one

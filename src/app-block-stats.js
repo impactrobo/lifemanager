@@ -6,17 +6,17 @@
 // Programs running alongside (app-program-runs.js) aren't part of the block, so they aren't counted.
 
 // A workout's starting sets: [{ muscle, sets }]. GZCL counts stage 1 and a T3's four straight sets; 5/3/1
-// counts week 1 main and extra sets. 5/3/1 assistance is set in reps, not sets, so it has no number here.
+// counts week 1 main and extra sets, plus accessories that have a scheme. One set only in reps has no number.
 function startingSets(w) {
   const out = [], add = (muscle, sets) => { if (sets > 0) out.push({ muscle: muscle || null, sets }); };
   const lift = (id, sets) => { const l = liftById(id); if (l) add(l.muscle, sets); };
   if (is531Workout(w)) {
     mains531(w).forEach(ex => {
-      const plan = plan531(ex.plan531), block = plan.blocks[weeks531(plan)[0].block], x = (block && block.extra) || { key: 'none' };
-      const extra = x.key === 'none' ? 0 : x.key === 'pyramid' ? 2 : Math.max(1, Number(x.sets) || 1);
-      lift(ex.liftId, 3);
-      lift(x.liftId || ex.liftId, extra);
+      const plan = plan531(ex.plan531), wk = weeks531(plan)[0], block = plan.blocks[wk.block], x = (block && block.extra) || { key: 'none' };
+      lift(ex.liftId, mainSets531(block.main, wk.wk, wk.pr).length);
+      lift(x.liftId || ex.liftId, extraCount531(x, wk.wk));
     });
+    w.exercises.forEach(ex => { if (ex.assist && ex.planned && !ex.slot) add(ex.muscle, ex.sets); });
     return out;
   }
   (w.exercises || []).forEach(ex => add(ex.muscle, Number(ex.sets) || 0));
@@ -53,7 +53,7 @@ function blockStats(e) {
         const c = startingCardio(w, e.startDate);
         if (c.min) s[c.kind] += c.min * k; else if (!s.noTime.includes(w.name)) s.noTime.push(w.name);
       } else if (w.type === 'weights') {
-        if (is531Workout(w) && w.exercises.length > mains531(w).length) s.has531 = true;
+        if (is531Workout(w) && w.exercises.some(ex => ex.assist && !ex.planned && !ex.slot)) s.has531 = true;
         startingSets(w).forEach(x => {
           s.sets += x.sets * k;
           if (!x.muscle) { s.untagged += x.sets * k; return; }
@@ -81,7 +81,7 @@ function renderBlockStats(e) {
   }).join('');
   const notes = [
     s.untagged ? `${r(s.untagged)} set${r(s.untagged) === 1 ? ' has' : 's have'} no muscle picked, so only the total counts ${r(s.untagged) === 1 ? 'it' : 'them'}.` : '',
-    s.has531 ? '5/3/1 assistance is set in reps, so it isn\u2019t counted.' : '',
+    s.has531 ? '5/3/1 accessories with no sets picked aren\u2019t counted.' : '',
     s.noTime.length ? `No minutes set for ${s.noTime.map(escapeHtml).join(', ')}.` : '',
   ].filter(Boolean).map(t => `<div class="phase-cal-note">${t}</div>`).join('');
   return `<div class="block-stats">${head}

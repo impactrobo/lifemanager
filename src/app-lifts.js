@@ -52,6 +52,8 @@ const LIFT_LIBRARY = [
   { id: 'bb-pendlay-row', name: 'Pendlay Barbell Row', short: 'Pendlay Row', muscle: 'Back' },
   { id: 'db-row', name: 'Dumbbell Row', short: 'DB Row', muscle: 'Back' },
   { id: 'chest-supported-row', name: 'Chest-Supported Dumbbell Row', short: 'CS Row', muscle: 'Back' },
+  { id: 'kroc-row', name: 'Kroc Row', short: 'Kroc Row', muscle: 'Back' },
+  { id: 'inverted-row', name: 'Inverted Row', short: 'Inv Row', muscle: 'Back', res: 'bodyweight' },
   { id: 'tbar-row', name: 'T-Bar Row', short: 'T-Bar Row', muscle: 'Back' },
   { id: 'cable-seated-row', name: 'Seated Cable Row', short: 'Cable Row', muscle: 'Back' },
   { id: 'lat-pulldown', name: 'Lat Pulldown', short: 'Pulldown', muscle: 'Back' },
@@ -69,6 +71,7 @@ const LIFT_LIBRARY = [
   { id: 'leg-press', name: 'Leg Press', short: 'Leg Press', muscle: 'Quads' },
   { id: 'db-bulgarian-split-squat', name: 'Dumbbell Bulgarian Split Squat', short: 'BSS', muscle: 'Quads' },
   { id: 'db-walking-lunge', name: 'Dumbbell Walking Lunge', short: 'DB Lunge', muscle: 'Quads' },
+  { id: 'db-squat', name: 'Dumbbell Squat', short: 'DB Squat', muscle: 'Quads' },
   { id: 'db-goblet-squat', name: 'Goblet Squat', short: 'Goblet Squat', muscle: 'Quads' },
   { id: 'leg-extension', name: 'Leg Extension', short: 'Leg Ext', muscle: 'Quads' },
   { id: 'db-step-up', name: 'Dumbbell Step-Up', short: 'Step-Up', muscle: 'Quads' },
@@ -76,6 +79,7 @@ const LIFT_LIBRARY = [
   // ---- Hams ----
   { id: 'bb-romanian-deadlift', name: 'Barbell Romanian Deadlift', short: 'BB RDL', muscle: 'Hams' },
   { id: 'db-romanian-deadlift', name: 'Dumbbell Romanian Deadlift', short: 'DB RDL', muscle: 'Hams' },
+  { id: 'db-stiff-leg-deadlift', name: 'Stiff-Leg Dumbbell Deadlift', short: 'DB SLDL', muscle: 'Hams' },
   { id: 'bb-stiff-leg-deadlift', name: 'Stiff-Leg Barbell Deadlift', short: 'SLDL', muscle: 'Hams' },
   { id: 'lying-leg-curl', name: 'Lying Leg Curl', short: 'Lying Curl', muscle: 'Hams' },
   { id: 'seated-leg-curl', name: 'Seated Leg Curl', short: 'Seated Curl', muscle: 'Hams' },
@@ -89,6 +93,7 @@ const LIFT_LIBRARY = [
   { id: 'cable-kickback', name: 'Cable Glute Kickback', short: 'Kickback', muscle: 'Glutes' },
   { id: 'hip-abduction', name: 'Machine Hip Abduction', short: 'Abduction', muscle: 'Glutes' },
   { id: 'db-reverse-lunge', name: 'Dumbbell Reverse Lunge', short: 'Rev Lunge', muscle: 'Glutes' },
+  { id: 'kb-swing', name: 'Kettlebell Swing', short: 'KB Swing', muscle: 'Glutes' },
   { id: 'db-sumo-deadlift-glute', name: 'Dumbbell Sumo Deadlift', short: 'DB Sumo', muscle: 'Glutes' },
 
   // ---- S Delts (side/lateral) ----
@@ -108,6 +113,7 @@ const LIFT_LIBRARY = [
   // ---- R Delts (rear) ----
   { id: 'db-rear-delt-flye', name: 'Dumbbell Rear Delt Flye', short: 'Rear Flye', muscle: 'R Delts' },
   { id: 'cable-face-pull', name: 'Cable Face Pull', short: 'Face Pull', muscle: 'R Delts' },
+  { id: 'band-pull-apart', name: 'Band Pull-Apart', short: 'Pull-Apart', muscle: 'R Delts', res: 'band' },
   { id: 'reverse-pec-deck', name: 'Reverse Pec Deck', short: 'Rev Pec Deck', muscle: 'R Delts' },
   { id: 'cable-rear-delt-flye', name: 'Cable Rear Delt Flye', short: 'Cable Rear Flye', muscle: 'R Delts' },
 

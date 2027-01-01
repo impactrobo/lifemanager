@@ -63,9 +63,14 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
     './src/app-program-runs.js',
     './src/app-rp-program.js',
     './src/app-block-stats.js',
+    './src/app-531-templates.js',
   './src/app-ex-subs.js',
   './src/app-free-entry.js',
   './src/app-531.js',
+  './src/app-531-pairs.js',
+  './src/app-rep-tests.js',
+  './src/app-531-cardio.js',
+  './src/app-531-programs.js',
     './src/app-boot.js',
   ])
   // The six NetNavi face icons. 200x200 each, ~93KB for the set -- small enough to precache, and a

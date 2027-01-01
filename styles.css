@@ -4070,6 +4070,17 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-tip { padding: 5px 0 5px 8px; border-left: 3px solid var(--good); margin-bottom: 4px; font-size: 12px; }
 .rp-tip.warn { border-left-color: var(--reset-text); }
 .rp-tip span { color: var(--text-dim); }
+/* The tempo reminder on top of a P-Zero workout */
+.cat-note { font-size: 13px; color: var(--text); border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 8px 0 10px; }
+.rec-531 { color: var(--accent); font-size: 11px; letter-spacing: 0.04em; }
+/* A 5/3/1 cycle that shares another one's accessories */
+.assist-same { font-size: 12px; margin: 0 0 10px; }
+.assist-same span { color: var(--text-faint); font-size: 11px; }
+.assist-same div { color: var(--text-dim); margin-top: 2px; }
+/* A 5/3/1 accessory's sets x reps */
+.assist-scheme { display: flex; gap: 8px; margin: -2px 0 12px; }
+.assist-scheme label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-faint); }
+.assist-scheme input { width: 52px; text-align: center; }
 /* STARTING OUTPUT on a training block */
 .block-stats { margin-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
 .block-stats .subtle-label { margin: 10px 0 2px; }
@@ -4149,6 +4160,25 @@ textarea.tmpl-input { line-height: 1.5; }
 .warm-531-rows { padding: 0 12px 8px; }
 .warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
 .warm-531-rows span { color: var(--text-dim); }
+.pair-warm-531 { padding: 0; }
+.week-531 { margin-bottom: 8px; font-size: 13px; }
+.week-531 > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.week-531 span { color: var(--text-dim); text-align: right; }
+.rep-test { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 8px 0; text-align: center; }
+.rep-test span { display: block; font-size: 10px; letter-spacing: 0.08em; color: var(--text-faint); }
+.rep-test b { font-size: 38px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text); }
+.rep-test-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rep-test-add input { flex: 1 1 80px; min-width: 0; text-align: center; font-size: 18px; }
+.rep-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.rep-row > div { flex: 1; min-width: 0; font-size: 14px; }
+.rep-row span { float: right; font-size: 12px; color: var(--text-dim); }
+.rep-bar { clear: both; height: 5px; margin-top: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.rep-bar i { display: block; height: 100%; background: var(--accent); }
+.wp-when { font-size: 11px; color: var(--text-dim); flex: none; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
+.pair-531 { border-left: 2px solid var(--border); padding-left: 8px; margin: 0 0 12px 10px; }
+.pair-531.done { opacity: .7; }
+.pair-name-531 { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+.pair-name-531 span { font-weight: 500; color: var(--text-faint); margin-left: 4px; }
 .lead-531 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 14px; }
 .lead-531-sets { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; margin: 0; }
 .lead-531-sets .hit-mark { width: 34px; height: 34px; cursor: pointer; }

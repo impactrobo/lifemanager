@@ -83,7 +83,7 @@ function duplicateWorkoutProgram(id) {
     allStacks().push(c);
     return (madeStacks[sid] = c.id);
   };
-  const days = src.days.map(day => day.map(e => ({ id: uid(), kind: e.kind, refId: e.kind === 'stack' ? copyS(e.refId) : copyW(e.refId) })));
+  const days = src.days.map(day => day.map(e => Object.assign({ id: uid(), kind: e.kind, refId: e.kind === 'stack' ? copyS(e.refId) : copyW(e.refId) }, e.when ? { when: e.when } : {})));
   const p = { id: uid(), name: wpFreshName(src.name, allWorkoutPrograms()), weeks: src.weeks, rp: src.rp ? Object.assign({}, src.rp) : null, days, createdAt: Date.now() };
   allWorkoutPrograms().splice(allWorkoutPrograms().indexOf(src) + 1, 0, p);
   VIEW.wpEditId = p.id;
@@ -169,7 +169,7 @@ function toggleWpEdit(id) { VIEW.runForm = null; VIEW.wpEditId = VIEW.wpEditId =
 // ---- BUILDER > PROGRAMS ----
 function wpSummary(p) {
   const on = p.days.filter(d => d.length).length;
-  return `${p.rp ? 'RP &middot; ' : ''}${p.days.length}-day loop, ${on} training day${on === 1 ? '' : 's'}${p.weeks ? ` &middot; ${p.weeks} week${p.weeks === 1 ? '' : 's'}` : ''}`;
+  return `${p.rp ? 'RP &middot; ' : ''}${p.days.length > 7 && p.days.length % 7 === 0 ? p.days.length / 7 + '-week' : p.days.length + '-day'} loop, ${on} training day${on === 1 ? '' : 's'}${p.weeks ? ` &middot; ${p.weeks} week${p.weeks === 1 ? '' : 's'}` : ''}`;
 }
 function wpItemOptions() {
   const stacks = allStacks();
@@ -189,11 +189,23 @@ function renderWpDay(p, day, d) {
       ${day.map(e => { const name = escapeHtml(wpItemName(e)), w = e.kind === 'workout' ? getWorkout(e.refId) : null;
         return `<div class="wp-item">${w ? `<button class="link-btn wp-item-name" onclick="editWorkout('${w.id}')">${name}</button><i>${escapeHtml(WORKOUT_TYPE_LABELS[w.type] || '')}</i>`
           : `<span class="wp-item-name">${stackMark()} ${name}</span><i>Stack</i>`}
+          ${renderWhen531(p, d, e, w, locked)}
           ${locked ? '' : `<button class="icon-btn" onclick="removeWpItem('${p.id}',${d},'${e.id}')" aria-label="Take ${name} off Day ${d + 1}">${icon('close')}</button>`}</div>`; }).join('')}
       ${locked ? '' : `<select aria-label="Add to Day ${d + 1}" onchange="addWpItem('${p.id}',${d},this.value)">
         <option value="">${day.length ? '+ Add another to this day' : '+ Add a workout'}</option>${wpItemOptions()}
       </select>`}
     </div>`;
+}
+// Loops past two weeks fold into weeks: 28 day cards in a row is too long to scroll.
+function toggleWpWeek(key) { if (!VIEW.wpWeeksOpen.delete(key)) VIEW.wpWeeksOpen.add(key); render(); }
+function renderWpDays(p) {
+  if (p.days.length <= 14) return p.days.map((day, d) => renderWpDay(p, day, d)).join('');
+  return Array.from({ length: Math.ceil(p.days.length / 7) }, (_, k) => {
+    const days = p.days.slice(k * 7, k * 7 + 7), key = p.id + ':' + k, open = VIEW.wpWeeksOpen.has(key);
+    return `<div class="wp-day"><button class="wp-folder-head" aria-expanded="${open}" onclick="toggleWpWeek('${key}')"><b>WEEK ${k + 1}</b>
+        <span>${days.flat().map(e => escapeHtml(wpItemName(e).replace(/^.*: /, ''))).join(', ') || 'Rest'}</span><i>${open ? '&#9650;' : '&#9660;'}</i></button>
+      ${open ? days.map((day, d) => renderWpDay(p, day, k * 7 + d)).join('') : ''}</div>`;
+  }).join('');
 }
 function renderWorkoutProgramsBuilder() {
   const cards = allWorkoutPrograms().map(p => {
@@ -212,9 +224,9 @@ function renderWorkoutProgramsBuilder() {
         <label class="field" style="flex:1;"><span class="lbl">Weeks</span>
           ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
       </div>
-      ${renderRpSettings(p)}
+      ${wpMain531(p) && !p.rp ? renderNeeds531(p) : renderRpSettings(p)}
       <div class="phase-cal-note" style="margin-bottom:8px;">${wpSummary(p)}. Workouts on the same day always come round together.${wpLocked(p) ? ' It\u2019s been run, so the days are fixed. DUPLICATE it to change them.' : ''}</div>
-      ${p.days.map((day, d) => renderWpDay(p, day, d)).join('')}
+      ${renderWpDays(p)}
       ${p.days.length < WP_DAYS_MAX && !wpLocked(p) ? `<button class="btn btn-ghost btn-sm" onclick="addWpDay('${p.id}')">+ ADD DAY</button>` : ''}
       <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;">
         <button class="btn btn-sm" onclick="toggleWpEdit('${p.id}')">DONE</button>
@@ -229,7 +241,9 @@ function renderWorkoutProgramsBuilder() {
     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
       <button class="btn btn-primary" onclick="createWorkoutProgram()">+ NEW PROGRAM</button>
       ${wpDaysFromPlan() ? '<button class="btn" onclick="saveCurrentPlanAsProgram()">SAVE MY CURRENT PLAN</button>' : ''}
+      <button class="btn" onclick="openTemplates531()">5/3/1 TEMPLATES</button>
     </div>
+    ${renderTemplates531()}
   </div>`;
 }
 

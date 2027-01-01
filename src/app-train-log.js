@@ -74,7 +74,7 @@ function enabledTierKeys(workout) {
 function rpWorkoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log || workout.exercises.length === 0) return 'empty';
-  if (is531Workout(workout)) return completion531(log, workout);
+  if (is531Workout(workout)) return completion531(log, workout, cycle);
   const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
   if (filled.length === workout.exercises.length) return 'done';
@@ -374,6 +374,7 @@ function renderCardioLog(cardioId) {
       <div class="section-title" style="margin-top:6px;">${escapeHtml(cardio.name)}</div>`}
       <div class="subtle-label">SESSION ${cycle} &middot; ${escapeHtml(cardio.style || 'Cardio')}${cardio.programTag ? ' &middot; ' + cardio.programTag : ''}</div>
       ${prescriptionHtml}
+      ${cardio.hint ? `<div class="note-531" style="font-size:13px;">${escapeHtml(cardio.hint)}</div>` : ''}
       ${targetHtml}
       ${isInterval && cardio.rounds ? renderIntervalStartPanel(cardioId) : ''}
       <label class="field">
@@ -934,6 +935,7 @@ function renderWorkoutLog(workoutId) {
         <button class="btn btn-ghost btn-sm" onclick="clearWorkoutLog('${workoutId}')" style="color:var(--bad)">CLEAR</button>
       </div>
       ${inStackView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
+      ${workout.style === 'P-Zero (GZCL)' ? '<div class="cat-note"><b>CAT:</b> Compensatory Acceleration Training. Explosive tempo!</div>' : ''}
       <div class="subtle-label">SESSION ${cycle} &middot; ${todayOrDate(log)}</div>
       ${renderWorkoutDeloadControl(cycle, workoutId)}
       ${renderWorkoutModdedControl(cycle, workoutId)}
