@@ -24,8 +24,8 @@
 function renderSetVolumeSection() {
   const monday = mondayOf(todayStr());
   const vol = computeVolumeForWeek(monday);
-  const byMuscle = {};
-  vol.forEach(v => { byMuscle[v.muscle] = v.sets; });
+  const byMuscle = {}, daysOf = {};
+  vol.forEach(v => { byMuscle[v.muscle] = v.sets; daysOf[v.muscle] = v.days; });
   const rows = MUSCLE_GROUPS.map(m => {
     const sets = byMuscle[m] || 0;
     const lm = STATE.muscleLandmarks[m];
@@ -44,7 +44,8 @@ function renderSetVolumeSection() {
           <i style="width:9px; height:9px; border-radius:50%; background:${muscleColor(m)}; flex:none;"></i>
           ${escapeHtml(m)}
         </span>
-        <span class="mono" style="color:${tone};">${sets}${lm ? ` <span style="font-size:10px; color:var(--text-faint);">${zone}</span>` : ''}</span>
+        <span style="margin-left:auto; margin-right:12px;">${renderFreqBar(daysOf[m] || 0, lm)}</span>
+        <span class="mono" style="color:${tone}; min-width:78px; text-align:right;">${sets}${lm ? ` <span style="font-size:10px; color:var(--text-faint);">${zone}</span>` : ''}</span>
       </div>`;
   }).join('');
   return `
@@ -53,7 +54,7 @@ function renderSetVolumeSection() {
       <button class="btn btn-ghost btn-sm" onclick="UI.landmarksOpen=${UI.landmarksOpen ? 'false' : 'true'}; render();">
         ${UI.landmarksOpen ? 'HIDE LANDMARKS' : 'LANDMARKS'}</button>
     </div>
-    <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px;">Sets logged since ${fmtGoalDate(monday)}, per muscle.</div>
+    <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px;">Sets logged since ${fmtGoalDate(monday)}, per muscle. Small cells are days trained, with the suggested range outlined.</div>
     <div class="panel">${rows}</div>
     ${UI.landmarksOpen ? `<div class="divider"></div>${renderVolumeLandmarksSetup()}` : ''}`;
 }
@@ -94,7 +95,7 @@ function renderVolumeLandmarksSetup() {
   }).join('');
   return `
     <div class="subtle-label" style="margin-bottom:10px;">MEV / MAV / MRV BY MUSCLE</div>
-    <div style="font-size:11px; color:var(--text-faint); margin-bottom:12px;">Defaults come from a standard RP-style hypertrophy template — adjust to fit your own recovery capacity. These bands show up behind the bars on <b style="color:var(--text)">Body &rarr; Set Volume</b>.</div>
+    <div style="font-size:11px; color:var(--text-faint); margin-bottom:12px;">Defaults are RP's published ranges, starting at the low end — adjust to fit your own recovery capacity. These bands show up behind the bars on <b style="color:var(--text)">Body &rarr; Set Volume</b>.</div>
     ${rows}`;
 }
 function updateLandmark(muscle, field, val) {
@@ -577,7 +578,7 @@ function renderWorkoutBuilder() {
       <label class="field" style="margin-bottom:10px;">
         <span class="lbl">${WORKOUT_TYPE_LABELS[VIEW.builderType]}</span>
         <select onchange="setBuilderSelected(this.value)">
-          ${list.map((wo, i) => `<option value="${wo.id}" ${wo.id === w.id ? 'selected' : ''}>${i + 1} — ${escapeHtml(wo.name)}</option>`).join('')}
+          ${wpWorkoutOptions(list, w.id)}
         </select>
       </label>
       <div class="field-row" style="margin-bottom:4px;">
@@ -585,6 +586,7 @@ function renderWorkoutBuilder() {
         <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="duplicateWorkout('${w.id}')">&#10697; DUPLICATE</button>
         <button class="btn btn-ghost btn-sm" style="flex:1; color:var(--bad);" onclick="deleteWorkout('${w.id}')">&minus; DELETE WORKOUT</button>
       </div>
+      ${renderWpUsedIn(w)}
       ${presetsForType(VIEW.builderType).length ? `<div class="field-row" style="margin-bottom:4px;">${presetButton(VIEW.builderType)}</div>` : ''}
     </div>`;
 
@@ -621,9 +623,8 @@ function duplicateName(name) {
   for (let n = 2; n < 100; n++) { const c = base + ' v' + n; if (!taken.has(c)) return c; }
   return base + ' copy';
 }
-function duplicateWorkout(id) {
-  const src = getWorkout(id);
-  if (!src) return null;
+// The copy itself, added right after its original. Callers save and say so.
+function copyWorkout(src) {
   const w = JSON.parse(JSON.stringify(src));
   w.id = uid();
   w.name = duplicateName(src.name);
@@ -636,6 +637,12 @@ function duplicateWorkout(id) {
   delete w.presetKey;
   const i = STATE.workouts.indexOf(src);
   STATE.workouts.splice(i + 1, 0, w);
+  return w;
+}
+function duplicateWorkout(id) {
+  const src = getWorkout(id);
+  if (!src) return null;
+  const w = copyWorkout(src);
   VIEW.builderType = w.type;
   if (VIEW.builderSelected) VIEW.builderSelected[w.type] = w.id;
   saveState();
@@ -726,8 +733,8 @@ function updateCardioField(id, field, val) {
 // ---------------- VIEW WORKOUTS (Setup -> Exercise -> View Workouts) ----------------
 function renderViewWorkouts() {
   const types = ['weights','cardio','mobility','warmup'];
-  const sections = types.map(type => {
-    const list = workoutsByType(type);
+  const byType = (from) => types.map(type => {
+    const list = workoutsByType(type).filter(w => from.includes(w));
     if (!list.length) return '';
     return `
       <div class="subtle-label" style="margin:18px 0 8px;">${WORKOUT_TYPE_LABELS[type].toUpperCase()}</div>
@@ -735,6 +742,7 @@ function renderViewWorkouts() {
         ${list.map(renderWorkoutCard).join('')}
       </div>`;
   }).join('');
+  const sections = renderWpFolders(byType) || byType(STATE.workouts);
   return `
     <div class="row" style="margin:18px 0 0;">
       <div class="subtle-label" style="margin-bottom:0;">ALL WORKOUTS</div>

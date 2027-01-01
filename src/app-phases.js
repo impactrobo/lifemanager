@@ -354,7 +354,9 @@ function weekOfPhase(entry, dateStr) {
 // Every reader goes through these two rather than indexing a plan by weekday, which is the whole
 // change -- a weekday index silently assumes a seven-day rotation.
 // What the plan says for a day, before OFF days and swaps (the day sheet lists these).
-function rawPlannedWorkoutsOn(dateStr) {
+// The Phase's plan plus every program running that day (app-program-runs.js).
+function rawPlannedWorkoutsOn(dateStr) { return mergeRunEntries(dateStr, phasePlannedOn(dateStr)); }
+function phasePlannedOn(dateStr) {
   const eff = exercisePlanInEffect(dateStr);
   if (!eff.slotEntry) return [];
   // A Stack entry becomes its member workouts here, so nothing downstream has to know about it.
@@ -705,7 +707,7 @@ function workoutDeloadState(cycle, workoutId) {
     return { on: log.deload, style: Object.assign(deloadStyleForDate(log.date || todayStr()), log.deloadStyle || {}), source: 'log' };
   }
   const dateStr = (log && log.date) || todayStr();
-  const on = !workoutOptsOutOfTrailingDeload(workout) && dateIsDeloadWeek(dateStr);
+  const on = deloadDueFor(workout, dateStr);
   return { on, style: deloadStyleForDate(dateStr), source: on ? 'week' : null };
 }
 
@@ -715,8 +717,7 @@ function workoutDeloadState(cycle, workoutId) {
 function stampDeloadOnLog(log, workoutId) {
   if (!log || typeof log.deload === 'boolean') return;
   const workout = getWorkout(workoutId);
-  if (workoutOptsOutOfTrailingDeload(workout)) { log.deload = false; return; }
-  log.deload = dateIsDeloadWeek(log.date || todayStr());
+  log.deload = deloadDueFor(workout, log.date || todayStr());
 }
 
 // Promote a single workout to a deload, or demote one inside a deload week to full volume. Both
@@ -805,7 +806,7 @@ function renderWorkoutDeloadControl(cycle, workoutId) {
   return `
     <div class="deload-bar deload-bar-on">
       <div class="deload-bar-head">
-        <span><span class="deload-flag">DELOAD</span> ${dl.source === 'week' ? 'trailing week of this block' : 'set on this workout'}</span>
+        <span><span class="deload-flag">DELOAD</span> ${dl.source === 'week' ? 'this is a deload week' : 'set on this workout'}</span>
         <button class="btn btn-sm" onclick="setWorkoutDeload(${cycle},'${workoutId}',false)">FULL VOLUME</button>
       </div>
       ${is531Workout(getWorkout(workoutId)) ? '<div class="phase-cal-note">Main lifts do their light week, accessories drop to 25–50 reps, and your plan picks up where it left off.</div></div>' : `<div class="deload-levers">

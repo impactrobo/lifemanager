@@ -117,6 +117,7 @@ function deleteStack(id) {
     allExercisePlans().forEach(plan => {
       Object.keys(plan).forEach(d => { if (Array.isArray(plan[d])) plan[d] = plan[d].filter(e => !(e.kind === 'stack' && e.refId === id)); });
     });
+    dropFromWorkoutPrograms('stack', id);
     if (VIEW.stackEditId === id) VIEW.stackEditId = null;
     saveState(); showToast('Stack deleted'); render();
   });

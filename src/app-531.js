@@ -204,8 +204,10 @@ function last531(workoutId, ex, cycle, countedOnly) {
 }
 function pos531(workoutId, ex, cycle) {
   const plan = plan531(ex.plan531), len = weeks531(plan).length;
-  const last = last531(workoutId, ex, cycle, true);
-  if (plan.jump && plan.jump.cycle <= cycle && (!last || plan.jump.cycle > last.cycle)) return plan.jump.pos % len;
+  const found = last531(workoutId, ex, cycle, true), base = freshBase(workoutId, cycle);
+  // Run again as a program: sessions before this run don't count towards where you are.
+  const last = found && found.cycle > base ? found : null;
+  if (plan.jump && plan.jump.cycle > base && plan.jump.cycle <= cycle && (!last || plan.jump.cycle > last.cycle)) return plan.jump.pos % len;
   return last && last.entry.pos531 !== undefined ? (last.entry.pos531 + 1) % len : 0;
 }
 function nextCycle531(workoutId, ex) {

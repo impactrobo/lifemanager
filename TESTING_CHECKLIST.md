@@ -5,6 +5,11 @@ keyboard/Mail app, etc.) and need a real device to actually confirm. Check items
 verify them; add new ones as new features ship. Automated `tests/*.js` coverage is separate —
 see `tests/README.md` for that.
 
+## Programs (running them)
+- [ ] START a program: the date box and weekday dropdowns fit and are easy to tap on an iPhone
+- [ ] RUN AGAIN: typing over a grey weight brings up the number pad and the box stays in view
+- [ ] The days-per-week cells on Set Volume are readable at phone size
+
 ## Cloud Sync
 - [x] Google sign-in works on a real device
 - [x] Cross-device sync round-trip: sign in on device A, log something, "Sync Now" on device B,

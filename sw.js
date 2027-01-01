@@ -59,6 +59,8 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
     './src/app-skill-targets.js',
     './src/app-navi.js',
     './src/app-stacks.js',
+    './src/app-workout-programs.js',
+    './src/app-program-runs.js',
   './src/app-ex-subs.js',
   './src/app-free-entry.js',
   './src/app-531.js',
