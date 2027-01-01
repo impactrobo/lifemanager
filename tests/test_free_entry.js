@@ -44,7 +44,7 @@ const eq = (got, want, why) => {
   eq(await page.evaluate((id) => { const w = getWorkout(id); return [w.t1.added, w.t2a.added, w.t3[0].added, w.exercises.length, w.exercises[1].ladderId]; }, wid),
     [true, true, true, 2, 'pushup'], 'each style lands in its own place');
   eq(await page.evaluate((id) => { UI.freeAddFor = id; const d = document.createElement('div'); d.innerHTML = renderFreeEntryEditor(getWorkout(id)); const r = [...d.querySelectorAll('button[onclick^="addFreeExercise"]')].map(b => b.disabled); closeFreeAdd(); return r; }, wid),
-    [true, false, false, false, false], 'the single T1 is used up, the rest have room');
+    [true, false, false, false, false, false], 'the single T1 is used up, the rest have room');
   await page.evaluate((id) => {
     const w = getWorkout(id);
     onPickLift(`tier:${id}:t1`, 'bb-bench');

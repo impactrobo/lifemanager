@@ -130,6 +130,7 @@ function renderTMSetup() {
     ${tested.length
       ? renderLiftMaxControls(tested) + renderLiftMaxGroups()
       : emptyState('No training maxes yet. Add one to record what you tested — T1 and T2 slots in the Workout Builder then read it.')}
+    ${renderTm531List()}
     ${renderMyExercises()}`;
 }
 
@@ -511,7 +512,7 @@ function updateLiftMaxField(liftId, scheme, field, val) {
 }
 
 // ---------------- WORKOUT BUILDER ----------------
-const WEIGHTS_STYLES = ['P-Zero (GZCL)', 'Hypertrophy (RP Strength)', 'Free Entry'];
+const WEIGHTS_STYLES = ['P-Zero (GZCL)', 'Hypertrophy (RP Strength)', '5/3/1', 'Free Entry'];
 const CARDIO_STYLES = ['Time/Dist/Cal', 'Interval'];
 
 function renderWorkoutBuilder() {
@@ -591,6 +592,7 @@ function renderWorkoutBuilder() {
   if (isFreeEntry(w)) editor = renderFreeEntryEditor(w);
   else if (w.t1) editor = renderWeightWorkoutEditor(w);
   else if (w.type === 'cardio') editor = renderCardioWorkoutEditor(w);
+  else if (is531Workout(w)) editor = render531Editor(w);
   else editor = renderRpWorkoutEditor(w); // Hypertrophy / Mobility / Warmup — all exercises[]-shaped
 
   return header + editor;
@@ -751,6 +753,8 @@ function renderWorkoutCard(w) {
     summary = `${escapeHtml(w.style || 'P-Zero (GZCL)')} &middot; ${n} tier${n===1?'':'s'} assigned`;
   } else if (w.type === 'cardio') {
     summary = `${escapeHtml(w.style || 'Time/Dist/Cal')}${w.programTag ? ' &middot; ' + escapeHtml(w.programTag) : ''}`;
+  } else if (is531Workout(w)) {
+    summary = `5/3/1 &middot; ${escapeHtml(mains531(w).map(e => e.name).filter(Boolean).join(' + ') || 'no lift picked')}`;
   } else {
     summary = `${w.exercises.length} exercise${w.exercises.length===1?'':'s'}`;
   }
@@ -1230,6 +1234,7 @@ function renderWeightWorkoutEditor(w) {
 // ---------------- RP-STYLE WORKOUT BUILDER ----------------
 // One RP-style exercise's fields. Shared by the exercise-list editor and Free Entry.
 function renderRpExerciseCard(w, ex) {
+  if (is531Main(ex)) return render531Card(w, ex);
   return `
     <div class="panel">
       ${isFreeEntry(w) ? '<div class="subtle-label">RP</div>' : ''}
@@ -1368,7 +1373,7 @@ function getLiveExercisesForWorkout(w) {
     }
   });
   (w.exercises || []).forEach(ex => {   // Free Entry's RP and ladder exercises
-    list.push({ key: ex.id, label: (ex.ladderId ? 'LADDER' : 'RP') + ' — ' + (ex.name || 'Exercise') });
+    list.push({ key: ex.id, label: (ex.ladderId ? 'LADDER' : is531Main(ex) ? '5/3/1' : 'RP') + ' — ' + (ex.name || 'Exercise') });
   });
   return list;
 }
@@ -1451,7 +1456,7 @@ function resolveExerciseInfo(w, key) {
     return { tierLabel: 'T3' + String.fromCharCode(97 + idx).toUpperCase(), name: t.name, color: muscleColor(t.muscle) };
   }
   const ex = (w.exercises || []).find(e => e.id === key);
-  if (ex) return { tierLabel: ex.ladderId ? 'LADDER' : 'RP', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
+  if (ex) return { tierLabel: ex.ladderId ? 'LADDER' : is531Main(ex) ? '5/3/1' : 'RP', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
   return { tierLabel: '', name: '', color: null };
 }
 function renderSupersetsSection(w) {

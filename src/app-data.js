@@ -1041,6 +1041,8 @@ function defaultState() {
     // you have never tested has no entry. Same pattern as liftCues -- LIFT_LIBRARY is a source
     // constant with nowhere to put per-user data. See app-lifts.js "LIFT MAXES".
     liftMaxes: {},
+    // 5/3/1 training maxes, sparse by liftId and separate from the GZCL ones above (app-531.js).
+    tm531: {},
     // Your own shorthand for a library lift, sparse and keyed by liftId. Overrides `short`, never
     // `name` -- the full name stays the lift's identity. Replaced the LINK NAMES review screen.
     liftNicknames: {},

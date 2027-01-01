@@ -383,10 +383,29 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **T1/T2 set weights are fixed (2027-01-01).** They come from the training max and are read-only once a lift has one.
+  The bottom of the block takes any + or - training max change when no increase was earned. The weight entered on a
+  reset now becomes the new starting point (`syncResetMax`); before, the next session went back to the failed weight.
+  Covered by `test_tier_locked.js`.
+- **Tap to log T1/T2 sets (2027-01-01).** Tapping a set's circle logs its target reps, as in 5/3/1; AMRAP sets are
+  still typed. Logging reps on a T1/T2 set now also saves the suggested weight it was showing, so the set counts for
+  PRs, goals and charts (it used to save reps only). Sets logged before this are unchanged. Covered by `test_tap_to_log.js`.
+- **T3 and RP weights carry over once (2027-01-01).** Fixed: retyping a raised weight made the next session add the same
+  increase again. Only changes confirmed since the last logged weight count now (`loadWithChangesLb`), and logging reps
+  saves the weight. T3 set weights are read-only after the first session or a reset; the bottom of the block takes any
+  + or - change once a set is logged. RP set weights stay editable. Ring heights are unchanged. Covered by `test_carry_over.js`.
+- **5/3/1 (2027-01-01).** A strength template (`app-531.js`), and a main-lift style in Free Entry. Up to two main
+  lifts per workout, each on a plan: leader/anchor (2+1 default, 2+2, 3+2; light week and training-max test built
+  in) or classic 6 weeks + light. Each block picks 5s Pro or a PR set (optional rep cap) and its extra sets (Boring
+  But Big/Strong, First/Second Set Last, Widowmaker, Pyramid, heavier 5x5/5x3/5x1, Rule of 50), which can be done
+  with another lift. Jokers after the main sets. Accessories are push / pull / single-leg-core rep totals. The
+  training max is its own (85% of the estimated max by default) and only moves when you tap RAISE or LOWER. A phase
+  deload does the light week and the plan resumes after it. Not built: 5x5/3/1, Advanced 5/3/1, Spinal Tap,
+  rest-pause and paused First Set Last. Covered by `test_531.js`.
 - **Free Entry mixes styles (2027-01-01).** One Free Entry workout can hold T1/T2/T3, RP and ladder exercises, in any
   order and supersetted across styles; + ADD EXERCISE asks for the style first. Each exercise keeps its own style's
   log, progression and history. The GZCL and RP templates stay single-style, and the RP one no longer offers ladders
-  (mobility and warm-up still do). `FREE_EX_STYLES` in `app-free-entry.js` is where 5/3/1 would be added. Also: a
+  (mobility and warm-up still do). Styles are listed in `FREE_EX_STYLES` in `app-free-entry.js`. Also: a
   deload with accessories off no longer leaves a workout unfinished. Covered by `test_free_entry.js`.
 - **Egg sizes, and foods that start as one piece (2026-12-22).** Eggs come in small / medium / large / jumbo. A food
   with an easy unit goes in as one of it (1 medium banana, 1 slice) instead of 100 g, and changing the unit converts the

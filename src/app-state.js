@@ -65,6 +65,7 @@ function loadState() {
       // `categories` is deliberately absent from defaultState now, but a SAVED one still rides in
       // through `parsed` so migrateCategoriesToLiftMaxes() can read it once and delete it.
       liftMaxes: parsed.liftMaxes || base.liftMaxes,
+      tm531: parsed.tm531 || base.tm531,
       liftNicknames: parsed.liftNicknames || base.liftNicknames,
       workouts: parsed.workouts || base.workouts,
       mesoWorkouts: parsed.mesoWorkouts || [],
@@ -840,6 +841,7 @@ function getWorkout(id) { return STATE.workouts.find(w => w.id === id); }
 //  - P-Zero (GZCL): t1/t2a/t2b/t2c/t3 tiers (see blankGzclShape()) -- unchanged from before
 //  - Hypertrophy / Mobility / Warmup: a flat `exercises[]` list (blankRpExercise())
 //  - Free Entry: BOTH of the above, so any style of exercise can share a workout (app-free-entry.js)
+//  - 5/3/1: a flat `exercises[]` of main lifts (scheme: '531') and accessories (app-531.js)
 //  - Cardio Time/Dist/Cal: targetMinutes/targetDistance/targetDistanceUnit/targetCalories
 //  - Cardio Interval: rounds/workSeconds/restSeconds
 // `programTag`/`programSlotIdx` (cardio only) mark a workout as one auto-generated C25K/
@@ -877,6 +879,7 @@ function createWorkout(type, style) {
   } else if (type === 'weights' || type === 'mobility' || type === 'warmup') {
     w.exercises = [];
     if (isFreeEntry(w)) Object.assign(w, blankFreeEntryTiers());
+    if (is531Workout(w)) { w.assistTargets = {}; w.exercises.push(blank531Main(w)); }
   } else if (type === 'cardio') {
     w.nameCustomized = false;
     if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90, warmupSeconds: null, cooldownSeconds: null, exercisesText: '' });
@@ -1201,17 +1204,29 @@ function computeStageState(workoutId, entryKey, targetCycle) {
 // ---- T3 accessories: no TM, just "whatever weight you last logged" carried forward ----
 // Finds the most recent PRIOR cycle where this T3 slot actually has a logged weight.
 // Returns null if it's never been logged before (i.e. needs the seed/reset UI).
-function t3HistoryBaseWeightLb(workoutId, entryKey, targetCycle) {
+// The newest load logged for an exercise before this session, and which session it came from.
+// progressionLogFor() skips deloads: a deload weight would otherwise be the first one this walk
+// finds, silently becoming the next cycle's base and staying there.
+function lastLoggedLoad(workoutId, entryKey, targetCycle) {
   for (let c = targetCycle - 1; c >= 1; c--) {
-    // A deload weight would otherwise be the first one this walk finds, silently becoming the next
-    // cycle's base and staying there.
     const log = progressionLogFor(c, workoutId);
     const entry = log && log.entries[entryKey];
-    if (entry && entry.sets && entry.sets[0] && entry.sets[0].weight !== '' && entry.sets[0].weight !== undefined) {
-      return entry.sets[0].weight;
-    }
+    const s = entry && (entry.sets || []).find(x => x && x.weight !== '' && x.weight !== undefined && x.weight !== null);
+    if (s) return { weight: s.weight, cycle: c };
   }
   return null;
+}
+// That load plus the changes you confirmed SINCE it. An older change is already in the load, so
+// counting it again would raise the weight twice for one confirmation.
+function loadWithChangesLb(workoutId, entryKey, adjustments, cycle) {
+  const last = lastLoggedLoad(workoutId, entryKey, cycle);
+  if (!last) return null;
+  return (Array.isArray(adjustments) ? adjustments : [])
+    .reduce((t, a) => a.deltaLb != null && a.fromCycle <= cycle && a.fromCycle > last.cycle ? t + a.deltaLb : t, last.weight);
+}
+function t3HistoryBaseWeightLb(workoutId, entryKey, targetCycle) {
+  const last = lastLoggedLoad(workoutId, entryKey, targetCycle);
+  return last ? last.weight : null;
 }
 // Ring-height T3 (slot.resType 'ring'): the notch to show this session. Last logged notch, unless an
 // APPLY queued a new one after that session -- an adjustment holds an absolute `notch`, not a delta,
@@ -1232,12 +1247,7 @@ function t3EffectiveRingNotch(workout, t3idx, entryKey, cycle) {
   return queued ? queued.notch : base;
 }
 function t3EffectiveWeightLb(workout, t3idx, entryKey, cycle) {
-  const base = t3HistoryBaseWeightLb(workout.id, entryKey, cycle);
-  if (base === null) return null; // needs seed
-  const adjustments = Array.isArray(workout.t3[t3idx].adjustments) ? workout.t3[t3idx].adjustments : [];
-  let total = base;
-  adjustments.forEach(a => { if (a.fromCycle <= cycle && a.deltaLb != null) total += a.deltaLb; });
-  return total;
+  return loadWithChangesLb(workout.id, entryKey, workout.t3[t3idx].adjustments, cycle);   // null = needs seed
 }
 
 // ---- Set volume by muscle group, for a given week (cycle) ----
@@ -1263,7 +1273,11 @@ function computeVolumeForWeek(weekStart) {
       });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {
-          if (ex.muscle) counts[ex.muscle] += countLoggedSets(log.entries[ex.id]);
+          const entry = log.entries[ex.id];
+          // A 5/3/1 extra set can be done with another lift, and counts for that lift's muscle.
+          const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined);
+          other.forEach(s => { const l = liftById(s.liftId); if (l && l.muscle) counts[l.muscle]++; });
+          if (ex.muscle) counts[ex.muscle] += countLoggedSets(entry) - other.length;
         });
       }
       if (!w.t1) return;   // Free Entry has both halves and counts both

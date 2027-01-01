@@ -724,9 +724,19 @@ function stampDeloadOnLog(log, workoutId) {
 // decision to the whole week is what makes it wrong. Progression follows for free: log.deload is the
 // only thing progressionLogFor() reads.
 function setWorkoutDeload(cycle, workoutId, on) {
-  const log = getLog(cycle, workoutId);
+  const log = getLog(cycle, workoutId), w = getWorkout(workoutId), keys = Object.keys(log.entries || {});
+  const shown = () => keys.map(k => w && w.type !== 'cardio' ? shownWeightLb(w, log, k, cycle) : '');
+  const was = shown();
   log.deload = !!on;
-  if (!on) delete log.deloadStyle;
+  if (!on) {
+    delete log.deloadStyle;
+    // Not a deload after all: sets saved at the deload's suggested weight move to the full one, or the
+    // light weight would become what next session builds on.
+    shown().forEach((lb, i) => {
+      if (lb !== '' && was[i] !== '') (log.entries[keys[i]].sets || []).forEach(s => { if (s.weight === was[i]) s.weight = lb; });
+    });
+  }
+  if (w) keys.forEach(k => syncResetMax(w, log, k));
   saveState();
   showToast(on ? 'Logged as a deload — it won’t count toward progression' : 'Back to full volume');
   render();
@@ -798,7 +808,7 @@ function renderWorkoutDeloadControl(cycle, workoutId) {
         <span><span class="deload-flag">DELOAD</span> ${dl.source === 'week' ? 'trailing week of this block' : 'set on this workout'}</span>
         <button class="btn btn-sm" onclick="setWorkoutDeload(${cycle},'${workoutId}',false)">FULL VOLUME</button>
       </div>
-      <div class="deload-levers">
+      ${is531Workout(getWorkout(workoutId)) ? '<div class="phase-cal-note">Main lifts do their light week, accessories drop to 25–50 reps, and your plan picks up where it left off.</div></div>' : `<div class="deload-levers">
         ${DELOAD_LEVERS.map(l => `
           <label class="field"><span class="lbl">${l.label} %</span>
             <input type="number" min="${DELOAD_PCT_MIN}" max="${DELOAD_PCT_MAX}" step="5" value="${st[l.key]}"
@@ -813,7 +823,7 @@ function renderWorkoutDeloadControl(cycle, workoutId) {
           : 'Accessories dropped this week. In P-Zero that means all T3; other workout shapes carry no tier, so nothing is removed automatically.'}
         This session won’t count toward progression.
       </div>
-    </div>`;
+    </div>`}`;
 }
 
 // ---- Calories ----
