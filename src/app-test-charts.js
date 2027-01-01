@@ -40,6 +40,7 @@ function renderTestsTab() {
     </div>`;
   };
   return `
+    ${renderRepTestsPanel()}
     <div class="subtle-label" style="margin-bottom:6px;">RELATIVE STRENGTH</div>
     ${rel.length
       ? `<div class="panel"><canvas id="tc_relative" height="200"></canvas>

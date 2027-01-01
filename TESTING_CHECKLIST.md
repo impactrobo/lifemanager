@@ -1217,3 +1217,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 
 ## Last time at this weight (2027-01-01)
 - [ ] On the phone, the grey number in a reps box is readable and doesn't run into the reps you type (RP rows are the narrowest)
+
+## Full 5/3/1 programs and timed tests (2027-01-01)
+- [ ] Krypteia: log a real session on the phone. Accessories follow each main set, rest starts after the accessory, and the minutes look right.
+- [ ] 10-minute test: lock the phone mid-test and come back. The clock is still right, and it beeps at the end if the app is open.
+- [ ] A sled, hill or bike workout opens with its instructions, and the interval timer runs.

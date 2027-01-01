@@ -79,7 +79,7 @@ const eq = (got, want, why) => {
   await pick('1'); locks.push(await cyc());
   eq(locks, [['1', false], ['2', true], ['1', false]], '3 leaders locks 2 anchors');
   // recommended anchors follow the leader
-  const rec = async k => { await field('Leader').selectOption(k); await settle(page); return [await page.locator('optgroup').first().locator('option').count(), await page.locator('optgroup[label=Others] option').count(), await page.locator('.rec-531').count()]; };
+  const rec = async k => { await field('Leader').selectOption(k); await settle(page); return [await page.locator('optgroup[label^=Recommended]').locator('option').count(), await page.locator('optgroup[label=Others] option').count(), await page.locator('.rec-531').count()]; };
   eq([await rec('fsl'), await rec('5x5')], [[7, 7, 1], [9, 5, 1]], 'recommended anchors');
   await rec('ssl'); await field('Anchor').selectOption('5x5a'); await settle(page);
   eq([await page.locator('.rec-531').count(), await page.getByText('Not one the book lists for Second Set Last').count()], [0, 1], 'others still allowed'); await shot(8);

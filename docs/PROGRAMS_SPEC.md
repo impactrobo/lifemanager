@@ -49,3 +49,11 @@ become a running program. Keep a backup; remove the old screens only once the ne
 ## Part 4: library (5/3/1 templates shipped: `src/app-531-templates.js`)
 Templates stay open-ended: main lifts and rep ranges are set, accessory movements are the user's (decided 2027-01-01).
 C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, reps and schedule only, never book text.
+
+## Full 5/3/1 programs (2027-01-01)
+- All cardio is optional. Sled and vest work is pre-picked and marked recommended because the book prescribes it; accessories
+  aren't, except where a program names the exact movement (Krypteia, the timed tests, Kroc rows, WaLRUS).
+- Krypteia is two programs: part 1 is leader-only with the training max held, parts 2 and 3 are a normal 2 + 1.
+  The alternate version (both accessories after every set) isn't built.
+- Programs that alternate two workouts over three days use a 14-day loop, so their light week is one session of each.
+- Cardio that changes between leader and anchor is two entries with `when`, worked out from the calendar, not from what's logged.

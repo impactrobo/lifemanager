@@ -83,7 +83,7 @@ function duplicateWorkoutProgram(id) {
     allStacks().push(c);
     return (madeStacks[sid] = c.id);
   };
-  const days = src.days.map(day => day.map(e => ({ id: uid(), kind: e.kind, refId: e.kind === 'stack' ? copyS(e.refId) : copyW(e.refId) })));
+  const days = src.days.map(day => day.map(e => Object.assign({ id: uid(), kind: e.kind, refId: e.kind === 'stack' ? copyS(e.refId) : copyW(e.refId) }, e.when ? { when: e.when } : {})));
   const p = { id: uid(), name: wpFreshName(src.name, allWorkoutPrograms()), weeks: src.weeks, rp: src.rp ? Object.assign({}, src.rp) : null, days, createdAt: Date.now() };
   allWorkoutPrograms().splice(allWorkoutPrograms().indexOf(src) + 1, 0, p);
   VIEW.wpEditId = p.id;
@@ -189,6 +189,7 @@ function renderWpDay(p, day, d) {
       ${day.map(e => { const name = escapeHtml(wpItemName(e)), w = e.kind === 'workout' ? getWorkout(e.refId) : null;
         return `<div class="wp-item">${w ? `<button class="link-btn wp-item-name" onclick="editWorkout('${w.id}')">${name}</button><i>${escapeHtml(WORKOUT_TYPE_LABELS[w.type] || '')}</i>`
           : `<span class="wp-item-name">${stackMark()} ${name}</span><i>Stack</i>`}
+          ${renderWhen531(p, d, e, w, locked)}
           ${locked ? '' : `<button class="icon-btn" onclick="removeWpItem('${p.id}',${d},'${e.id}')" aria-label="Take ${name} off Day ${d + 1}">${icon('close')}</button>`}</div>`; }).join('')}
       ${locked ? '' : `<select aria-label="Add to Day ${d + 1}" onchange="addWpItem('${p.id}',${d},this.value)">
         <option value="">${day.length ? '+ Add another to this day' : '+ Add a workout'}</option>${wpItemOptions()}

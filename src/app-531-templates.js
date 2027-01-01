@@ -51,16 +51,23 @@ const DAYS_531 = {
 function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, leaders: 2, anchors: 1, anchor: 'pr-fsl' }; render(); }
 function setTemplate531(field, value) {
   const t = VIEW.tpl531;
-  const T = TEMPLATES_531[value];
-  if (field === 'key' && !T.noAnchor) t.anchors = t.anchors || 1;
+  const T = TEMPLATES_531[value], P = PROGRAMS_531[value];
+  if (field === 'key') {
+    t.cardio = null;   // a full program comes with its own; a leader's starts at none
+    if (P) Object.assign(t, { key: value, leaders: P.leaders[0], anchors: P.anchors[0], version: P.versions ? Object.keys(P.versions)[0] : null });
+    else if (PROGRAMS_531[t.key]) Object.assign(t, { leaders: 2, anchors: 1 });
+    else if (!T.noAnchor) t.anchors = t.anchors || 1;
+    if (P) { render(); return; }
+  }
   t[field] = ['days', 'leaders', 'anchors'].includes(field) ? Number(value) : value;
   // A new leader that doesn't go with the anchor you had brings its own.
   if (field === 'key' && !PAIRS_531[value].includes(t.anchor)) t.anchor = PAIRS_531[value][0];
   render();
 }
 // Three leaders lock the anchors to two; going back down restores what you had.
-function templateAnchors531(t) { return t.leaders === 3 ? 2 : t.anchors; }
+function templateAnchors531(t) { return t.leaders === 3 && (!PROGRAMS_531[t.key] || PROGRAMS_531[t.key].anchors[0]) ? 2 : t.anchors; }
 function createTemplate531() {
+  if (PROGRAMS_531[VIEW.tpl531.key]) return createProgram531();
   const t = VIEW.tpl531, T = TEMPLATES_531[t.key], label = T.label, A = ANCHORS_531[t.anchor], D = DAYS_531[t.days];
   const name = allWorkoutPrograms().some(p => p.name === label) ? wpFreshName(label, allWorkoutPrograms()) : label;
   const made = LIFTS_531.map(([liftId, short]) => {
@@ -75,6 +82,7 @@ function createTemplate531() {
   });
   const days = Array.from({ length: D.loop }, () => []);
   D.on.forEach((d, i) => { days[d].push({ id: uid(), kind: 'workout', refId: made[i % made.length].id }); });
+  addCardio531(t, days);
   VIEW.tpl531 = null;
   const p = addWorkoutProgram(name, days);
   p.weeks = program531Weeks(p);
@@ -96,10 +104,15 @@ function renderTemplates531() {
   if (!t) return '';
   const sel = (lbl, f, list) => `<label class="field"><span class="lbl">${lbl}</span><select onchange="setTemplate531('${f}',this.value)">${options531(list, t[f])}</select></label>`;
   const names = o => Object.keys(o).map(k => [k, o[k].label]);
+  const top = `<label class="field"><span class="lbl">${PROGRAMS_531[t.key] ? 'Program' : 'Leader'}</span><select onchange="setTemplate531('key',this.value)">
+      <optgroup label="Pick a leader">${options531(names(TEMPLATES_531), t.key)}</optgroup><optgroup label="Full programs">${options531(names(PROGRAMS_531), t.key)}</optgroup></select></label>`;
+  const buttons = `<div class="run-btns"><button class="btn btn-primary" onclick="createTemplate531()">CREATE</button>
+        <button class="btn btn-ghost" onclick="openTemplates531()">CANCEL</button></div>`;
+  if (PROGRAMS_531[t.key]) return `<div class="panel run-form" style="margin-top:12px;"><b>New from a 5/3/1 template</b><div style="margin-top:8px;">${top}</div>${renderProgramForm531(t, sel)}${buttons}</div>`;
   const good = PAIRS_531[t.key], rest = Object.keys(ANCHORS_531).filter(k => !good.includes(k));
   return `<div class="panel run-form" style="margin-top:12px;">
       <b>New from a 5/3/1 template</b>
-      <div style="margin-top:8px;">${sel('Leader', 'key', names(TEMPLATES_531))}</div>
+      <div style="margin-top:8px;">${top}</div>
       <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
       ${templateAnchors531(t) ? `<label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
         <optgroup label="Recommended after ${TEMPLATES_531[t.key].label}">${options531(good.map(k => [k, '\u2605 ' + ANCHORS_531[k].label]), t.anchor)}</optgroup>
@@ -111,8 +124,8 @@ function renderTemplates531() {
       ${t.leaders === 3 ? '<div class="phase-cal-note" style="margin-bottom:8px;">3 leaders always go with 2 anchors.</div>' : ''}
       <div class="phase-cal-note">${t.days === 3 ? 'Squat, bench, deadlift and press take turns over 3 days, so each comes round every 9 or 10 days. Start on a Monday for Mon, Wed, Fri.'
         : 'Squat, bench, deadlift and press each get a day. You can change which weekdays when you start.'}</div>
-      <div class="run-btns"><button class="btn btn-primary" onclick="createTemplate531()">CREATE</button>
-        <button class="btn btn-ghost" onclick="openTemplates531()">CANCEL</button></div>
+      ${renderCardioForm531(t)}
+      ${buttons}
     </div>`;
 }
 
@@ -130,9 +143,11 @@ function setAssistScheme531(workoutId, exId, field, val) {
   saveState(); render();
 }
 function renderAssistScheme531(w, ex) {
+  if (ex.setType === 'timed') return `<div class="assist-scheme"><label><span>As many reps as you can in</span><select aria-label="Test length for ${escapeHtml(ex.name || 'this movement')}" onchange="setTimedLength('${w.id}','${ex.id}',this.value)">${options531([['300', '5 minutes'], ['600', '10 minutes']], String(timedSec(ex)))}</select></label></div>`;
   const hold = ex.setType === 'hold', box = (f, lbl) => `<label><span>${lbl}</span><input type="number" inputmode="numeric" min="1" aria-label="${lbl} for ${escapeHtml(ex.name || 'this movement')}" placeholder="\u2013" value="${ex.planned ? ex[f] : ''}" onchange="setAssistScheme531('${w.id}','${ex.id}','${f}',this.value)"></label>`;
   return `<div class="assist-scheme">${box('sets', 'Sets')}${hold ? '' : box('repMin', 'Reps from') + box('repMax', 'to')}</div>`;
 }
+function setTimedLength(workoutId, exId, val) { getRpExercise(getWorkout(workoutId), exId).timeSec = Number(val) || REP_TEST_SEC; saveState(); render(); }
 // Sets to lay out today: half on a light week or a deload.
 function assistSets531(workout, ex, cycle) {
   if (!ex.planned) return 1;
@@ -149,7 +164,7 @@ function assistTargetLine531(ex, entry, sets) {
 // What a 5/3/1 program still needs before it's ready: a training max per main lift, and accessories.
 function renderNeeds531(p) {
   const list = wpWorkouts(p).filter(is531Workout), names = a => a.map(w => `<button class="link-btn" onclick="editWorkout('${w.id}')">${escapeHtml(w.name.replace(/^.*: /, ''))}</button>`).join(', ');
-  const noMax = list.filter(w => mains531(w).some(ex => !ex.liftId || !tm531Lb(ex.liftId, shiftDate(todayStr(), 1)))), bareIn = s => list.filter(w => slots531(w).includes(s) && !Object.keys(ASSIST_531).some(c => assistOf531(w, c, s).length)), bare = bareIn('L1'), bareA = bareIn('A1');
+  const noMax = list.filter(w => mains531(w).some(ex => !ex.liftId || !tm531Lb(ex.liftId, shiftDate(todayStr(), 1)))), bareIn = s => list.filter(w => !(w.noAssist || []).includes(s) && slots531(w).includes(s) && !Object.keys(ASSIST_531).some(c => assistOf531(w, c, s).length)), bare = bareIn('L1'), bareA = bareIn('A1');
   const lines = [[noMax, 'Needs a training max'], [bare, 'No leader accessories yet'], [bareA, 'No anchor accessories yet']].filter(x => x[0].length);
   return lines.length ? `<div class="phase-cal-note" style="margin-bottom:8px;">${lines.map(([a, l]) => `${l}: ${names(a)}.`).join('<br>')}</div>` : '';
 }

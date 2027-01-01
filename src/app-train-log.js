@@ -374,6 +374,7 @@ function renderCardioLog(cardioId) {
       <div class="section-title" style="margin-top:6px;">${escapeHtml(cardio.name)}</div>`}
       <div class="subtle-label">SESSION ${cycle} &middot; ${escapeHtml(cardio.style || 'Cardio')}${cardio.programTag ? ' &middot; ' + cardio.programTag : ''}</div>
       ${prescriptionHtml}
+      ${cardio.hint ? `<div class="note-531" style="font-size:13px;">${escapeHtml(cardio.hint)}</div>` : ''}
       ${targetHtml}
       ${isInterval && cardio.rounds ? renderIntervalStartPanel(cardioId) : ''}
       <label class="field">
