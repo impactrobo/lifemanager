@@ -108,6 +108,11 @@ const eq = (got, want, why) => {
   eq(await page.evaluate(() => { put(A, '2026-06-15', { 0: [[100, 10, 3]] }, { adj: { [A.exercises[0].id]: 2 } }); return 1; }) && await sug('2026-06-18', 'Back', 'none'), [0, false, 'Already added 2 this week'], 'two a week');
   eq(await page.evaluate(() => { const lm = STATE.muscleLandmarks.Back, was = lm.mrv; lm.mrv = 13; delete findLogOn(A.id, '2026-06-15').log.rp.adj; const s = rpSuggest(R, B, { date: '2026-06-18' }, 'Back', 'none'); lm.mrv = was; return [s.add, s.why]; }), [0, 'You’re at your weekly limit'], 'the limit');
 
+  eq(await page.evaluate(() => {
+    const was = window.currentNutritionBlock, at = (diet, goal) => { window.currentNutritionBlock = () => diet && { kind: diet }; return rpGoalNow({ rp: { goal } }, '2026-06-15'); };
+    const out = [at('maintain', 'cut'), at('bulk', 'cut'), at('cut', 'bulk'), at('dietBreak', 'cut'), at(null, 'cut')]; window.currentNutritionBlock = was; return out;
+  }), ['maintain', 'bulk', 'bulk', 'cut', 'cut'], 'diet changed partway: the looser limit');
+
   // ---- 4 ----
   eq(await page.evaluate(() => {
     const t = (sets, rp) => { delete STATE.logs[logKey(2, A.id)]; const l = put(A, '2026-06-15', { 2: sets }, rp); return rpPerf(A, l, 2, 'Chest'); };

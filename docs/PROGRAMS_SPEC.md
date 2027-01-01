@@ -15,7 +15,8 @@ that run only. The user builds their own: **no pre-built RP templates for now** 
 - **RIR by hard week:** 3 weeks: 3,2,1. 7: 4,3,3,2,2,1,1. 9: 4,4,3,3,2,2,2,1,1. Pushed weeks 0. An exercise with
   its own RIR keeps it. "Coming back" option: starts low, never below 2 RIR, for a first program.
 - **Deload:** half sets and reps all week; half weight too in the second half of the week.
-- **Goal:** Cut / Maintain / Bulk per program, filled in from the diet Phase.
+- **Goal:** Cut / Maintain / Bulk per program, filled in from the diet Phase. If the diet changes partway, the looser
+  of the two limits applies, with no prompt or warning (decided 2027-01-01).
 - **CHECK-IN, a screen before the workout:** one soreness tap per muscle since it was last trained in any program
   (not sore / healed early / just in time / still sore). When sets should change, a dropdown opens with that
   muscle's exercises and - / + on each, best candidate marked. Only exercises already in
