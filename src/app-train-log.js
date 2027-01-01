@@ -485,6 +485,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const isHold = ex.setType === 'hold';
   const isNeg = ex.setType === 'negative';
   const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
+  const last = dl.on ? null : lastSameLoad(workout.id, entryKey, log, entry.sets.map((s, i) => s.weight !== '' && s.weight !== undefined ? s.weight
+    : isRing ? lastRingNotch(workout.id, entryKey, cycle, i) : isBand || isBW || needsSeed ? '' : effectiveLb), ex.resType || 'weight');
 
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
@@ -529,6 +531,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           : `<input type="number" inputmode="decimal" step="0.5" min="0" max="5" placeholder="RIR" value="${rirVal}"
           onchange="updateRpSet('${workout.id}','${entryKey}',${i},'rir',this.value)">`}
         <div></div>
+        ${last ? lastRepsMark(last.reps[i]) : ''}
       </div>
       ${entry.showTempo && !isHold ? `<div class="set-tempo-row"><span>Set ${i + 1} tempo</span>${renderTempoInput(`updateSetTempo('${workout.id}','${entryKey}',${i},this.value)`, s.tempo || '')}</div>` : ''}
     </div>`;
@@ -564,6 +567,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         </div>
         ${isBand && UI.bandEditorFor === entryKey ? renderBandEditor() : ''}
         ${setsHtml}
+        ${lastTotalLine(last, isHold ? 'sec' : '')}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: isHold ? '' : ex.tempo, perSetTempo: !isHold, negSec: isNeg ? negativeTargetSec(ex) : null })}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
           <button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>
@@ -1053,6 +1057,8 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
     // Tap the circle to log the set as written. Not an AMRAP (the real count matters), and not a reset
     // set until you've entered its weight.
     const canTap = repsVal === '' && !isAmrap && !(needsReset && wVal === '');
+    const amrapLb = needsReset ? resetAnchorLb : s.weight !== '' && s.weight !== undefined ? s.weight : targetLb;
+    const amrapLast = isAmrap ? lastAmrapAt(liftId, amrapLb, log) : null;
     let hitClass = '', hitMark = '&middot;';
     if (s.reps !== '' && s.reps !== undefined) {
       const r = Number(s.reps);
@@ -1073,7 +1079,9 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
           onchange="updateSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
         ${canTap ? `<button class="hit-mark" aria-label="Log set ${i + 1} as written" onclick="updateSet('${workout.id}','${entryKey}',${i},'reps',${targetReps})">${hitMark}</button>`
           : `<div class="hit-mark ${hitClass}">${hitMark}</div>`}
+        ${amrapLast ? lastRepsMark(amrapLast.reps) : ''}
       </div>
+      ${lastAmrapLine(amrapLast, amrapLb)}
     </div>`;
   }).join('');
 
@@ -1234,6 +1242,8 @@ function renderT3Block(workout, cycle, log, idx, name) {
   const totalReps = entry.sets.reduce((sum, s) => sum + (s.reps !== '' && s.reps !== undefined ? Number(s.reps) : 0), 0);
   const plates = T3_STAGE_TARGETS.map((tgt, i) => `<div class="plate ${i === t3StageIdx ? 'active' : ''}">${i+1}</div>`).join('');
   const achievement = computeT3Achievement(entry, stageTarget);
+  const last = dl.on ? null : lastSameLoad(workout.id, entryKey, log,
+    entry.sets.map(s => s.weight !== '' && s.weight !== undefined ? s.weight : needsSeed ? '' : effectiveLb), isRing ? 'ring' : 'weight');
 
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
@@ -1283,6 +1293,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
           ${isMyo ? 'style="border-color:var(--myo);"' : ''}
           onchange="updateSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
         <div class="hit-mark ${hitClass}">${hitMark}</div>
+        ${last ? lastRepsMark(last.reps[i]) : ''}
       </div>
     </div>`;
   }).join('');
@@ -1351,6 +1362,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isRing ? 'NOTCH' : 'WEIGHT'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">REPS</div><div></div>
         </div>
         ${setsHtml}
+        ${lastTotalLine(last)}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: tierTempo(workout, entryKey) })}
         <div style="margin: 2px 0 12px;">
           <div class="row" style="margin-bottom:4px;">

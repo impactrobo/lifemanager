@@ -11,6 +11,9 @@
 // STATE.tm531[liftId] = { weightLb, reps, pct, adjustments: [{id, fromDate, deltaLb}] }. SEPARATE from the
 // GZCL maxes: 5/3/1 wants 85% of what you can really do. TM = estimated 1RM x pct + adjustments dated
 // strictly before the session (the rule liftTmLb uses). It belongs to the lift, so two workouts share it.
+// Every weight comes off it, so set weights are fixed and it can't change mid-cycle: only after a cycle's
+// third week or a test week, by any amount, or in Builder between cycles (tmLock531). Missing required
+// reps puts a red ! on the lift, one per session, until the training max is changed (misses531).
 //
 // ---- Position ----
 // A plan is a list of weeks (weeks531). Where a session sits is the last session that COUNTED, plus
@@ -102,26 +105,26 @@ function plan531(raw) {
     blocks: { leader: block('leader'), anchor: block('anchor'), classic: block('classic') },
   };
 }
-// Every week of a plan, in order. tmUp: the training max is due to go up once this week is done.
-/** @returns {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, pr?: boolean, held?: string}[]} */
+// Every week of a plan, in order. tmUp: the training max can change once this week is done. step: week 0-2 of its cycle.
+/** @returns {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, step?: number, pr?: boolean, held?: string}[]} */
 function weeks531(plan) {
-  /** @type {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, pr?: boolean, held?: string}[]} */
+  /** @type {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, step?: number, pr?: boolean, held?: string}[]} */
   const out = [];
   const P = PLANS_531[plan.type], order = ORDERS_531[plan.order].weeks;
-  const cycle = (block, n, of, up) => order.forEach((wk, i) => out.push({
-    kind: 'work', block, wk, tmUp: up && i === 2,
+  const cycle = (block, n, of) => order.forEach((wk, i) => out.push({
+    kind: 'work', block, wk, tmUp: i === 2, step: i,
     pr: plan.order !== '351' || i !== 1,   // with 3/5/1, the 5s week is required reps only
     label: `${block === 'classic' ? 'Cycle' : block === 'leader' ? 'Leader' : 'Anchor'} ${of > 1 || block === 'classic' ? n + ' ' : ''}· ${WEEKS_531[wk].label}`,
   }));
   if (plan.type === 'classic') {
-    cycle('classic', 1, 2, true);
-    cycle('classic', 2, 2, false);
-    out.push({ kind: 'light', tmUp: true, label: 'Light week' });
+    cycle('classic', 1, 2);
+    cycle('classic', 2, 2);
+    out.push({ kind: 'light', label: 'Light week' });
     return out;
   }
-  for (let i = 1; i <= P.leaders; i++) cycle('leader', i, P.leaders, true);
+  for (let i = 1; i <= P.leaders; i++) cycle('leader', i, P.leaders);
   out.push({ kind: 'light', label: 'Light week' });
-  for (let i = 1; i <= P.anchors; i++) cycle('anchor', i, P.anchors, true);
+  for (let i = 1; i <= P.anchors; i++) cycle('anchor', i, P.anchors);
   out.push({ kind: 'test', label: 'Training max test' });
   return out;
 }
@@ -152,11 +155,13 @@ function tm531Lb(liftId, asOfDate) {
 function round531(lb) { return roundToIncrement(lb, STATE.rounding || 2.5); }
 // A new best set or % is a fresh start: the increases earned on the old one no longer apply.
 function updateTm531(liftId, field, val) {
+  if (tmLock531(liftId)) { render(); return; }
   const m = ensureTm531(liftId);
   if (field === 'weightLb') m.weightLb = val === '' ? 0 : Math.max(0, displayToLb(val));
   else if (field === 'reps') m.reps = Math.max(1, Math.round(Number(val) || 1));
   else m.pct = Math.min(95, Math.max(70, Math.round(Number(val) || 85)));
   m.adjustments = [];
+  m.changedAt = Date.now();
   saveState(); render();
 }
 // The best recent set worth estimating from: 10 reps or fewer, where the formula holds up.
@@ -166,8 +171,8 @@ function bestSet531(liftId, beforeDate) {
 }
 function useBestSet531(liftId) {
   const b = bestSet531(liftId);
-  if (!b) return;
-  Object.assign(ensureTm531(liftId), { weightLb: b.weightLb, reps: b.reps, adjustments: [] });
+  if (!b || tmLock531(liftId)) return;
+  Object.assign(ensureTm531(liftId), { weightLb: b.weightLb, reps: b.reps, adjustments: [], changedAt: Date.now() });
   saveState(); render();
 }
 // +5 lb upper / +10 lb lower (2.5 / 5 kg). A deadlift is filed under Back but is a lower-body lift here.
@@ -208,6 +213,42 @@ function nextCycle531(workoutId, ex) {
   return last ? last.cycle + 1 : 1;
 }
 
+// Every 5/3/1 use of a lift, in any workout.
+function usesOf531(liftId) {
+  return (STATE.workouts || []).flatMap(w => mains531(w).filter(ex => ex.liftId === liftId).map(ex => ({ w, ex })));
+}
+// The workout whose cycle is under way with this lift, or null if its training max is free to change.
+// A cycle left alone for four weeks has been dropped, and no longer holds the lift.
+function tmLock531(liftId) {
+  const use = usesOf531(liftId).find(({ w, ex }) => {
+    const c = nextCycle531(w.id, ex), last = last531(w.id, ex, c, false);
+    return last && daysBetween(last.log.date, todayStr()) < 28 && weeks531(plan531(ex.plan531))[pos531(w.id, ex, c)].step > 0;
+  });
+  return use ? use.w : null;
+}
+// Sessions since the training max last changed in which a main set fell short of its required reps,
+// newest first. Extra sets and Jokers aren't required, and a phase deload doesn't count.
+function misses531(liftId) {
+  const m = tm531Of(liftId);
+  if (!m) return [];
+  const since = (m.adjustments || []).reduce((t, a) => Math.max(t, a.at || 0), m.changedAt || 0), out = [];
+  usesOf531(liftId).forEach(({ w, ex }) => logsForWorkout(w.id).forEach(({ cycle }) => {
+    const log = STATE.logs[logKey(cycle, w.id)], entry = log.entries && log.entries[ex.id];
+    if (!entry || !hasReps531(entry) || logIsDeload(log)) return;
+    if ((entry.at531 || Date.parse(log.date)) < since) return;
+    const s = session531(w, ex, cycle);
+    const short = ofKind531(entry, 'm').filter((x, i) => isLogged531(x) && s.main[i] && Number(x.reps) < s.main[i].reps).pop();
+    if (short) out.push({ key: logKey(cycle, w.id), date: log.date, set: short });
+  }));
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+// Oldest first. The session you're looking at is solid red; ones carried from other sessions are faded.
+function missMark531(misses, key) {
+  const n = misses.length;
+  return n ? `<span class="miss-531" role="img" aria-label="Missed required reps in ${n} session${n === 1 ? '' : 's'}">${
+    misses.slice(0, 6).reverse().map(x => `<span${x.key === key ? '' : ' class="old"'}>!</span>`).join('')}</span>` : '';
+}
+
 // Everything one session asks of one lift. A past session keeps the plan it was done under.
 function session531(workout, ex, cycle) {
   const log = STATE.logs[logKey(cycle, workout.id)];
@@ -219,7 +260,7 @@ function session531(workout, ex, cycle) {
   const pos = (done && entry.pos531 !== undefined ? entry.pos531 : pos531(workout.id, ex, cycle)) % wks.length;
   const planned = wks[pos];
   const deload = workoutDeloadState(cycle, workout.id).on;
-  /** @type {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, pr?: boolean, held?: string}} */
+  /** @type {{kind: string, label: string, block?: string, wk?: string, tmUp?: boolean, step?: number, pr?: boolean, held?: string}} */
   const week = deload && planned.kind !== 'light' ? { kind: 'light', label: 'Light week', held: planned.label } : planned;
   const tm = tm531Lb(ex.liftId, date);
   const at = (pct, lb) => lb === null ? null : round531(lb * pct / 100);
@@ -277,6 +318,8 @@ function syncRows531(entry, s) {
   x.forEach(r => { if (isLogged531(r)) return; if (s.extra && s.extra.liftId) r.liftId = s.extra.liftId; else delete r.liftId; });
   entry.sets = fit('m', s.main.length).concat(ofKind531(entry, 'j'), x);
 }
+// A set taken for as many reps as you have: the PR set, a Pyramid's last set, or the test at 100%.
+function isMax531(s, t) { return !!t && (!!t.plus || (s.week.kind === 'test' && t.pct === 100)); }
 // What a row shows before you type: {lb, show, reps}.
 function rowTarget531(entry, s, idx) {
   const row = entry.sets[idx], n = entry.sets.slice(0, idx).filter(x => x.k === row.k).length;
@@ -289,14 +332,18 @@ function rowTarget531(entry, s, idx) {
     return { lb: Math.max(round531(from * 1.05), from + (STATE.rounding || 2.5)), show: '1–3', reps: 1 };
   }
   if (!s.extra) return null;
-  const t = s.extra.rows[Math.min(n, s.extra.rows.length - 1)];
-  // Change one extra set's weight and the rest of the block follows it.
-  const prev = s.extra.same && entry.sets.slice(0, idx).reverse().find(x => x.k === 'x' && isLogged531(x) && x.weight !== '');
-  return prev ? Object.assign({}, t, { lb: Number(prev.weight) }) : t;
+  return s.extra.rows[Math.min(n, s.extra.rows.length - 1)];
 }
 
-// ---- Training max: what a finished session suggests ----
-// Never applied for you. null = nothing to say; otherwise {dir: 'up'|'down'|'hold', deltaLb, note}.
+// ---- Training max: what a finished session offers ----
+// After a cycle's last week or a test week. Never applied for you, and the amount is yours to change.
+// backLb: three cycles' worth of raises, offered when required reps were missed. Forever's answer to a
+// stalled lift is to back up three cycles, but it never defines a stall, so any flag offers it.
+// null = nothing to say; otherwise {deltaLb, note, backLb?}, where no deltaLb means there's nothing to change.
+function lowerTm531(liftId, set, tm) {
+  const pct = (Number(tm531Of(liftId).pct) || 85) / 100, r = Number(set.reps);
+  return Math.min(round531(r ? est531(Number(set.weight) || tm, r) * pct : tm * 0.9), round531(tm) - (STATE.rounding || 2.5));
+}
 function suggest531(workout, ex, cycle) {
   const log = STATE.logs[logKey(cycle, workout.id)], entry = log && log.entries[ex.id];
   if (!entry || entry.pos531 === undefined || !ex.liftId) return null;
@@ -305,28 +352,27 @@ function suggest531(workout, ex, cycle) {
   const s = session531(workout, ex, cycle), tm = s.tm;
   const m = ofKind531(entry, 'm');
   if (tm === null || m.length < s.main.length || !m.every(isLogged531)) return null;
-  const step = step531Lb(ex.liftId);
   if (s.week.kind === 'test') {
     const top = m[m.length - 1], r = Number(top.reps), need = testReps531(ex.liftId);
-    if (r >= need) return { dir: 'hold', note: `${r} good reps at 100%. Your training max is right, so carry on.` };
-    const pct = (Number(tm531Of(ex.liftId).pct) || 85) / 100;
-    const to = Math.min(round531(r ? est531(Number(top.weight) || tm, r) * pct : tm * 0.9), round531(tm) - (STATE.rounding || 2.5));
-    return { dir: 'down', deltaLb: to - tm, note: `${r} of ${need} reps at 100%. That training max is too heavy; lower it to ${fmtWeight(to)} ${weightUnitLabel()}.` };
+    if (r >= need) return { note: `${r} good reps at 100%. Your training max is right, so carry on.` };
+    return { deltaLb: lowerTm531(ex.liftId, top, tm) - tm, note: `${r} of ${need} reps at 100%. That training max is too heavy.` };
   }
   if (!s.week.tmUp) return null;
-  if (s.week.kind === 'work' && s.main.some((t, i) => Number(m[i].reps) < t.reps)) {
-    return { dir: 'hold', note: 'You missed required reps this week, so hold the training max where it is.' };
-  }
-  // The lift's training max is shared: a second workout finishing the same cycle doesn't raise it twice.
-  const near = (tm531Of(ex.liftId).adjustments || []).find(a => a.deltaLb > 0 && a.id !== entry.tmAdjId && Math.abs(daysBetween(a.fromDate, log.date)) < 10);
-  if (near) return { dir: 'hold', note: 'Already raised for this cycle from another workout.' };
-  return { dir: 'up', deltaLb: step, note: 'Cycle done. Raise the training max for next time?' };
+  // The lift's training max is shared: a second workout finishing the same cycle doesn't change it twice.
+  const near = (tm531Of(ex.liftId).adjustments || []).find(a => a.id !== entry.tmAdjId && Math.abs(daysBetween(a.fromDate, log.date)) < 10);
+  if (near) return { note: 'Already changed for this cycle from another workout.' };
+  const miss = misses531(ex.liftId);
+  if (miss.length) return { backLb: -3 * step531Lb(ex.liftId), deltaLb: lowerTm531(ex.liftId, miss[0].set, tm) - tm, note: `Cycle done, with required reps missed in ${miss.length} session${miss.length === 1 ? '' : 's'}. Lower the training max?` };
+  return { deltaLb: step531Lb(ex.liftId), note: 'Cycle done. Change the training max for next time?' };
 }
-function applyTm531(workoutId, exId, cycle) {
+function applyTm531(workoutId, exId, cycle, typed) {
   const w = getWorkout(workoutId), ex = getRpExercise(w, exId), sg = suggest531(w, ex, cycle);
   const log = STATE.logs[logKey(cycle, workoutId)], entry = log && log.entries[exId];
   if (!sg || !sg.deltaLb || !entry || entry.tmAdjId) return;
-  const adj = { id: uid(), fromDate: log.date, deltaLb: sg.deltaLb };
+  const deltaLb = typed === undefined ? sg.deltaLb : displayToLb(typed);
+  if (!deltaLb) { showToast('Enter how much to change it by, or tap HOLD'); return; }
+  if (tm531Lb(ex.liftId, log.date) + deltaLb <= 0) { showToast('That would take the training max below zero'); return; }
+  const adj = { id: uid(), fromDate: log.date, deltaLb, at: Date.now() };
   ensureTm531(ex.liftId).adjustments.push(adj);
   entry.tmAdjId = adj.id; entry.tmDeltaLb = adj.deltaLb; delete entry.tmSkip;
   saveState(); render();
@@ -354,14 +400,17 @@ function renderTmBox531(workout, ex, cycle, earlier) {
       <div><div class="sugtext">Training max, from next workout</div><div class="sugval">${signed(entry.tmDeltaLb)}</div></div>
       <button class="btn btn-sm" onclick="undoTm531(${args})">UNDO</button></div>`;
   }
-  if (sg.dir === 'hold') return earlier ? '' : `<div class="note-531">${sg.note}</div>`;
+  if (!sg.deltaLb) return earlier ? '' : `<div class="note-531">${sg.note}</div>`;
   if (entry.tmSkip) return earlier ? '' : `<div class="note-531">Training max held. <button class="btn btn-ghost btn-sm" onclick="skipTm531(${args},false)">CHANGE</button></div>`;
+  const id = `tm531_${workout.id}_${ex.id}`;
   return `<div class="suggestion-box tm-box-531">
-      <div><div class="sugtext">${earlier ? 'From last time: ' : ''}${sg.note}</div><div class="sugval">${signed(sg.deltaLb)}</div></div>
-      <div class="tm-box-531-btns">
-        <button class="btn btn-good btn-sm" onclick="applyTm531(${args})">${sg.dir === 'up' ? 'RAISE' : 'LOWER'}</button>
+      <div class="sugtext">${earlier ? 'From last time: ' : ''}${sg.note}</div>
+      <div class="tm-box-531-row">
+        <input type="number" step="0.5" id="${id}" aria-label="Training max change, ${weightUnitLabel()}" value="${fmt(Number(lbToDisplay(sg.deltaLb)), 1)}"> <span>${weightUnitLabel()}</span>
+        <button class="btn btn-good btn-sm" onclick="applyTm531(${args}, inputVal('${id}'))">APPLY</button>
         <button class="btn btn-ghost btn-sm" onclick="skipTm531(${args},true)">HOLD</button>
-      </div></div>`;
+      </div>${sg.backLb ? `
+      <button class="btn btn-sm tm-back-531" onclick="applyTm531(${args}, ${Number(lbToDisplay(sg.backLb))})">BACK UP 3 CYCLES (${signed(sg.backLb)})</button>` : ''}</div>`;
 }
 
 // ---- Logging a main lift ----
@@ -378,6 +427,7 @@ function write531(workoutId, exId, idx, field, value) {
   // Logging reps saves the weight the box was showing.
   if (row.weight === '' && t && t.lb !== null) row.weight = t.lb;
   entry.pos531 = s.pos;
+  if (!entry.at531) entry.at531 = Date.now();
   entry.plan531 = JSON.parse(JSON.stringify(s.plan));
   return wasBlank;
 }
@@ -411,12 +461,13 @@ function add531Extra(workoutId, exId, by) {
   saveState(); render();
 }
 // What beats your best: the reps at today's weight that top your best estimated max.
-function prLine531(s) {
+// The estimate skips sets over 10 reps, so once there's a real count at this weight, that speaks instead.
+function prLine531(s, log) {
   const t = s.main.find(x => x.plus);
   if (!t || t.lb === null || !t.lb) return '';
   const best = bestSet531(s.liftId, s.date), cap = s.block.cap;
   const capTxt = cap ? ` Stop at ${cap}.` : ' Leave 1–2 reps in the tank.';
-  if (!best) return `<div class="note-531">PR set: as many good reps as you have.${capTxt}</div>`;
+  if (!best || lastAmrapAt(s.liftId, t.lb, log)) return `<div class="note-531">PR set: as many good reps as you have.${capTxt}</div>`;
   let r = t.reps;
   while (r < 30 && est531(t.lb, r) <= est531(best.weightLb, best.reps)) r++;
   const beat = cap && r > cap ? `your best is ${fmtWeight(best.weightLb)} × ${best.reps}` : `${r} reps beats your best (${fmtWeight(best.weightLb)} × ${best.reps})`;
@@ -433,12 +484,24 @@ function renderSetRow531(workout, ex, entry, s, idx) {
   const mark = logged ? `<div class="hit-mark ${ok ? 'hit' : 'miss'}">${ok ? '&#10003;' : '&#10007;'}</div>`
     : t.plus || row.k === 'j' ? '<div class="hit-mark">&middot;</div>'
     : `<button class="hit-mark" aria-label="Log ${name} as written" onclick="hit531Set(${call},${t.reps})">&middot;</button>`;
+  const last = row.k !== 'j' && isMax531(s, t) ? lastAmrapAt(row.liftId || ex.liftId, wt, STATE.logs[logKey(trainCycle(), workout.id)] || {}) : null;
   return `<div class="set-row">
     <div class="setnum">${row.k === 'j' ? 'J' + n : n}</div>
-    <input type="number" inputmode="decimal" step="0.5" placeholder="wt" aria-label="Weight, ${name}" value="${wt === null || wt === undefined || wt === '' ? '' : fmt(lbToDisplay(wt), 1)}" onchange="update531Set(${call},'weight',this.value)">
+    <input type="number" inputmode="decimal" step="0.5" placeholder="wt" aria-label="Weight, ${name}" ${/* Off the training max, so fixed. Jokers go by feel. */ row.k !== 'j' && t.lb !== null ? 'readonly' : ''} value="${wt === null || wt === undefined || wt === '' ? '' : fmt(lbToDisplay(wt), 1)}" onchange="update531Set(${call},'weight',this.value)">
     <input type="number" inputmode="numeric" min="0" step="1" placeholder="${t.show}" aria-label="Reps, ${name}" value="${logged ? row.reps : ''}"
       ${t.plus ? 'style="border-color:var(--accent);"' : ''} onchange="update531Set(${call},'reps',this.value)">
-    ${mark}</div>`;
+    ${mark}${last ? lastRepsMark(last.reps) : ''}</div>${lastAmrapLine(last, wt)}`;
+}
+// Warm-up weights, to read and not to log: nothing here counts as a set. Closed until you tap it.
+const WARMUP_531 = [[40, 5], [50, 5], [60, 3]];
+function toggleWarm531(key) { if (!VIEW.warm531.delete(key)) VIEW.warm531.add(key); render(); }
+function renderWarm531(workout, ex, cycle, s) {
+  if (!s.tm || !s.main.length || s.main[0].pct <= 60) return '';   // the easy light week IS these weights
+  const key = logKey(cycle, workout.id) + ':' + ex.id, open = VIEW.warm531.has(key);
+  return `<div class="warm-531">
+      <button class="warm-531-head" aria-expanded="${open}" onclick="toggleWarm531('${key}')">WARM-UP <span>40 / 50 / 60%</span><b>${open ? '&#9650;' : '&#9660;'}</b></button>
+      ${open ? `<div class="warm-531-rows">${WARMUP_531.map(([pct, reps]) => `<div><span>${pct}%</span><b>${fmt(Number(lbToDisplay(round531(s.tm * pct / 100))), 1)} ${weightUnitLabel()}</b><span>&times; ${reps}</span></div>`).join('')}</div>` : ''}
+    </div>`;
 }
 function muscleTag531(ex) {
   return ex.muscle ? ` <span style="background:${muscleColor(ex.muscle)}; color:#1a1a1a; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; margin-left:4px;">${escapeHtml(ex.muscle)}</span>` : '';
@@ -458,6 +521,7 @@ function render531Block(workout, cycle, log, ex) {
   const mainDone = ofKind531(entry, 'm').every(isLogged531), jokers = ofKind531(entry, 'j');
   const prev = last531(workout.id, ex, cycle, true);
   const ids = `'${workout.id}','${ex.id}'`;
+  const misses = ex.liftId ? misses531(ex.liftId) : [], missed = misses.length;
   const x = s.extra;
   const xReps = repSum531(ofKind531(entry, 'x'));
   const xHead = !x ? '' : x.total ? `${xReps} of ${x.total} reps` : x.same ? `${x.rows.length} × ${x.rows[0].show}` : 'back down';
@@ -465,7 +529,7 @@ function render531Block(workout, cycle, log, ex) {
     <div class="tier-block block-531${exBlockClass(workout.id, ex.id, tally, p.total)}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, ex.id, `<div>
-          <div class="tname">${escapeHtml(ex.name || 'No lift picked')}</div>
+          <div class="tname">${escapeHtml(ex.name || 'No lift picked')} ${missMark531(misses, logKey(cycle, workout.id))}</div>
           <div class="tmove">5/3/1${muscleTag531(ex)}</div></div>`, tally, p.total)}
       </div>
       ${exBlockCollapsed(workout.id, ex.id) ? '' : `
@@ -475,9 +539,11 @@ function render531Block(workout, cycle, log, ex) {
           s.tm !== null ? ` &middot; training max <span class="tv">${fmtWeight(s.tm)} ${unit}</span>` : ''}</div>
         ${s.week.held ? `<div class="note-531">${s.week.held} waits until after the deload.</div>` : ''}
         ${s.week.kind === 'test' ? `<div class="note-531">Aim for ${testReps531(ex.liftId)} good reps at 100%. Fewer means the training max is too heavy.</div>` : ''}
+        ${missed && !(suggest531(workout, ex, cycle) || {}).deltaLb ? `<div class="note-531 miss-note-531">Required reps missed in ${missed} session${missed === 1 ? '' : 's'}. You can lower the training max once this cycle is done.</div>` : ''}
         ${prev && !hasReps531(entry) ? renderTmBox531(workout, ex, prev.cycle, true) : ''}
         ${s.tm === null ? (ex.liftId ? renderTmEditor531(ex.liftId) : `<div class="note-531">Pick a lift for this in Builder.</div>`) : ''}
-        ${prLine531(s)}
+        ${prLine531(s, log)}
+        ${renderWarm531(workout, ex, cycle, s)}
         <div class="sets-531">MAIN SETS <span>${s.main.map(t => t.pct).join(' / ')}%</span></div>
         ${html('m')}
         ${html('j')}
@@ -492,6 +558,85 @@ function render531Block(workout, cycle, log, ex) {
             ${entry.xMore ? `<button class="btn btn-ghost btn-sm" onclick="add531Extra(${ids},-1)">&minus; SET</button>` : ''}</div>` : ''}
         ${renderSetExtrasFooter(workout.id, ex.id, entry, {})}
         ${hasReps531(entry) ? renderTmBox531(workout, ex, cycle, false) : ''}
+      </div>`}
+    </div>`;
+}
+
+// ---- Lead-ins: jumps and throws before lifting, if you want them ----
+// Not a warm-up and not an accessory: a few explosive reps between the two. workout.leadIns is
+// [{key, sets, reps}], empty to start. Each logs under 'lead_<key>', so none of it reaches volume, PRs
+// or the exercise limit. Amounts are Forever's, where it gives one.
+const LEADINS_531 = {
+  box: { label: 'Box jump', group: 'Jumps', sets: 3, reps: 5, hint: 'Box about 80–90% of your best. Land soft, step down.' },
+  long: { label: 'Standing long jump', group: 'Jumps', sets: 5, reps: 3, hint: 'Stick each landing.' },
+  overhead: { label: 'Overhead throw', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Ball overhead, throw forward with your whole body.' },
+  backward: { label: 'Backward throw', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Ball between your legs, throw it back over your head.' },
+  chest: { label: 'Chest pass', group: 'Medicine ball throws', sets: 3, reps: 5, hint: 'Jump into it; your feet leave the ground.' },
+  hurdle: { label: 'Standing hurdle jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Harder landing than a box jump.' },
+  triple: { label: 'Standing triple jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Quick off the ground; stick the last one.' },
+  boundbox: { label: 'Bounding box jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'Hard on ankles and knees. 15 landings at most.' },
+  boundhurdle: { label: 'Bounding hurdle jump', group: 'Advanced jumps', sets: 3, reps: 3, hint: 'The hardest one. Most people never need it.' },
+};
+function leadIns531(w) { return ((w && w.leadIns) || []).filter(x => x && LEADINS_531[x.key]); }
+function leadKey531(x) { return 'lead_' + x.key; }
+function add531LeadIn(workoutId, key) {
+  const w = getWorkout(workoutId), d = LEADINS_531[key];
+  if (!w || !d || leadIns531(w).some(x => x.key === key)) return;
+  w.leadIns = leadIns531(w).concat({ key, sets: d.sets, reps: d.reps });
+  saveState(); render();
+}
+function remove531LeadIn(workoutId, key) {
+  const w = getWorkout(workoutId);
+  w.leadIns = leadIns531(w).filter(x => x.key !== key);
+  saveState(); render();
+}
+function update531LeadIn(workoutId, key, field, val) {
+  const x = leadIns531(getWorkout(workoutId)).find(l => l.key === key);
+  if (x) x[field] = Math.min(field === 'sets' ? 8 : 10, Math.max(1, Math.round(Number(val) || 1)));
+  saveState(); render();
+}
+function renderLeadInEditor531(w) {
+  const on = leadIns531(w), total = on.reduce((n, x) => n + x.sets * x.reps, 0);
+  const groups = [...new Set(Object.values(LEADINS_531).map(d => d.group))];
+  return `<div class="panel">
+      <div class="sets-531" style="margin-top:0;">JUMPS / THROWS <span>optional, before you lift</span></div>
+      ${on.map(x => { const d = LEADINS_531[x.key], num = (f, name) => `<input type="number" inputmode="numeric" min="1" step="1" aria-label="${name}, ${d.label}" value="${x[f]}" onchange="update531LeadIn('${w.id}','${x.key}','${f}',this.value)">`;
+        return `<div class="lead-edit-531"><b>${d.label}</b>${num('sets', 'Sets')}<span>&times;</span>${num('reps', 'Reps')}
+          <button class="btn btn-ghost btn-sm" aria-label="Remove ${d.label}" onclick="remove531LeadIn('${w.id}','${x.key}')">&#10005;</button></div>`; }).join('')}
+      <select aria-label="Add a jump or throw" onchange="add531LeadIn('${w.id}',this.value)">
+        <option value="">${on.length ? '+ Add another' : 'None'}</option>
+        ${groups.map(g => { const left = Object.keys(LEADINS_531).filter(k => LEADINS_531[k].group === g && !on.some(x => x.key === k));
+          return left.length ? `<optgroup label="${g}">${left.map(k => `<option value="${k}">${LEADINS_531[k].label}</option>`).join('')}</optgroup>` : ''; }).join('')}
+      </select>
+      ${on.length ? `<div class="note-531" style="margin:8px 0 0;">${total} reps a workout. Aim for 10–20 in all.</div>` : ''}
+    </div>`;
+}
+// One circle per set: tap to log it, tap again to take it back.
+function toggleLeadSet531(workoutId, key, idx) {
+  const log = getRpLog(trainCycle(), workoutId), x = leadIns531(getWorkout(workoutId)).find(l => l.key === key);
+  if (!x) return;
+  stampDeloadOnLog(log, workoutId);
+  const entry = log.entries[leadKey531(x)] || (log.entries[leadKey531(x)] = { sets: [] });
+  while (entry.sets.length <= idx) entry.sets.push({ weight: '', reps: '' });
+  entry.sets[idx].reps = isLogged531(entry.sets[idx]) ? '' : x.reps;
+  saveState(); render();
+}
+function renderLeadInBlock531(workout, log) {
+  const on = leadIns531(workout);
+  if (!on.length) return '';
+  const setsOf = x => ((log.entries[leadKey531(x)] || {}).sets || []);
+  const tally = { sets: on.flatMap(x => setsOf(x).filter(isLogged531)) }, owed = on.reduce((n, x) => n + x.sets, 0);
+  return `<div class="tier-block block-531${exBlockClass(workout.id, 'lead', tally, owed)}">
+      <div class="tier-head done-keep">
+        ${exBlockHead(workout.id, 'lead', `<div><div class="tname">JUMPS / THROWS</div>
+          <div class="tmove">After your general warm-up, before you lift</div></div>`, tally, owed, { sub: true })}
+      </div>
+      ${exBlockCollapsed(workout.id, 'lead') ? '' : `<div class="tier-body">
+        ${on.map(x => { const d = LEADINS_531[x.key], sets = setsOf(x);
+          return `<div class="lead-531"><div><b>${d.label}</b> &middot; ${x.sets} &times; ${x.reps}<div class="note-531">${d.hint}</div></div>
+            <div class="set-row lead-531-sets">${Array.from({ length: Math.max(x.sets, sets.length) }, (_, i) => { const done = !!sets[i] && isLogged531(sets[i]);
+              return `<button class="hit-mark ${done ? 'hit' : ''}" aria-pressed="${done}" aria-label="${d.label}, set ${i + 1}" onclick="toggleLeadSet531('${workout.id}','${x.key}',${i})">${done ? '&#10003;' : i + 1}</button>`; }).join('')}</div></div>`; }).join('')}
+        <div class="note-531">Fast and explosive, with full rest between sets.</div>
       </div>`}
     </div>`;
 }
@@ -548,6 +693,7 @@ function renderAssistMove531(workout, cycle, log, ex) {
   const entry = log.entries[ex.id] || (log.entries[ex.id] = { sets: [{ weight: '', reps: '', rir: '' }], applied: false });
   const sub = asSub531(ex), res = sub.resType, hold = sub.hold, ids = `'${workout.id}','${ex.id}'`;
   const running = HOLD_TIMER && !HOLD_TIMER.sub && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === ex.id ? HOLD_TIMER.idx : -1;
+  const last = ex.liftId ? lastSameLoad(workout.id, ex.id, log, entry.sets.map((r, i) => r.weight !== '' && r.weight !== undefined ? r.weight : subLastLoad(sub, log, i)), res) : null;
   const rows = entry.sets.map((r, i) => {
     const own = r.weight !== '' && r.weight !== undefined ? r.weight : '', wt = own !== '' ? own : subLastLoad(sub, log, i);
     const on = `updateAssist531(${ids},${i},'weight',this.value)`;
@@ -558,12 +704,13 @@ function renderAssistMove531(workout, cycle, log, ex) {
     return `<div class="set-row"><div class="setnum">${i + 1}</div>${wInput}
       <input type="number" inputmode="numeric" min="0" step="1" placeholder="${hold ? 'sec' : 'reps'}" aria-label="${hold ? 'Seconds' : 'Reps'}, set ${i + 1}" value="${isLogged531(r) ? r.reps : ''}" onchange="updateAssist531(${ids},${i},'reps',this.value)">
       ${hold ? `<button class="btn btn-ghost btn-sm hold-btn${running === i ? ' running' : ''}" aria-label="${running === i ? 'Stop' : 'Start'} hold timer, set ${i + 1}" onclick="${running === i ? 'stopHoldTimerEarly()' : `startHoldTimer(${ids},${i})`}">${running === i ? '&#9632;' : '&#9654;'}</button>`
-      : `<div class="hit-mark ${isLogged531(r) ? 'hit' : ''}">${isLogged531(r) ? '&#10003;' : '&middot;'}</div>`}</div>`;
+      : `<div class="hit-mark ${isLogged531(r) ? 'hit' : ''}">${isLogged531(r) ? '&#10003;' : '&middot;'}</div>`}${last ? lastRepsMark(last.reps[i]) : ''}</div>`;
   }).join('');
   return `<div class="assist-move-531">
     <div class="row" style="margin-bottom:4px;"><b>${escapeHtml(ex.name || 'No movement picked')}</b>${exSubButton(workout.id, ex.id, entry)}</div>
-    ${ex.liftId ? `<div class="target-line">${subLastLine(sub, log)}</div>` : ''}
+    ${ex.liftId && !last ? `<div class="target-line">${subLastLine(sub, log)}</div>` : ''}
     ${rows}
+    ${lastTotalLine(last, hold ? 'sec' : '')}
     <div class="btns-531">
       <button class="btn btn-ghost btn-sm" onclick="addAssistSet531(${ids},false)">+ SET</button>
       ${hasReps531(entry) && !hold ? `<button class="btn btn-ghost btn-sm" onclick="addAssistSet531(${ids},true)">${icon('repeat')} SAME AGAIN</button>` : ''}
@@ -587,14 +734,15 @@ function renderAssistBlock531(workout, cycle, log, cat) {
     </div>`;
 }
 function render531LogBlocks(workout, cycle, log) {
-  return mains531(workout).map(ex => render531Block(workout, cycle, log, ex)).join('')
+  return renderLeadInBlock531(workout, log) + mains531(workout).map(ex => render531Block(workout, cycle, log, ex)).join('')
     + Object.keys(ASSIST_531).map(cat => renderAssistBlock531(workout, cycle, log, cat)).join('');
 }
-// The blocks on the log screen: one per main lift, one per accessory category in use.
+// The blocks on the log screen: any lead-ins, one per main lift, one per accessory category in use.
 function blockKeys531(w) {
-  return mains531(w).map(e => e.id).concat(Object.keys(ASSIST_531).filter(c => assistOf531(w, c).length).map(assistKey531));
+  return (leadIns531(w).length ? ['lead'] : []).concat(mains531(w).map(e => e.id), Object.keys(ASSIST_531).filter(c => assistOf531(w, c).length).map(assistKey531));
 }
 // Any one movement covers its category, so skipping the others doesn't leave the workout unfinished.
+// Lead-ins are optional, so they don't count either way.
 function completion531(log, w) {
   const units = mains531(w).map(ex => [ex]).concat(Object.keys(ASSIST_531).map(c => assistOf531(w, c)).filter(l => l.length));
   const n = units.filter(u => u.some(ex => entryOrSubHasReps(log, ex.id))).length;
@@ -651,10 +799,11 @@ function update531BlockField(workoutId, exId, block, field, val) {
 }
 function renderTmEditor531(liftId) {
   const m = tm531All()[liftId] || { weightLb: 0, reps: 1, pct: 85 }, tm = tm531Lb(liftId, shiftDate(todayStr(), 1)), unit = weightUnitLabel();
-  const best = bestSet531(liftId), offer = best && !(best.weightLb === m.weightLb && best.reps === m.reps);
-  const field = (lbl, attrs, name) => `<label class="field"><span class="lbl">${lbl}</span><input type="number" ${attrs} onchange="updateTm531('${liftId}','${name}',this.value)"></label>`;
+  const lock = tmLock531(liftId), misses = misses531(liftId);
+  const best = bestSet531(liftId), offer = !lock && best && !(best.weightLb === m.weightLb && best.reps === m.reps);
+  const field = (lbl, attrs, name) => `<label class="field"><span class="lbl">${lbl}</span><input type="number" ${attrs} ${lock ? 'disabled' : ''} onchange="updateTm531('${liftId}','${name}',this.value)"></label>`;
   return `<div class="tm-531">
-    <div class="row" style="margin-bottom:6px;"><span class="subtle-label" style="margin:0;">TRAINING MAX</span>
+    <div class="row" style="margin-bottom:6px;"><span class="subtle-label" style="margin:0;">TRAINING MAX ${missMark531(misses)}</span>
       <b class="mono">${tm === null ? '&mdash;' : fmtWeight(tm) + ' ' + unit}</b></div>
     <div class="grid-531 g3">
       ${field(`Best set (${unit})`, `inputmode="decimal" step="0.5" placeholder="0" value="${m.weightLb ? fmt(lbToDisplay(m.weightLb), 1) : ''}"`, 'weightLb')}
@@ -662,6 +811,7 @@ function renderTmEditor531(liftId) {
       ${field('Use %', `inputmode="numeric" min="70" max="95" step="1" value="${m.pct}"`, 'pct')}
     </div>
     <div class="note-531">${tm === null ? 'Enter a recent hard set. Training weights come from a percentage of it.' : `Estimated max ${fmtWeight(est531(m.weightLb, m.reps))} ${unit}.`}</div>
+    ${lock ? `<div class="note-531">Fixed until this cycle ends in ${escapeHtml(lock.name)}. To start over, set its Next up to the first week of a cycle.</div>` : ''}
     ${offer ? `<button class="btn btn-ghost btn-sm" onclick="useBestSet531('${liftId}')">USE MY BEST: ${fmtWeight(best.weightLb)} × ${best.reps}</button>` : ''}
   </div>`;
 }
@@ -727,6 +877,7 @@ function render531Editor(w) {
   const mains = mains531(w);
   return `
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
+    ${renderLeadInEditor531(w)}
     ${mains.map(ex => render531Card(w, ex)).join('')}
     ${mains.length < MAX_531_MAINS ? `<button class="btn btn-ghost btn-sm" style="margin-bottom:14px;" onclick="add531Main('${w.id}')">+ ADD MAIN LIFT</button>` : ''}
     <div class="sets-531">ACCESSORIES <span>mix any movements to reach each total</span></div>

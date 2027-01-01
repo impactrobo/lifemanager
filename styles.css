@@ -517,6 +517,10 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
 .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 34px; gap: 8px; align-items: center; margin-bottom: 6px; }
 .set-row-rp { display: grid; grid-template-columns: 24px 1fr 1fr 0.7fr 30px; gap: 6px; align-items: center; margin-bottom: 6px; }
 .set-row-rp input { text-align: center; }
+/* Last time's reps at this weight. Out of flow, over the reps column, so the row's grid is untouched. */
+.set-row, .set-row-rp { position: relative; }
+.last-reps { position: absolute; grid-column: 3 / 4; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
+.last-total { font-size: 12px; color: var(--text-faint); margin: 2px 0 8px; }
 .set-row .setnum { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); text-align: center; }
 .set-row input { text-align: center; }
 .set-row .amrap-tag { font-size: 9px; color: var(--accent); font-weight: 700; text-align: center; }
@@ -4071,6 +4075,19 @@ textarea.tmpl-input { line-height: 1.5; }
 /* ---- 5/3/1 (app-531.js) ---- */
 .sets-531 { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); margin: 12px 0 8px; }
 .sets-531 span { font-weight: 500; letter-spacing: 0; color: var(--text-faint); margin-left: 4px; }
+.warm-531 { border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; }
+.warm-531-head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 0 12px; background: none; border: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); }
+.warm-531-head span { font-weight: 500; letter-spacing: 0; color: var(--text-faint); }
+.warm-531-head b { margin-left: auto; }
+.warm-531-rows { padding: 0 12px 8px; }
+.warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
+.warm-531-rows span { color: var(--text-dim); }
+.lead-531 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+.lead-531-sets { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; margin: 0; }
+.lead-531-sets .hit-mark { width: 34px; height: 34px; cursor: pointer; }
+.lead-edit-531 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+.lead-edit-531 b { flex: 1; }
+.lead-edit-531 input { width: 52px; text-align: center; }
 .note-531 { font-size: 11px; line-height: 1.5; color: var(--text-dim); margin: 0 0 8px; }
 .btns-531 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
 .btns-531 span { font-size: 11px; color: var(--text-faint); }
@@ -4084,4 +4101,10 @@ textarea.tmpl-input { line-height: 1.5; }
 .assist-target-531 { font-size: 11px; color: var(--text-dim); text-align: right; flex: none; }
 .assist-target-531 input { width: 84px; text-align: center; display: block; margin-top: 2px; }
 .tm-box-531 { margin-bottom: 10px; }
-.tm-box-531-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.tm-box-531.suggestion-box { display: block; }
+.tm-box-531-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.tm-box-531-row input { flex: 1 1 0; min-width: 0; }
+.tm-back-531 { width: 100%; margin-top: 8px; }
+.miss-531 { color: var(--bad); font-weight: 900; letter-spacing: 2px; }
+.miss-531 .old { opacity: .45; }
+.miss-note-531 { color: var(--bad); font-weight: 600; }
