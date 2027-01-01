@@ -86,6 +86,7 @@ function loadState() {
       skills: parsed.skills || [],
       stacks: parsed.stacks || [],
       workoutPrograms: parsed.workoutPrograms || [],
+      programRuns: parsed.programRuns || [],
       skillSession: parsed.skillSession || null,
       skillTargets: parsed.skillTargets || [],
       labs: parsed.labs || [],
@@ -764,11 +765,7 @@ function migrateState() {
   if (!Array.isArray(STATE.mesoWorkouts)) STATE.mesoWorkouts = [];
   if (!STATE.mesoLogs) STATE.mesoLogs = {};
   if (!STATE.muscleLandmarks) STATE.muscleLandmarks = defaultMuscleLandmarks();
-  else {
-    // fill in any muscle groups missing from an older save (new group added later, etc.)
-    const defaults = defaultMuscleLandmarks();
-    Object.keys(defaults).forEach(m => { if (!STATE.muscleLandmarks[m]) STATE.muscleLandmarks[m] = defaults[m]; });
-  }
+  else upgradeMuscleLandmarks(STATE.muscleLandmarks);
   // Normalize exercises[]-shaped workouts — Hypertrophy/Free Entry weights, Mobility, Warmup all
   // share this shape (see createWorkout()); identified by having an `exercises` array at all.
   STATE.workouts.forEach(w => {
@@ -1181,7 +1178,8 @@ function computeStageState(workoutId, entryKey, targetCycle) {
   const scheme = TIER_SCHEMES[entryKey];
   let stage = 0;
   let needsReset = false;
-  for (let c = 1; c < targetCycle; c++) {
+  // A program run again starts its stages over (app-program-runs.js).
+  for (let c = freshBase(workoutId, targetCycle) + 1; c < targetCycle; c++) {
     needsReset = false;
     // progressionLogFor(), not STATE.logs directly: a deload's reduced reps would satisfy
     // `reps < stageDef.reps` and read as a FAILED stage, knocking you back rather than merely
@@ -1265,22 +1263,23 @@ function countLoggedSets(entry) {
 // twice, because you did it twice.
 function computeVolumeForWeek(weekStart) {
   const weekEnd = shiftDate(weekStart, 6);
-  const counts = {};
-  MUSCLE_GROUPS.forEach(m => { counts[m] = 0; });
+  const counts = {}, days = {};
+  MUSCLE_GROUPS.forEach(m => { counts[m] = 0; days[m] = new Set(); });
   workoutsByType('weights').forEach(w => {
     logsForWorkoutBetween(w.id, weekStart, weekEnd).forEach(log => {
+      const add = (m, n) => { if (n > 0 && counts[m] !== undefined) { counts[m] += n; days[m].add(log.date); } };
       // A sub's sets count for ITS muscle; the exercise it replaced logged nothing (app-ex-subs.js).
       Object.keys(log.subs || {}).forEach(k => {
         const sub = log.subs[k];
-        if (sub.muscle && counts[sub.muscle] !== undefined) counts[sub.muscle] += countLoggedSets(sub);
+        add(sub.muscle, countLoggedSets(sub));
       });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {
           const entry = log.entries[ex.id];
           // A 5/3/1 extra set can be done with another lift, and counts for that lift's muscle.
           const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined);
-          other.forEach(s => { const l = liftById(s.liftId); if (l && l.muscle) counts[l.muscle]++; });
-          if (ex.muscle) counts[ex.muscle] += countLoggedSets(entry) - other.length;
+          other.forEach(s => { const l = liftById(s.liftId); if (l) add(l.muscle, 1); });
+          add(ex.muscle, countLoggedSets(entry) - other.length);
         });
       }
       if (!w.t1) return;   // Free Entry has both halves and counts both
@@ -1290,25 +1289,31 @@ function computeVolumeForWeek(weekStart) {
       if (w.t1.enabled && w.t1.liftId) {
         const entryKey = w.t1.variant === 'ultra' ? 'ultra' : 't1';
         const l = liftById(w.t1.liftId);
-        if (l && l.muscle) counts[l.muscle] += countLoggedSets(log.entries[entryKey]);
+        if (l) add(l.muscle, countLoggedSets(log.entries[entryKey]));
       }
       ['t2a','t2b','t2c'].forEach(tk => {
         if (w[tk].enabled && w[tk].liftId) {
           const l = liftById(w[tk].liftId);
-          if (l && l.muscle) counts[l.muscle] += countLoggedSets(log.entries[tk]);
+          if (l) add(l.muscle, countLoggedSets(log.entries[tk]));
         }
       });
       w.t3.forEach((t, i) => {
         if (t.enabled && t.name && t.muscle) {
-          counts[t.muscle] += countLoggedSets(log.entries['t3_' + i]);
+          add(t.muscle, countLoggedSets(log.entries['t3_' + i]));
         }
       });
     });
   });
-  return Object.keys(counts).map(m => ({ muscle: m, sets: counts[m] })).sort((a, b) => b.sets - a.sets);
+  return Object.keys(counts).map(m => ({ muscle: m, sets: counts[m], days: days[m].size })).sort((a, b) => b.sets - a.sets);
 }
 
 
+// The small days-per-week bar: seven cells, one per day trained, with the suggested range outlined.
+function renderFreqBar(days, lm) {
+  const lo = (lm && lm.freq) || 0, hi = Math.max(lo, (lm && lm.freqMax) || lo), goal = lo ? (hi >= 7 ? lo + '+' : hi > lo ? `${lo}-${hi}` : String(lo)) : '';
+  return `<span class="freq-bar" role="img" aria-label="Trained ${days} day${days === 1 ? '' : 's'} this week${goal ? ', suggested ' + goal : ''}" title="${days}/7 days${goal ? ' (aim ' + goal + ')' : ''}">${
+    Array.from({ length: 7 }, (_, i) => `<i class="${i < days ? 'on' : ''}${lo && i + 1 >= lo && i + 1 <= hi ? ' goal' : ''}"></i>`).join('')}<b>${days}d</b></span>`;
+}
 let _confirmCallback = null;
 function showConfirm(msg, onYes) {
   document.getElementById('confirmMsg').textContent = msg;

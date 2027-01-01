@@ -1375,7 +1375,7 @@ function renderVolume() {
           <div style="width:10px; height:10px; border-radius:50%; background:${barColor}; border:1px solid rgba(0,0,0,0.2);"></div>
           <span style="font-size:13px; font-weight:600;">${d.muscle}</span>
         </div>
-        <span class="mono" style="font-size:13px; font-weight:700;">${d.sets} ${d.sets === 1 ? 'set' : 'sets'}</span>
+        <span style="display:flex; align-items:center; gap:10px;">${renderFreqBar(d.days, lm)}<span class="mono" style="font-size:13px; font-weight:700;">${d.sets} ${d.sets === 1 ? 'set' : 'sets'}</span></span>
       </div>
       <div style="position:relative; ${lm ? trackStyle : 'background:var(--surface2);'} border-radius:20px; height:10px; overflow:hidden; border:1px solid var(--border-soft);">
         ${lm ? marker : `<div style="width:${d.sets === 0 ? 0 : (d.sets / maxSets * 100).toFixed(0)}%; height:100%; background:${barColor}; border-radius:20px;"></div>`}
@@ -1399,7 +1399,7 @@ function renderVolume() {
     <div class="panel">
       ${bars}
     </div>
-    <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">Counts every set with reps logged that week, tagged to whichever muscle group is assigned to that exercise. Where a muscle group has MEV/MAV/MRV landmarks set (Builder &rarr; Workouts &rarr; Maxes), the marker line shows where this week's sets fall against them.</div>
+    <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">Counts every set with reps logged that week, tagged to whichever muscle group is assigned to that exercise. Where a muscle group has MEV/MAV/MRV landmarks set (Builder &rarr; Workouts &rarr; Maxes), the marker line shows where this week's sets fall against them. The seven small cells are days trained, with the suggested range outlined.</div>
   `;
 }
 function changeVolumeWeek(delta) {

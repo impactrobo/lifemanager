@@ -192,6 +192,7 @@ function renderSwapPicker(d, fromId) {
   const eff = exercisePlanInEffect(d);
   const inRotation = new Set();
   if (eff.plan) Object.values(eff.plan).forEach(slot => (slot || []).forEach(e => { if (e.kind === 'workout' && e.refId && e.refId !== fromId) inRotation.add(e.refId); }));
+  liveRuns(d).forEach(r => runWorkoutIds(r).forEach(id => { if (id !== fromId) inRotation.add(id); }));
   const all = (STATE.workouts || []).filter(w => w.id !== fromId);
   const rot = all.filter(w => inRotation.has(w.id));
   const rest = all.filter(w => !inRotation.has(w.id));

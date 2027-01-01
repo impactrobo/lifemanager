@@ -193,6 +193,7 @@ function renderTrainGrid() {
           <button onclick="changeTrainWeek(1)">&#8250;</button>
         </div>
       </div>
+      ${renderRunStrip(weekStart)}
       <div class="stack" style="margin-bottom:16px;">${days.map(d => renderTrainDay(d, today)).join('')}</div>
       <div class="divider"></div>
       <div class="subtle-label" style="margin-bottom:4px;">ALL WORKOUTS</div>
@@ -329,22 +330,24 @@ function renderCardioLog(cardioId) {
   const isC25K = cardio.programTag === 'C25K';
   const isC2Tri = cardio.programTag === 'C2Triathlon';
   const slotIdx = cardio.programSlotIdx || 0;
-  const c25kText = isC25K ? c25kSession(cycle, slotIdx) : null;
-  const c25kWeek = Math.min(Math.max(cycle, 1), C25K_TOTAL_WEEKS);
-  const c2triText = isC2Tri ? c2triSession(cycle, slotIdx) : null;
-  const c2triWeek = Math.min(Math.max(cycle, 1), C2TRI_TOTAL_WEEKS);
+  // Counted from this run's start, so C25K run again opens at week 1.
+  const week = cycle - (isC25K || isC2Tri ? freshBase(cardioId, cycle) : 0);
+  const c25kText = isC25K ? c25kSession(week, slotIdx) : null;
+  const c25kWeek = Math.min(Math.max(week, 1), C25K_TOTAL_WEEKS);
+  const c2triText = isC2Tri ? c2triSession(week, slotIdx) : null;
+  const c2triWeek = Math.min(Math.max(week, 1), C2TRI_TOTAL_WEEKS);
 
   let prescriptionHtml = '';
   if (c25kText) {
     prescriptionHtml = `
       <div class="panel" style="border-color:var(--accent-dim); background:var(--accent-soft); margin-bottom:14px;">
-        <div class="subtle-label" style="margin-bottom:4px;">C25K WEEK ${c25kWeek}${cycle > C25K_TOTAL_WEEKS ? ' (holding at final week — program ran past 9 weeks)' : ''}</div>
+        <div class="subtle-label" style="margin-bottom:4px;">C25K WEEK ${c25kWeek}${week > C25K_TOTAL_WEEKS ? ' (holding at final week — program ran past 9 weeks)' : ''}</div>
         <div style="font-size:14px; line-height:1.5;">${escapeHtml(c25kText)}</div>
       </div>`;
   } else if (c2triText) {
     prescriptionHtml = `
       <div class="panel" style="border-color:var(--accent-dim); background:var(--accent-soft); margin-bottom:14px;">
-        <div class="subtle-label" style="margin-bottom:4px;">C2TRIATHLON WEEK ${c2triWeek}${cycle > C2TRI_TOTAL_WEEKS ? ' (holding at final week — program ran past 16 weeks)' : ''}</div>
+        <div class="subtle-label" style="margin-bottom:4px;">C2TRIATHLON WEEK ${c2triWeek}${week > C2TRI_TOTAL_WEEKS ? ' (holding at final week — program ran past 16 weeks)' : ''}</div>
         <div style="font-size:14px; line-height:1.5;">${escapeHtml(c2triText)}</div>
       </div>`;
   }
@@ -1188,7 +1191,7 @@ const T3_STAGE_TARGETS = [60, 45, 30];
 function computeT3StageState(workoutId, entryKey, targetCycle) {
   let stage = 0;
   let needsReset = false;
-  for (let c = 1; c < targetCycle; c++) {
+  for (let c = freshBase(workoutId, targetCycle) + 1; c < targetCycle; c++) {
     needsReset = false;
     // Same trap as computeStageState, on the T3 stage ladder: reduced work would read as a failure.
     const log = progressionLogFor(c, workoutId);

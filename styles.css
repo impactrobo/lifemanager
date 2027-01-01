@@ -4051,6 +4051,31 @@ textarea.tmpl-input { line-height: 1.5; }
 .wp-item-name { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; text-align: left; }
 .wp-item i { font-style: normal; font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; }
 .wp-item .icon-btn { margin-left: auto; }
+/* Running a program: the strip on WORKOUTS, and the START / RUN AGAIN box */
+/* Days trained per week, beside a muscle's set count */
+.freq-bar { display: inline-flex; align-items: center; gap: 2px; }
+.freq-bar i { width: 6px; height: 6px; box-sizing: border-box; border-radius: 1px; background: var(--surface2); }
+.freq-bar i.on { background: var(--text-dim); }
+.freq-bar i.goal { box-shadow: 0 0 0 1px var(--good); }
+.freq-bar b { margin-left: 3px; font-size: 10px; font-weight: 400; color: var(--text-faint); }
+.run-strip { padding: 4px 12px; margin-bottom: 12px; }
+.run-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; padding: 7px 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.run-row + .run-row { border-top: 1px solid var(--border-soft); }
+.run-row span { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+.run-row small { flex-basis: 100%; font-size: 11px; color: var(--text-faint); }
+.run-done { margin-bottom: 12px; font-size: 13px; }
+.run-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.run-note { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.run-form { border: 1px solid var(--accent-dim); border-radius: 8px; padding: 10px; margin-bottom: 14px; font-size: 13px; }
+.run-form input[type="date"] { width: 100%; box-sizing: border-box; padding: 9px 10px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 15px; }
+.run-day, .run-wt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.run-day span, .run-wt span { min-width: 0; }
+.run-day select { flex: none; width: 128px; }
+.run-wt input { flex: none; width: 92px; text-align: right; }
+.run-wt input::placeholder { color: var(--text-faint); opacity: 1; }
+.run-wt small { display: block; font-size: 11px; color: var(--text-faint); }
+.run-check { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.run-clash { margin-top: 6px; color: var(--text-dim); }
 .wp-folder-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .wp-folder-head span { font-size: 11px; color: var(--text-faint); }
 .wp-folder-head i { margin-left: auto; font-style: normal; font-size: 11px; color: var(--text-faint); }

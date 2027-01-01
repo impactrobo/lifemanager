@@ -383,11 +383,16 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Programs, part 1: run them (2027-01-01).** START puts a program on the calendar, several at once, each with its own
+  start, length and week number. 5/3/1 shows its position ("Anchor starts in 3 weeks"). RUN AGAIN restarts the weeks and
+  opens CHECK YOUR WEIGHTS. When one lifting program deloads they all do, GZCL included. Full plan: `PROGRAMS_SPEC.md`.
+  Covered by `test_program_runs.js`.
+- **RP landmarks and days per week (2027-01-01).** Default MEV/MAV/MRV moved to RP's published ranges (edited muscles keep
+  your numbers), and Set Volume shows a small seven-cell bar of days trained with the suggested range outlined.
 - **Programs, step 1: build and file them (2027-01-01).** BUILDER > PROGRAMS saves a set of workouts and Stacks with the
   day of the loop each falls on (any loop length) and how many weeks it runs. SAVE MY CURRENT PLAN makes one from the
   rotation you're on. DUPLICATE copies the workouts too. ALL WORKOUTS and the Builder's picker group by program. Also:
-  deleting a workout now clears it from days 8+ of a long rotation. Next: running them (own start dates, several at
-  once, RUN AGAIN with a weight check), then a library (C25K, GZCL, 5/3/1). Covered by `test_workout_programs.js`.
+  deleting a workout now clears it from days 8+ of a long rotation. Covered by `test_workout_programs.js`.
 - **5/3/1 jumps and throws (2027-01-01).** Optional lead-ins for the 5/3/1 template, none to start: pick from a
   dropdown of nine (Forever's list), set sets x reps, and tap a circle per set above the main lifts. Logged, but never
   counted as volume, PRs or completion.

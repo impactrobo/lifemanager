@@ -24,8 +24,8 @@
 function renderSetVolumeSection() {
   const monday = mondayOf(todayStr());
   const vol = computeVolumeForWeek(monday);
-  const byMuscle = {};
-  vol.forEach(v => { byMuscle[v.muscle] = v.sets; });
+  const byMuscle = {}, daysOf = {};
+  vol.forEach(v => { byMuscle[v.muscle] = v.sets; daysOf[v.muscle] = v.days; });
   const rows = MUSCLE_GROUPS.map(m => {
     const sets = byMuscle[m] || 0;
     const lm = STATE.muscleLandmarks[m];
@@ -44,7 +44,8 @@ function renderSetVolumeSection() {
           <i style="width:9px; height:9px; border-radius:50%; background:${muscleColor(m)}; flex:none;"></i>
           ${escapeHtml(m)}
         </span>
-        <span class="mono" style="color:${tone};">${sets}${lm ? ` <span style="font-size:10px; color:var(--text-faint);">${zone}</span>` : ''}</span>
+        <span style="margin-left:auto; margin-right:12px;">${renderFreqBar(daysOf[m] || 0, lm)}</span>
+        <span class="mono" style="color:${tone}; min-width:78px; text-align:right;">${sets}${lm ? ` <span style="font-size:10px; color:var(--text-faint);">${zone}</span>` : ''}</span>
       </div>`;
   }).join('');
   return `
@@ -53,7 +54,7 @@ function renderSetVolumeSection() {
       <button class="btn btn-ghost btn-sm" onclick="UI.landmarksOpen=${UI.landmarksOpen ? 'false' : 'true'}; render();">
         ${UI.landmarksOpen ? 'HIDE LANDMARKS' : 'LANDMARKS'}</button>
     </div>
-    <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px;">Sets logged since ${fmtGoalDate(monday)}, per muscle.</div>
+    <div style="font-size:11px; color:var(--text-dim); margin-bottom:8px;">Sets logged since ${fmtGoalDate(monday)}, per muscle. Small cells are days trained, with the suggested range outlined.</div>
     <div class="panel">${rows}</div>
     ${UI.landmarksOpen ? `<div class="divider"></div>${renderVolumeLandmarksSetup()}` : ''}`;
 }
@@ -94,7 +95,7 @@ function renderVolumeLandmarksSetup() {
   }).join('');
   return `
     <div class="subtle-label" style="margin-bottom:10px;">MEV / MAV / MRV BY MUSCLE</div>
-    <div style="font-size:11px; color:var(--text-faint); margin-bottom:12px;">Defaults come from a standard RP-style hypertrophy template — adjust to fit your own recovery capacity. These bands show up behind the bars on <b style="color:var(--text)">Body &rarr; Set Volume</b>.</div>
+    <div style="font-size:11px; color:var(--text-faint); margin-bottom:12px;">Defaults are RP's published ranges, starting at the low end — adjust to fit your own recovery capacity. These bands show up behind the bars on <b style="color:var(--text)">Body &rarr; Set Volume</b>.</div>
     ${rows}`;
 }
 function updateLandmark(muscle, field, val) {

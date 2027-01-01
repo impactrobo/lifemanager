@@ -59,27 +59,59 @@ const MUSCLE_COLORS = {
 };
 function muscleColor(m) { return MUSCLE_COLORS[m] || null; }
 
-// ---- Hypertrophy (RP Strength) volume landmarks — sets/week per muscle group,
-// defaulted from the source Renaissance Periodization workbook's MV/MEV/MAV/MRV/Freq table. User-editable
-// under Setup -> Volume Landmarks once the Hypertrophy (RP Strength) program style is selected.
+// ---- RP volume landmarks: direct sets per week, per muscle ----
+// From RP's published ranges. Where RP gives a range, this starts at its low end; `mrvMax` is the top of
+// the MRV range (null = open-ended), for a limit to grow towards. freq-freqMax: days a week to train it.
+// Editable under LANDMARKS on the Set Volume panel.
 function defaultMuscleLandmarks() {
+  const L = (mv, mev, mavLo, mavHi, mrv, mrvMax, freq, freqMax) => ({ mv, mev, mavLo, mavHi, mrv, mrvMax, freq, freqMax });
   return {
-    'Chest':    { mv: 8, mev: 10, mavLo: 12, mavHi: 20, mrv: 22, freq: 2 },
-    'Triceps':  { mv: 4, mev: 6,  mavLo: 10, mavHi: 14, mrv: 18, freq: 2 },
-    'F Delts':  { mv: 0, mev: 0,  mavLo: 6,  mavHi: 8,  mrv: 12, freq: 2 },
-    'S Delts':  { mv: 0, mev: 8,  mavLo: 16, mavHi: 22, mrv: 26, freq: 3 },
-    'Back':     { mv: 8, mev: 10, mavLo: 14, mavHi: 22, mrv: 26, freq: 2 },
-    'Biceps':   { mv: 5, mev: 8,  mavLo: 14, mavHi: 20, mrv: 26, freq: 3 },
-    'Traps':    { mv: 0, mev: 8,  mavLo: 16, mavHi: 22, mrv: 26, freq: 3 },
-    'R Delts':  { mv: 0, mev: 0,  mavLo: 12, mavHi: 20, mrv: 26, freq: 2 },
-    'Quads':    { mv: 6, mev: 8,  mavLo: 12, mavHi: 18, mrv: 20, freq: 2 },
-    'Hams':     { mv: 4, mev: 6,  mavLo: 10, mavHi: 16, mrv: 20, freq: 2 },
-    'Glutes':   { mv: 0, mev: 0,  mavLo: 4,  mavHi: 12, mrv: 16, freq: 2 },
-    'Calves':   { mv: 6, mev: 8,  mavLo: 12, mavHi: 16, mrv: 20, freq: 2 },
-    'Abs':      { mv: 0, mev: 0,  mavLo: 16, mavHi: 20, mrv: 25, freq: 3 },
-    'Forearms': { mv: 0, mev: 2,  mavLo: 8,  mavHi: 20, mrv: 25, freq: 2 },
-    'Neck':     { mv: 0, mev: 4,  mavLo: 8,  mavHi: 18, mrv: 22, freq: 3 },
+    'Chest':    L(4, 6, 7, 19, 20, 35, 2, 3),
+    'Triceps':  L(4, 6, 7, 19, 20, null, 2, 6),
+    'F Delts':  L(0, 0, 0, 12, 16, 16, 2, 6),
+    'S Delts':  L(6, 8, 9, 24, 25, 40, 3, 7),
+    'Back':     L(6, 10, 11, 19, 20, 35, 2, 4),
+    'Biceps':   L(4, 8, 9, 19, 20, 35, 2, 3),
+    'Traps':    L(0, 4, 7, 24, 25, null, 2, 6),
+    'R Delts':  L(0, 6, 7, 17, 18, 35, 2, 5),
+    'Quads':    L(6, 8, 9, 17, 18, 30, 2, 3),
+    'Hams':     L(3, 4, 5, 12, 13, 18, 2, 3),
+    'Glutes':   L(0, 0, 4, 12, 13, 30, 1, 3),
+    'Calves':   L(0, 4, 9, 19, 20, null, 2, 6),
+    'Abs':      L(0, 2, 7, 24, 25, null, 2, 6),
+    'Forearms': L(0, 2, 9, 19, 20, null, 2, 6),
+    'Neck':     L(0, 4, 8, 18, 22, null, 3, 3),
   };
+}
+// The defaults until 2027-01, kept so loadState can tell numbers you've edited from ones you haven't.
+const OLD_MUSCLE_LANDMARKS = {
+  'Chest':    { mv: 8, mev: 10, mavLo: 12, mavHi: 20, mrv: 22, freq: 2 },
+  'Triceps':  { mv: 4, mev: 6,  mavLo: 10, mavHi: 14, mrv: 18, freq: 2 },
+  'F Delts':  { mv: 0, mev: 0,  mavLo: 6,  mavHi: 8,  mrv: 12, freq: 2 },
+  'S Delts':  { mv: 0, mev: 8,  mavLo: 16, mavHi: 22, mrv: 26, freq: 3 },
+  'Back':     { mv: 8, mev: 10, mavLo: 14, mavHi: 22, mrv: 26, freq: 2 },
+  'Biceps':   { mv: 5, mev: 8,  mavLo: 14, mavHi: 20, mrv: 26, freq: 3 },
+  'Traps':    { mv: 0, mev: 8,  mavLo: 16, mavHi: 22, mrv: 26, freq: 3 },
+  'R Delts':  { mv: 0, mev: 0,  mavLo: 12, mavHi: 20, mrv: 26, freq: 2 },
+  'Quads':    { mv: 6, mev: 8,  mavLo: 12, mavHi: 18, mrv: 20, freq: 2 },
+  'Hams':     { mv: 4, mev: 6,  mavLo: 10, mavHi: 16, mrv: 20, freq: 2 },
+  'Glutes':   { mv: 0, mev: 0,  mavLo: 4,  mavHi: 12, mrv: 16, freq: 2 },
+  'Calves':   { mv: 6, mev: 8,  mavLo: 12, mavHi: 16, mrv: 20, freq: 2 },
+  'Abs':      { mv: 0, mev: 0,  mavLo: 16, mavHi: 20, mrv: 25, freq: 3 },
+  'Forearms': { mv: 0, mev: 2,  mavLo: 8,  mavHi: 20, mrv: 25, freq: 2 },
+  'Neck':     { mv: 0, mev: 4,  mavLo: 8,  mavHi: 18, mrv: 22, freq: 3 },
+};
+// Muscles still on the old defaults move to the new ones; an edited muscle keeps your numbers and only
+// gains the new fields.
+function upgradeMuscleLandmarks(all) {
+  const now = defaultMuscleLandmarks();
+  Object.keys(now).forEach(m => {
+    const mine = all[m], was = OLD_MUSCLE_LANDMARKS[m];
+    if (!mine) { all[m] = now[m]; return; }
+    if (mine.freqMax !== undefined) return;
+    const edited = ['mv', 'mev', 'mavLo', 'mavHi', 'mrv'].some(k => mine[k] !== was[k]);
+    all[m] = edited ? Object.assign({}, mine, { mrvMax: now[m].mrvMax, freq: now[m].freq, freqMax: now[m].freqMax }) : now[m];
+  });
 }
 const RP_SET_TYPES = {
   straight: { label: 'Straight', short: 'STR' },
@@ -1083,6 +1115,8 @@ function defaultState() {
     stacks: [],
     // Workouts saved with the days they fall on, as one repeatable plan (app-workout-programs.js).
     workoutPrograms: [],
+    // Those programs on the calendar: start dates, lengths, RUN AGAIN (app-program-runs.js).
+    programRuns: [],
     // The practice block you are in the MIDDLE of. In STATE and not UI because a session spans
     // real minutes at a guitar or a desk -- a reload or a backgrounded phone must not lose it.
     // One at a time, because you practise one thing at a time. See src/app-skill-session.js.
