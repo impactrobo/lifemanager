@@ -45,7 +45,18 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   await run(() => updateRpSet(W.id, X.id, 0, 'weight', 100));
   eq(await weights(), ['100', '80', '64'], 'first time too');
 
+  // Today's top set moves the lighter ones with it, and next time starts from it.
+  await make('down', { sets: 4, downSets: 2, downPct: 10 }, true);
+  await run(() => updateRpSet(W.id, X.id, 0, 'weight', 110));
+  eq(await weights(), ['110', '110', '99', '89.1'], 'the drops come off the top set');
+  await reps(0, 10); await reps(3, 12);
+  eq((await entry()).w.map(w => typeof w === 'number' ? Math.round(w * 10) / 10 : w), [110, '', '', 89.1], 'and are saved that way');
+  eq(await page.evaluate(() => rpExEffectiveWeightLb(W.id, X, trainCycle() + 1)), 110, 'next time starts at the top weight');
+  await make('down', { sets: 3, downSets: 7, downPct: 10 }, true);
+  eq(await weights(), ['100', '90', '81'], 'always at least one top set');
+
   // ---- Giant sets ----
+  eq(await page.evaluate(() => [30, 50, 60, 100].map(giantSetsFor)), [2, 3, 4, 7], 'goal sets follow the total, 15 a set like a T3');
   await make('giant', { sets: 3 }, true);
   eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 50 total reps, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
   await reps(0, 18); await reps(1, 14); await reps(2, 10);
@@ -68,6 +79,16 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   await reps(3, 4);
   eq([await page.evaluate(() => RESTS), await week()], [1, 4], 'rest after the last; each counts');
 
+  await run(() => { RESTS = 0; });
+  await make('match', { sets: 3 }, true);
+  const ph = () => page.locator('.set-row-rp input[onchange*="\'reps\'"]').evaluateAll(l => l.map(x => x.placeholder));
+  eq([await text('.target-line'), await ph()], ['Target: 1×10-20 @ RIR 2, then 2×the same reps, pausing a few breaths when you need to', ['reps', 'reps', 'reps']], 'before the first set');
+  await reps(0, 16);
+  eq([await text('.target-line').then(t => t.includes('then 2×16')), await ph(), await page.evaluate(() => RESTS)], [true, ['reps', '16', '16'], 1], 'the first set is the target, with full rest after it');
+  await shot('st-match');
+  await reps(1, 16); await reps(2, 16);
+  eq([await week(), await page.locator('.tier-block.is-done').count()], [3, 1], 'each counts');
+
   // ---- Pre-exhaust counts 1.5 ----
   await run(() => {
     backToGrid(); STATE.workouts = []; STATE.logs = {}; window.W = createWorkout('weights', 'Hypertrophy (RP Strength)');
@@ -79,7 +100,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
 
   // ---- Builder, and old drop sets ----
   await make('giant', {}); await run(() => editWorkout(W.id));
-  eq([await page.getByLabel('Total reps').inputValue(), await page.locator('select option').allInnerTexts().then(l => l.filter(t => /set|Myorep/i.test(t)))], ['50', ['Down sets', 'Giant set', 'Myorep']], 'fields, and no Drop Set');
+  eq([await page.getByLabel('Total reps').inputValue(), await page.locator('select option').allInnerTexts().then(l => l.filter(t => /set|Myorep/i.test(t)))], ['50', ['Down sets', 'Giant set', 'Myorep', 'Myorep match']], 'fields, and no Drop Set');
   await shot('st-builder');
   await run(() => { X.setType = 'drop'; saveState(); });
   await page.reload(); await settle(page);

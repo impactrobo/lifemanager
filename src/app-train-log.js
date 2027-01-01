@@ -482,7 +482,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
 
   const baseLb = rpExEffectiveWeightLb(workout.id, ex, cycle);
   const effectiveLb = (dl.on && baseLb !== null) ? deloadScaleWeightLb(baseLb, dl.style.weightPct) : baseLb;
-  const needsSeed = effectiveLb === null;
+  const needsSeed = effectiveLb === null, topLb = needsSeed ? null : topWeight(ex, entry, effectiveLb);
   if (needsSeed) {
     const anchorW = entry.sets[0] ? entry.sets[0].weight : '';
     for (let i = 1; i < entry.sets.length; i++) entry.sets[i].weight = downWeight(ex, anchorW, i, tSets);
@@ -497,7 +497,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   const isNeg = ex.setType === 'negative';
   const holdRunningIdx = (typeof HOLD_TIMER !== 'undefined' && HOLD_TIMER && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === entryKey) ? HOLD_TIMER.idx : -1;
   const last = dl.on ? null : lastSameLoad(workout.id, entryKey, log, entry.sets.map((s, i) => s.weight !== '' && s.weight !== undefined ? s.weight
-    : isRing ? lastRingNotch(workout.id, entryKey, cycle, i) : isBand || isBW || needsSeed ? '' : downWeight(ex, effectiveLb, i, tSets)), ex.resType || 'weight');
+    : isRing ? lastRingNotch(workout.id, entryKey, cycle, i) : isBand || isBW || needsSeed ? '' : downWeight(ex, topLb, i, tSets)), ex.resType || 'weight');
 
   const setsHtml = entry.sets.map((s, i) => {
     const isSeedAnchor = needsSeed && i === 0;
@@ -513,7 +513,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     } else if (needsSeed) {
       wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : '';
     } else {
-      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(downWeight(ex, effectiveLb, i, tSets));
+      wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(downWeight(ex, topLb, i, tSets));
     }
     const wDisplay = (isBand || isBW || isRing) ? wVal : (wVal === '' ? '' : fmt(wVal, 1));
     const repsVal = s.reps !== '' && s.reps !== undefined ? s.reps : '';
@@ -535,7 +535,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
               ${isSeedAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
               ${isSeedMirror ? 'readonly style="opacity:.65;"' : ''}
               onchange="updateRpSet('${workout.id}','${entryKey}',${i},'weight',this.value)">`}
-        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${isHold ? 'sec' : 'reps'}" value="${repsVal}"
+        <input type="number" inputmode="numeric" min="0" step="1" placeholder="${isHold ? 'sec' : matchReps(ex, entry, i) || 'reps'}" value="${repsVal}"
           onchange="updateRpSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
         ${isHold
           ? `<button class="btn btn-ghost btn-sm hold-btn${holdRunningIdx === i ? ' running' : ''}" aria-label="${holdRunningIdx === i ? 'Stop hold timer' : 'Start hold timer'} for set ${i + 1}"
@@ -701,7 +701,7 @@ function updateRpSet(workoutId, exId, idx, field, value) {
       const last = lastRingNotch(workoutId, exId, trainCycle(), idx);
       if (last !== '') entry.sets[idx].weight = last;
     } else if (justFilledReps && (w0 === '' || w0 === undefined)) {
-      entry.sets[idx].weight = downWeight(ex, shownWeightLb(workout, log, exId, trainCycle()), idx, ex.setType === 'down' ? dayTargets(workout, trainCycle(), log, ex).sets : 1);   // save the load it was showing
+      entry.sets[idx].weight = downWeight(ex, topWeight(ex, entry, shownWeightLb(workout, log, exId, trainCycle())), idx, ex.setType === 'down' ? dayTargets(workout, trainCycle(), log, ex).sets : 1);   // save the load it was showing
     }
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);

@@ -5,6 +5,7 @@
 //   setType 'giant'   one weight, as many sets as it takes to reach `goalReps`. Reaching it in `sets` sets or fewer
 //                     is the cue to add weight, like a P-Zero T3. Never given extra sets by an RP program.
 //   setType 'myorep'  set 1 in repMin-repMax, then mini-sets of 5-10 after a few breaths. `sets` counts them all.
+//   setType 'match'   set 1 in repMin-repMax, then every later set reaches set 1's reps, pausing a few breaths as needed
 // Drop sets were a label only and are now myoreps (user's call): same effect, and the weight can be typed per set.
 // Pre-exhaust isn't a set type: it's a superset of an isolation lift, then a compound for the same muscle.
 //
@@ -14,15 +15,26 @@ const GIANT_REPS = 50, GIANT_X = 2 / 3, PRE_EX_X = 0.5, MYO_MINI = [5, 10];
 const SET_TYPE_NOTE = {
   down: 'Straight sets, then lighter ones to stay in your rep range. Full rest between all of them. RP suggests 10–20% lighter.',
   giant: 'One weight, normal rest, as many sets as it takes to reach the total. Do it in your goal sets or fewer and it’s time to add weight. Each set counts as ⅔ of a set.',
-  myorep: 'One set close to failure, then a few breaths between sets of 5–10. Best on isolation lifts near the end, about once a workout.',
+  myorep: 'One set close to failure, then a few breaths between sets of 5–10, however many reps you get. Best on isolation lifts near the end, about once a workout.',
+  match: 'Your first set picks the number. Every set after it reaches the same reps: when you run out, take a few breaths and carry on. Full rest between sets.',
 };
+// A P-Zero T3 is 60 reps in 4 sets, so 15 a set: a new rep total starts with that many goal sets.
+const GIANT_PER_SET = 15;
+function giantSetsFor(goal) { return Math.min(8, Math.max(1, Math.round(goal / GIANT_PER_SET))); }
+// These types hang off the first set, so a weight typed there today carries to the rest.
+function topWeight(ex, entry, lb) {
+  const w = entry && entry.sets[0] && entry.sets[0].weight;
+  return SET_TYPE_NOTE[ex.setType] && (ex.resType || 'weight') === 'weight' && typeof w === 'number' ? w : lb;
+}
+// The reps set 1 got, for the later sets of a myorep match.
+function matchReps(ex, entry, i) { return ex.setType === 'match' && i > 0 ? Number(entry.sets[0] && entry.sets[0].reps) || 0 : 0; }
 function giantGoal(ex) { return Math.max(1, Math.round(Number(ex.goalReps) || GIANT_REPS)); }
 function downSetsOf(ex) { return Math.max(1, Math.round(Number(ex.downSets) || 2)); }
 function downPctOf(ex) { return Math.min(50, Math.max(1, Number(ex.downPct) || 10)); }
 function startSetType(ex) {   // sensible numbers when you first pick a type; yours are kept after that
-  if (ex.setType === 'giant' && !ex.goalReps) ex.goalReps = GIANT_REPS;
+  if (ex.setType === 'giant' && !ex.goalReps) { ex.goalReps = GIANT_REPS; ex.sets = giantSetsFor(GIANT_REPS); }
   if (ex.setType === 'down') { ex.downSets = downSetsOf(ex); ex.downPct = downPctOf(ex); if (ex.sets < 2) ex.sets = 2; }
-  if (ex.setType === 'myorep') { ex.repMin = Math.max(10, ex.repMin); ex.repMax = Math.max(20, ex.repMax); ex.targetRIR = Math.min(2, ex.targetRIR); }
+  if (ex.setType === 'myorep' || ex.setType === 'match') { ex.repMin = Math.max(10, ex.repMin); ex.repMax = Math.max(20, ex.repMax); ex.targetRIR = Math.min(2, ex.targetRIR); }
 }
 function totalRepsOf(entry) { return ((entry && entry.sets) || []).reduce((n, s) => n + (Number(s.reps) || 0), 0); }
 // How far down the weight steps row i is, of `target` planned rows. 0 for everything but a down set.
@@ -47,13 +59,14 @@ function giantRows(entry, goal) {
   if (totalRepsOf(entry) < goal && entry.sets.length < 20 && !entry.sets.some(s => s.reps === '' || s.reps === undefined)) entry.sets.push({ weight: '', reps: '', rir: '' });
 }
 function rowLabelRp(ex, i, target) {
-  const text = ex.setType === 'myorep' ? (i === 0 ? 'FIRST SET' : i === 1 ? 'MINI-SETS' : '') : downStep(ex, i, target) === 1 ? 'LIGHTER' : '';
+  const text = ex.setType === 'myorep' ? (i === 0 ? 'FIRST SET' : i === 1 ? 'MINI-SETS' : '') : ex.setType === 'match' ? (i === 0 ? 'FIRST SET' : i === 1 ? 'MATCH IT' : '') : downStep(ex, i, target) === 1 ? 'LIGHTER' : '';
   return text ? `<div class="set-kind">${text}</div>` : '';
 }
 function targetLineRp(ex, t, rir, goal, flags) {
   const tempo = ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : '';
   const body = ex.setType === 'giant' ? `<span class="tv">${goal} total reps</span>, 0–4 RIR each set`
     : ex.setType === 'myorep' ? `<span class="tv">1&times;${t.lo}-${t.hi}</span>${t.sets > 1 ? `, then <span class="tv">${t.sets - 1}&times;${MYO_MINI.join('-')}</span> after a few breaths each` : ''} @ RIR ${fmt(rir, 1)}`
+    : ex.setType === 'match' ? `<span class="tv">1&times;${t.lo}-${t.hi}</span> @ RIR ${fmt(rir, 1)}${t.sets > 1 ? `, then <span class="tv">${t.sets - 1}&times;${matchReps(ex, { sets: t.done }, 1) || 'the same reps'}</span>, pausing a few breaths when you need to` : ''}`
     : `<span class="tv">${t.sets}&times;${t.lo}-${t.hi}</span> @ RIR ${fmt(rir, 1)}, last ${Math.min(downSetsOf(ex), Math.max(1, t.sets - 1))} lighter`;
   const mini = ex.setType === 'myorep' ? t.done.slice(1).filter(s => s.reps !== '' && s.reps !== undefined) : [];
   return `<div class="target-line">Target: ${body}${tempo}${flags}</div>${mini.length && Number(mini[mini.length - 1].reps) < MYO_MINI[0] ? '<div class="note-531">Under 5 reps. A good place to stop.</div>' : ''}`;

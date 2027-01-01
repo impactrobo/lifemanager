@@ -118,7 +118,7 @@ STATE = {
   // through it, so a deload can never become a progression base or read as a failed stage.
   // An optional `deloadStyle` overrides the phase's for that one session.
   // Set extras (2026-12-13, app-set-extras.js), all optional so older logs need no migration:
-  //   exercise-list exercise: setType 'down' (downSets, downPct), 'giant' (goalReps), 'myorep'; log entry volX = what each
+  //   exercise-list exercise: setType 'down' (downSets, downPct), 'giant' (goalReps), 'myorep', 'match'; log entry volX = what each
   //   set counts for that week when not 1 (app-set-types.js). setType may also be 'hold' | 'negative'; holdSec (hold target), negSec
   //   cues: [{text, source}] (optional SEED cues from a preset; shown only while the exercise has no
   //   linked lift with cues of its own, and moved into STATE.liftCues on the first cue edit)

@@ -1351,6 +1351,7 @@ function updateRpExField(workoutId, exId, field, val) {
   else if (field === 'targetRIR') { ex[field] = Math.max(0, Number(val) || 0); ex.rirFixed = true; }   // an RP program leaves a RIR you set alone
   else ex[field] = val;
   if (field === 'setType') startSetType(ex);
+  if (field === 'goalReps') ex.sets = giantSetsFor(giantGoal(ex));
   saveState(); render();
 }
 

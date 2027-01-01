@@ -119,6 +119,7 @@ const RP_SET_TYPES = {
   down:     { label: 'Down sets', short: 'DWN' },
   giant:    { label: 'Giant set', short: 'GNT' },
   myorep:   { label: 'Myorep',   short: 'MYO' },
+  match:    { label: 'Myorep match', short: 'MYM' },
   // Timed schemes (app-set-extras.js). A hold's seconds are stored in `reps`; see that file's header.
   hold:     { label: 'Hold (time)', short: 'HLD' },
   negative: { label: 'Negatives',  short: 'NEG' },
