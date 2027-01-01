@@ -84,7 +84,7 @@ STATE = {
       t1Revealed, t2Revealed,
       t3: [ { enabled, name, targetReps, muscle, adjustments: [] } ],  // 6 slots, accessory work
       t3Revealed,
-      exerciseOrder: null | [[key], [key,key], ...],  // drag-ordered; superset groups are inner arrays
+      exerciseOrder: null | [[key], [key,key], ...],  // drag-ordered; superset groups are inner arrays. Also on RP, mobility, warm-up and 5/3/1 workouts, by exercise id
     }, ...
   ],
   // Free Entry workouts (2027-01-01, app-free-entry.js) carry BOTH shapes: the slots above plus exercises[].

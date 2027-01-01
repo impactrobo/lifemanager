@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Supersets in every exercise-list workout (2027-01-01).** RP, mobility, warm-up and 5/3/1 get P-Zero's EXERCISE ORDER /
+  SUPERSETS. 5/3/1 pairs main lifts together and accessories together; an accessory after each main set is still
+  "Between sets". Krypteia programs and circuits are fixed. RP pairs that tire a muscle first get a pre-fatigue note (`app-supersets.js`).
 - **HOW THIS WORKS, similar-lift swaps, and leader / anchor descriptions (2027-01-01).** A closed dropdown on each 5/3/1 and GZCL
   program and workout says what it involves and what goes where. T1, T2 and 5/3/1 main lifts have a swap list. 5/3/1
   accessory slots only take their own muscles. Logged sets keep the lift they were done on (`app-program-guide.js`).

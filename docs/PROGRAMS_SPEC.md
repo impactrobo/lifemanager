@@ -69,6 +69,13 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
   - UHF 9 week 9: no second lift, as the page's text says, though it lists a block deadlift on one day.
 - A lift whose variation changes partway (UHF deficit to regular deadlift) is two entries with `wk`.
 
+## Supersets (2027-01-01, `src/app-supersets.js`)
+- Every builder works the same way where it can (user's call): drag one exercise onto another under EXERCISE ORDER / SUPERSETS.
+- Krypteia programs and the WaLRUS circuit keep their layout: no superset, Between sets or main-lift changes. Movements can
+  still be swapped. A copy of a Krypteia workout isn't part of the program, so it can be changed.
+- RP sessions count the same with or without supersets. Fewer reps after you start pairing is the user's to read (user's call).
+- Pre-fatigue pairs are allowed, with a note: the same muscle twice, or a helper first (triceps before chest).
+
 ## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
 - The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.
 - 5/3/1 accessory slots are locked by muscle. PUSH: chest, triceps, front and side delts. PULL: back, biceps, rear and side

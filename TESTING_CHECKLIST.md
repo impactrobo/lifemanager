@@ -1230,3 +1230,6 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 ## GZCL programs (2027-01-01)
 - [ ] Jacked & Tan 2.0: log a real session. Finding the rep max and then the back-off sets is clear, and the prefilled weights look right.
 - [ ] GZCLP: miss a rep on purpose; next time that lift shows 6 x 2+ at the same weight.
+
+## Supersets (2027-01-01)
+- [ ] RP workout in Builder: press and drag one exercise onto another with a finger. They join up, and the log shows them together.

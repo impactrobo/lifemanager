@@ -84,20 +84,19 @@ function moveFreeExercise(workoutId, key, dir) {
   const j = i + dir;
   if (i < 0 || j < 0 || j >= w.exerciseOrder.length) return;
   [w.exerciseOrder[i], w.exerciseOrder[j]] = [w.exerciseOrder[j], w.exerciseOrder[i]];
+  reconcileExerciseOrder(w);
   saveState(); render();
 }
 
 // ---- Builder ----
-// Move / remove, for any exercise card. In a flat list they act on the list itself; in Free Entry on
-// the shared order. A slot with no lift yet isn't in the order, so it can only be removed.
+// Move / remove, for any exercise card. Moving acts on the shared order, a whole line at a time. A slot with no lift yet isn't in the order, so it can only be removed.
 function exCardButtons(w, key) {
   const free = isFreeEntry(w);
-  if (free) reconcileExerciseOrder(w);
-  const list = free ? w.exerciseOrder : (is531Workout(w) ? mains531(w) : w.exercises).map(e => [e.id]);
+  reconcileExerciseOrder(w);
+  const list = is531Workout(w) ? mainLines531(w) : w.exerciseOrder;
   const i = list.findIndex(line => line.includes(key));
-  const move = free ? 'moveFreeExercise' : 'moveRpEx';
   const remove = free ? 'removeFreeExercise' : 'removeRpEx';
-  const arrow = (dir, off) => `<button class="icon-btn" aria-label="Move ${dir < 0 ? 'up' : 'down'}" ${off ? 'disabled style="opacity:.3"' : ''} onclick="${move}('${w.id}','${key}',${dir})">${icon(dir < 0 ? 'up' : 'down')}</button>`;
+  const arrow = (dir, off) => `<button class="icon-btn" aria-label="Move ${dir < 0 ? 'up' : 'down'}" ${off ? 'disabled style="opacity:.3"' : ''} onclick="moveFreeExercise('${w.id}','${key}',${dir})">${icon(dir < 0 ? 'up' : 'down')}</button>`;
   return `<div style="display:flex; gap:4px; margin-left:6px;">
     ${i < 0 ? '' : arrow(-1, i === 0) + arrow(1, i === list.length - 1)}
     <button class="icon-btn" aria-label="Remove" style="color:var(--bad)" onclick="${remove}('${w.id}','${key}')">${icon('close')}</button>
