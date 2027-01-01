@@ -65,6 +65,10 @@ const LIFT_LIBRARY = [
   // ---- Quads ----
   { id: 'bb-back-squat', name: 'Barbell Back Squat', short: 'Back Squat', muscle: 'Quads' },
   { id: 'bb-front-squat', name: 'Barbell Front Squat', short: 'Front Squat', muscle: 'Quads' },
+  { id: 'bb-deficit-deadlift', name: 'Deficit Deadlift', short: 'Deficit DL', muscle: 'Back' },
+  { id: 'bb-pause-deadlift', name: 'Paused Deadlift', short: 'Pause DL', muscle: 'Back' },
+  { id: 'sling-shot-bench', name: 'Sling Shot Bench Press', short: 'Sling Shot', muscle: 'Chest' },
+  { id: 'legs-up-bench', name: 'Legs-Up Bench Press', short: 'Legs-Up Bench', muscle: 'Chest' },
   { id: 'bb-pause-squat', name: 'Paused Barbell Back Squat', short: 'Pause Squat', muscle: 'Quads' },
   { id: 'safety-bar-squat', name: 'Safety Bar Squat', short: 'SSB Squat', muscle: 'Quads' },
   { id: 'hack-squat', name: 'Hack Squat', short: 'Hack Squat', muscle: 'Quads' },
@@ -350,6 +354,7 @@ function assignLiftRef(ref, liftId) {
     // now; leaving a stale free-text name beside it is how you end up with two answers again.
     if (ex) {
       const prev = liftById(ex.liftId);
+      if (ex.liftId && ex.liftId !== liftId) gzLiftChanged(ex);
       ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle;
       // A lift that knows how it's loaded (rings, bodyweight moves) sets that too; others leave it
       // alone -- unless it was the PREVIOUS lift's default, so Push-Up -> Barbell Bench goes back to
@@ -794,6 +799,8 @@ function lastAmrapAt(liftId, weightLb, log) {
         if (!sets.some(s => (s.liftId || ex.liftId) === liftId)) return;
         const ses = session531(w, ex, Number(k.slice(0, sep)));
         sets.forEach((s, i) => { if ((s.liftId || ex.liftId) === liftId && isMax531(ses, rowTarget531(entry, ses, i))) hit(s); });
+      } else if (isGz(ex)) {
+        if (ex.liftId === liftId) sets.filter(s => s.max).forEach(hit);
       } else if (TIER_SCHEMES[key] && liftIdForLogEntry(w, key) === liftId) {
         const st = TIER_SCHEMES[key].stages[entry.stage || 0];
         if (st && st.amrapLast) hit(sets[st.sets - 1]);

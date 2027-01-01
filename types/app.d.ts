@@ -797,6 +797,7 @@ interface AppState {
   liftMaxes: Record<string, { t1?: LiftMax; t2?: LiftMax }>;
   /** 5/3/1 training maxes by liftId (app-531.js): a best set, the % of its estimated max to train
    *  from, and dated increases. */
+  gzMax: Record<string, { from: string; weightLb: number; reps: number }[]>;
   tm531: Record<string, { weightLb: number; reps: number; pct: number; changedAt?: number; adjustments: { id: string; fromDate: string; deltaLb: number; at?: number }[] }>;
   /** Cues per lift (app-cues.js); replaced liftNotes. Sparse: no key = no cues. */
   liftCues?: Record<string, { text: string; source?: string }[]>;

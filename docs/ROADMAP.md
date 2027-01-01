@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **GZCL programs (2027-01-01).** GZCL PROGRAMS in BUILDER > PROGRAMS makes Jacked & Tan 2.0, The Rippler, UHF (5 or 9 weeks) and
+  GZCLP with its own 5x3 / 6x2 / 10x1 progression. Main and second lifts filled in, accessories yours to pick. Separate from
+  P-Zero and 5/3/1, with its own maxes (`app-gzcl.js`, `app-gzcl-programs.js`).
 - **Krypteia (Expert Mode), and C25K as a program (2027-01-01).** The repeat version of Krypteia does one set of both accessories
   after every main set ("all of them every time" under Accessories on any 5/3/1 block). All Krypteia versions now come with the
   book's easy days, optional. COUCH TO 5K and COUCH TO TRIATHLON in BUILDER > PROGRAMS lay the existing sessions out on a week,

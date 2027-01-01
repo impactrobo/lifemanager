@@ -51,7 +51,7 @@ function subOriginalInfo(workout, entryKey, cycle) {
     const ex = (workout.exercises || []).find(e => e.id === entryKey);
     if (ex) {
       name = ex.name || name; muscle = ex.muscle || muscle;
-      sets = rpTargets(workout, cycle, STATE.logs[logKey(cycle, workout.id)], ex).sets || 3;
+      sets = isGz(ex) ? gzSetCount(workout, ex, cycle) || 3 : rpTargets(workout, cycle, STATE.logs[logKey(cycle, workout.id)], ex).sets || 3;
       if (ex.setType === 'hold') holdSec = holdTargetSec(ex);
     }
   }

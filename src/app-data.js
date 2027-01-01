@@ -1075,6 +1075,7 @@ function defaultState() {
     liftMaxes: {},
     // 5/3/1 training maxes, sparse by liftId and separate from the GZCL ones above (app-531.js).
     tm531: {},
+    gzMax: {},   // GZCL program maxes by lift (app-gzcl.js)
     // Your own shorthand for a library lift, sparse and keyed by liftId. Overrides `short`, never
     // `name` -- the full name stays the lift's identity. Replaced the LINK NAMES review screen.
     liftNicknames: {},

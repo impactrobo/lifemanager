@@ -57,3 +57,14 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
   Expert Mode is the repeat version: parts 2 and 3 with both accessories after every set.
 - Programs that alternate two workouts over three days use a 14-day loop, so their light week is one session of each.
 - Cardio that changes between leader and anchor is two entries with `when`, worked out from the calendar, not from what's logged.
+
+## GZCL programs (2027-01-01, `src/app-gzcl.js`, `src/app-gzcl-programs.js`)
+- Jacked & Tan 2.0, The Rippler, UHF (5 and 9 weeks) and GZCLP. Their own style ('GZCL'), button and maxes (`STATE.gzMax`):
+  nothing is listed under 5/3/1, and P-Zero is unchanged. T1 and T2 are filled in, T3 is the user's, all of it editable.
+- GZCLP is not P-Zero: 5x3+, 6x2+, 10x1+, then a 5-rep-max test. P-Zero always keeps 4 sets.
+- Sources: the author's posts on swoleateveryheight.blogspot.com; Liftosaur's published versions for the weeks he gives
+  no numbers for. Those are written as % of a 1-rep max, so most of The Rippler from week 5 and UHF's T2 and offsets are
+  converted to his 2-rep max (/ 0.95, rounded). Where they disagree:
+  - J&T weeks 7-10 T2B: his table (12/10/8/6) over his prose (15/12/10/6).
+  - UHF 9 week 9: no second lift, as the page's text says, though it lists a block deadlift on one day.
+- A lift whose variation changes partway (UHF deficit to regular deadlift) is two entries with `wk`.

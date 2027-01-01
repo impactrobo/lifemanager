@@ -242,6 +242,7 @@ function renderWorkoutProgramsBuilder() {
         <label class="field" style="flex:1;"><span class="lbl">Weeks</span>
           ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
       </div>
+      ${renderNeedsGz(p)}
       ${wpMain531(p) && !p.rp ? renderNeeds531(p) : renderRpSettings(p)}
       <div class="phase-cal-note" style="margin-bottom:8px;">${wpSummary(p)}. Workouts on the same day always come round together.${wpLocked(p) ? ' It\u2019s been run, so the days are fixed. DUPLICATE it to change them.' : ''}</div>
       ${renderWpDays(p)}
@@ -260,10 +261,11 @@ function renderWorkoutProgramsBuilder() {
       <button class="btn btn-primary" onclick="createWorkoutProgram()">+ NEW PROGRAM</button>
       ${wpDaysFromPlan() ? '<button class="btn" onclick="saveCurrentPlanAsProgram()">SAVE MY CURRENT PLAN</button>' : ''}
       <button class="btn" onclick="openTemplates531()">5/3/1 TEMPLATES</button>
+      <button class="btn" onclick="openTemplatesGz()">GZCL PROGRAMS</button>
       <button class="btn" onclick="createRunPlan('C25K')">COUCH TO 5K</button>
       <button class="btn" onclick="createRunPlan('C2Triathlon')">COUCH TO TRIATHLON</button>
     </div>
-    ${renderTemplates531()}
+    ${renderTemplates531()}${renderTemplatesGz()}
   </div>`;
 }
 

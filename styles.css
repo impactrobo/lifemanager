@@ -4161,6 +4161,11 @@ textarea.tmpl-input { line-height: 1.5; }
 .warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
 .warm-531-rows span { color: var(--text-dim); }
 .pair-warm-531 { padding: 0; }
+.week-gz > div { padding: 6px 0; }
+.gz-weeks { margin-top: 8px; font-size: 13px; }
+.gz-weeks summary { cursor: pointer; color: var(--text-dim); padding: 6px 0; }
+.gz-weeks > div { display: flex; gap: 10px; padding: 3px 0; color: var(--text-dim); }
+.gz-weeks b { flex: 0 0 18px; color: var(--text); }
 .week-531 { margin-bottom: 8px; font-size: 13px; }
 .week-531 > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .week-531 span { color: var(--text-dim); text-align: right; }

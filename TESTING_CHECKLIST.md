@@ -1223,3 +1223,7 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] 10-minute test: lock the phone mid-test and come back. The clock is still right, and it beeps at the end if the app is open.
 - [ ] A sled, hill or bike workout opens with its instructions, and the interval timer runs.
 - [ ] Krypteia (Expert Mode): one real session. The screen is long (22 accessory sets); check it's easy to keep your place.
+
+## GZCL programs (2027-01-01)
+- [ ] Jacked & Tan 2.0: log a real session. Finding the rep max and then the back-off sets is clear, and the prefilled weights look right.
+- [ ] GZCLP: miss a rep on purpose; next time that lift shows 6 x 2+ at the same weight.

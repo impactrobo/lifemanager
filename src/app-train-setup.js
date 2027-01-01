@@ -595,6 +595,7 @@ function renderWorkoutBuilder() {
   else if (w.t1) editor = renderWeightWorkoutEditor(w);
   else if (w.type === 'cardio') editor = renderCardioWorkoutEditor(w);
   else if (is531Workout(w)) editor = render531Editor(w);
+  else if (isGzWorkout(w)) editor = renderGzEditor(w);
   else editor = renderRpWorkoutEditor(w); // Hypertrophy / Mobility / Warmup — all exercises[]-shaped
 
   return header + editor;

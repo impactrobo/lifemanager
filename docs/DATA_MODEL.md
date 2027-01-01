@@ -74,6 +74,8 @@ STATE = {
   tm531: {                                  // 5/3/1 training maxes, SPARSE by liftId, separate from liftMaxes
     [liftId]: { weightLb, reps, pct, changedAt?, adjustments: [ { id, fromDate, deltaLb, at } ] },   // (app-531.js)
   },                                        // TM = estimated 1RM of the best set x pct + adjustments, derived.
+  gzMax: { [liftId]: [ { from, weightLb, reps } ] },   // GZCL program maxes, best set in force from a date (app-gzcl.js)
+                                            // exercises in a style 'GZCL' workout carry gz: { p, s, tier, wk?, of?, off?, note? }
   workouts: [ /* 12 slots, GZCL/P-Zero-style */
     {
       id: 'w1'..'w12', name: 'Workout 1'...,
