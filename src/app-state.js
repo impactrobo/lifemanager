@@ -1261,25 +1261,29 @@ function countLoggedSets(entry) {
 // counter and means nothing now that each workout counts its own sessions. A week is a week, every
 // log carries its date, and a workout on a short rotation that lands twice in one week is counted
 // twice, because you did it twice.
-function computeVolumeForWeek(weekStart) {
+// `only.skip(workout)` leaves workouts out; `only.minReps` counts just the sets with that many reps.
+function computeVolumeForWeek(weekStart, only) {
+  const min = (only && only.minReps) || 0;
+  const cnt = e => countLoggedSets(min && e && e.sets ? { sets: e.sets.filter(s => Number(s.reps) >= min) } : e);
   const weekEnd = shiftDate(weekStart, 6);
   const counts = {}, days = {};
   MUSCLE_GROUPS.forEach(m => { counts[m] = 0; days[m] = new Set(); });
   workoutsByType('weights').forEach(w => {
+    if (only && only.skip && only.skip(w)) return;
     logsForWorkoutBetween(w.id, weekStart, weekEnd).forEach(log => {
       const add = (m, n) => { if (n > 0 && counts[m] !== undefined) { counts[m] += n; days[m].add(log.date); } };
       // A sub's sets count for ITS muscle; the exercise it replaced logged nothing (app-ex-subs.js).
       Object.keys(log.subs || {}).forEach(k => {
         const sub = log.subs[k];
-        add(sub.muscle, countLoggedSets(sub));
+        add(sub.muscle, cnt(sub));
       });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {
           const entry = log.entries[ex.id];
           // A 5/3/1 extra set can be done with another lift, and counts for that lift's muscle.
-          const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined);
+          const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined && Number(s.reps) >= min);
           other.forEach(s => { const l = liftById(s.liftId); if (l) add(l.muscle, 1); });
-          add(ex.muscle, countLoggedSets(entry) - other.length);
+          add(ex.muscle, cnt(entry) - other.length);
         });
       }
       if (!w.t1) return;   // Free Entry has both halves and counts both
@@ -1289,17 +1293,17 @@ function computeVolumeForWeek(weekStart) {
       if (w.t1.enabled && w.t1.liftId) {
         const entryKey = w.t1.variant === 'ultra' ? 'ultra' : 't1';
         const l = liftById(w.t1.liftId);
-        if (l) add(l.muscle, countLoggedSets(log.entries[entryKey]));
+        if (l) add(l.muscle, cnt(log.entries[entryKey]));
       }
       ['t2a','t2b','t2c'].forEach(tk => {
         if (w[tk].enabled && w[tk].liftId) {
           const l = liftById(w[tk].liftId);
-          if (l) add(l.muscle, countLoggedSets(log.entries[tk]));
+          if (l) add(l.muscle, cnt(log.entries[tk]));
         }
       });
       w.t3.forEach((t, i) => {
         if (t.enabled && t.name && t.muscle) {
-          add(t.muscle, countLoggedSets(log.entries['t3_' + i]));
+          add(t.muscle, cnt(log.entries['t3_' + i]));
         }
       });
     });

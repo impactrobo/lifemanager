@@ -207,6 +207,7 @@ let VIEW = {
   dietLogSearchQuery: '',
   exPlanExpanded: {},
   stackEditId: null,   // the Stack open for editing in BUILDER > STACKS (app-stacks.js)
+  rpCheck: null,       // the CHECK-IN being filled in before an RP workout (app-rp-program.js)
   runForm: null,       // the START / RUN AGAIN form being filled in (app-program-runs.js)
   wpEditId: null,      // the Program open for editing in BUILDER > PROGRAMS (app-workout-programs.js)
   wpFoldersOpen: new Set(),   // program folders open in BUILDER > ALL WORKOUTS

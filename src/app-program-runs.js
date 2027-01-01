@@ -10,6 +10,7 @@
 //   replacesPhase  the Phase's own workouts are hidden while this runs (practice stays).
 //   orders         [{ from, order }]: which program day each slot of the loop holds, from a date on.
 //                  Dated, so moving a weekday today doesn't rewrite last month's calendar.
+//   rp             an RP program's goal, pushes, early deload and starting sets (app-rp-program.js).
 //   endedOn        last day, when stopped early.   closed: the "what's next?" card was dismissed.
 //   wids           only once its program is deleted: the workouts it held, so a fresh start survives.
 //
@@ -37,18 +38,21 @@ function wpMain531(p) {
 // week counts as its deload, but 5/3/1 already lightens that week itself.
 // Walked in date order from the stored runs, so it always gives the same answer.
 function runTimeline() {
+  const weeksOf = r => r.weeks + ((r.rp && r.rp.pushes) || 0);
   const st = allProgramRuns().map(run => {
     const p = workoutProgramById(run.programId);
-    if (!wpLifts(p)) return { run, shift: 0, due: [], kinds: null, lifts: false };
-    const m = wpMain531(p), kinds = m ? weeks531(plan531(m.ex.plan531)).map(w => w.kind) : null;
+    if (!wpLifts(p)) return { run, shift: 0, sat: [], due: [], kinds: null, lifts: false };
+    const m = run.rp ? null : wpMain531(p), kinds = m ? weeks531(plan531(m.ex.plan531)).map(w => w.kind) : null;
     const due = [];
     if (kinds) for (let i = 0; i < (run.weeks || 52); i++) { if (kinds[i % kinds.length] === 'light') due.push({ i, light: true }); }
-    else if (run.deload && run.weeks > 1) due.push({ i: run.weeks - 1, light: false });
-    return { run, shift: 0, due, kinds, lifts: true };
+    else if (run.rp && run.rp.deloadFrom) due.push({ i: 0, on: run.rp.deloadFrom, light: false });
+    else if (run.deload && run.weeks > 1) due.push({ i: weeksOf(run) - 1, light: false });
+    return { run, shift: 0, sat: [], due, kinds, lifts: true };
   });
-  const at = (s, d) => shiftDate(s.run.startDate, (d.i + s.shift) * 7);
+  const at = (s, d) => d.on || shiftDate(s.run.startDate, (d.i + s.shift) * 7);
   const end = s => {
-    const full = s.run.weeks ? shiftDate(s.run.startDate, (s.run.weeks + s.shift) * 7 - 1) : WP_NO_END;
+    const full = s.run.rp && s.run.rp.deloadFrom ? shiftDate(s.run.rp.deloadFrom, 6)
+      : s.run.weeks ? shiftDate(s.run.startDate, (weeksOf(s.run) + s.shift) * 7 - 1) : WP_NO_END;
     return s.run.endedOn && s.run.endedOn < full ? s.run.endedOn : full;
   };
   const deloads = [];
@@ -63,13 +67,13 @@ function runTimeline() {
       if (o === next.s || !o.lifts || o.run.startDate > from || from > end(o)) return;
       const soon = o.due.findIndex(x => daysBetween(from, at(o, x)) <= (x.light ? 6 : RUN_DELOAD_MERGE));
       // Its own light week is this same week: both stand. Its deload is covered: drop it.
-      if (soon >= 0) { if (!o.due[soon].light) o.due.splice(soon, 1); return; }
+      if (soon >= 0) { if (!o.due[soon].light) { o.due.splice(soon, 1); o.sat.push(from); } return; }
       // A light week of its own that began earlier and is still going covers it as well.
       if (deloads.some(x => x.runId === o.run.id && x.to >= from)) return;
-      o.shift++;
+      o.shift++; o.sat.push(from);
     });
   }
-  return { deloads, byRun: new Map(st.map(s => [s.run.id, { shift: s.shift, end: end(s) }])) };
+  return { deloads, byRun: new Map(st.map(s => [s.run.id, { sat: s.sat, end: end(s) }])) };
 }
 function runEnd(run) { return runTimeline().byRun.get(run.id).end; }
 function runLiveOn(run, dateStr) { return run.startDate <= dateStr && !!workoutProgramById(run.programId) && dateStr <= runEnd(run); }
@@ -127,8 +131,8 @@ function freshBase(workoutId, cycle) {
 
 // ---- Where a run is ----
 function runWeekText(run, dateStr) {
-  const t = runTimeline().byRun.get(run.id), n = Math.floor(daysBetween(run.startDate, dateStr) / 7) + 1;
-  return `Week ${n}${run.weeks ? ' of ' + (run.weeks + t.shift) : ''}`;
+  const n = Math.floor(daysBetween(run.startDate, dateStr) / 7) + 1;
+  return `Week ${n}${run.weeks ? ' of ' + Math.ceil((daysBetween(run.startDate, runEnd(Object.assign({}, run, { endedOn: null }))) + 1) / 7) : ''}`;
 }
 // "Leader 2 · 5s week · Anchor starts in 3 weeks". Read from your sessions, so a missed week doesn't skip ahead.
 function run531Text(run) {
@@ -143,12 +147,12 @@ function renderRunStrip(weekStart) {
   const t = allProgramRuns().length ? runTimeline() : null;
   const live = t ? allProgramRuns().filter(r => workoutProgramById(r.programId) && r.startDate <= to && t.byRun.get(r.id).end >= weekStart) : [];
   const rows = live.map(r => {
-    const p = workoutProgramById(r.programId), d = on < r.startDate ? r.startDate : on, pos = d === today ? run531Text(r) : '';
+    const p = workoutProgramById(r.programId), d = on < r.startDate ? r.startDate : on, pos = r.rp ? rpRunText(r, d) : d === today ? run531Text(r) : '';
     const dl = wpLifts(p) && t.deloads.some(x => x.from <= to && x.to >= weekStart);
     return `<button class="run-row" onclick="openWorkoutProgram('${p.id}')"><b>${escapeHtml(p.name)}</b>
-      <span>${d > today && r.startDate > today ? `Starts ${fmtGoalDate(r.startDate)}` : runWeekText(r, d)}${dl ? ' \u00b7 deload' : ''}</span>${pos ? `<small>${escapeHtml(pos)}</small>` : ''}</button>`;
+      <span>${d > today && r.startDate > today ? `Starts ${fmtGoalDate(r.startDate)}` : runWeekText(r, d)}${dl ? ' \u00b7 deload' : ''}</span>${pos ? `<small>${escapeHtml(pos)}</small>` : ''}</button>${on === today ? renderRpRunButtons(r, false) : ''}`;
   }).join('');
-  return (rows ? `<div class="panel run-strip">${rows}</div>` : '') + renderRunFinished();
+  return (rows ? `<div class="panel run-strip">${rows}</div>` : '') + renderRunFinished() + renderRpLearned();
 }
 function renderRunFinished() {
   const today = todayStr();
@@ -231,6 +235,7 @@ function applyRunWeights(rows, typed) {
 
 // ---- Start / RUN AGAIN form ----
 function wpDefaultWeeks(p) {
+  if (p.rp) return p.weeks || 8;
   if (p.weeks) return p.weeks;
   const m = wpMain531(p), tags = wpWorkouts(p).map(w => w.programTag);
   return m ? weeks531(plan531(m.ex.plan531)).length : tags.includes('C25K') ? C25K_TOTAL_WEEKS : tags.includes('C2Triathlon') ? C2TRI_TOTAL_WEEKS : null;
@@ -246,7 +251,8 @@ function openRunForm(programId) {
   const recent = ids.some(id => logsForWorkout(id).some(s => s.log.date && daysBetween(s.log.date, today) <= RUN_CARRY_DAYS));
   VIEW.runForm = {
     programId, startDate: today, weeks: prev ? prev.weeks : wpDefaultWeeks(p),
-    deload: prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1),
+    goal: p.rp ? p.rp.goal : null, comeback: !!(p.rp && p.rp.comeback),
+    deload: p.rp ? true : prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1),
     fresh: !!prev || !recent, canCarry: !prev && recent,
     // Starting the plan you're already on would list everything twice.
     replacesPhase: ids.some(id => inPhase.includes(id)), hasPhase: inPhase.length > 0,
@@ -256,7 +262,8 @@ function openRunForm(programId) {
 }
 function setRunForm(field, value) {
   const f = VIEW.runForm;
-  if (field === 'weeks') { const n = Math.round(Number(value)); f.weeks = n > 0 ? Math.min(WP_WEEKS_MAX, n) : null; }
+  if (field === 'weeks' && f.goal) f.weeks = rpClampWeeks(value);
+  else if (field === 'weeks') { const n = Math.round(Number(value)); f.weeks = n > 0 ? Math.min(WP_WEEKS_MAX, n) : null; }
   else if (field === 'startDate') f.startDate = value || todayStr();
   else if (field === 'order') f.order = swapRunDay(f.order, value[0], value[1]);
   else f[field] = value;
@@ -284,8 +291,9 @@ function startRun() {
   const prev = latestRun(p.id);
   if (prev) applyRunWeights(runWeightRows(p, prev), f.weights);
   allProgramRuns().push({
-    id: uid(), programId: p.id, startDate: f.startDate, weeks: f.weeks, deload: !!(f.deload && f.weeks > 1 && !wpMain531(p)), fresh: f.fresh,
+    id: uid(), programId: p.id, startDate: f.startDate, weeks: f.weeks, deload: !!(f.deload && f.weeks > 1 && (p.rp || !wpMain531(p))), fresh: f.fresh,
     replacesPhase: f.replacesPhase, orders: [{ from: f.startDate, order: f.order }], endedOn: null, closed: false,
+    rp: p.rp ? { goal: f.goal, comeback: f.comeback, pushes: 0, deloadFrom: null, start: rpStartShift(p, f.goal) } : null,
   });
   VIEW.runForm = null;
   saveState(); render();
@@ -327,12 +335,13 @@ function renderRunForm(p) {
   return `<div class="run-form">
     <div class="field-row">
       <label class="field" style="flex:2;"><span class="lbl">Day 1 is</span><input type="date" value="${f.startDate}" onchange="setRunForm('startDate',this.value)"></label>
-      <label class="field" style="flex:1;"><span class="lbl">Weeks</span><input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" placeholder="Ongoing" value="${f.weeks || ''}" onchange="setRunForm('weeks',this.value)"></label>
+      <label class="field" style="flex:1;"><span class="lbl">Weeks</span>${p.rp ? rpWeeksSelect(f.weeks, "setRunForm('weeks',this.value)") : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" placeholder="Ongoing" value="${f.weeks || ''}" onchange="setRunForm('weeks',this.value)">`}</label>
     </div>
     ${runDayPickers(p, f.startDate, f.order, k => `setRunForm('order',[${k},Number(this.value)])`)}
     ${f.canCarry ? `<label class="field"><span class="lbl">You\u2019ve done some of these lately</span><select onchange="setRunForm('fresh',this.value==='1')">
       <option value="0" ${f.fresh ? '' : 'selected'}>Carry on from where I am</option><option value="1" ${f.fresh ? 'selected' : ''}>Start at week 1</option></select></label>` : ''}
-    ${lifts && f.weeks > 1 && !wpMain531(p) ? check('deload', 'The last week is a deload') : ''}
+    ${p.rp ? renderRpRunFields(p, f) : ''}
+    ${lifts && f.weeks > 1 && !p.rp && !wpMain531(p) ? check('deload', 'The last week is a deload') : ''}
     ${f.hasPhase ? check('replacesPhase', 'Hide my Phase\u2019s own workouts while this runs') : ''}
     ${clashes.length ? `<div class="phase-cal-note run-clash">Heads-up: ${clashes.length} day${clashes.length === 1 ? '' : 's'} in the first 8 weeks also ha${clashes.length === 1 ? 's' : 've'} other lifting, starting with ${escapeHtml(clashes[0].name)} on ${fmtGoalDate(clashes[0].d)}. Both will show.</div>` : ''}
     ${rows.length ? `<div class="subtle-label" style="margin:12px 0 2px;">CHECK YOUR WEIGHTS</div>
@@ -355,8 +364,9 @@ function renderRunBox(p) {
   if (VIEW.runForm && VIEW.runForm.programId === p.id) return renderRunForm(p);
   const r = latestRun(p.id), today = todayStr(), live = r && runEnd(r) >= today;
   if (!live) return `<div class="run-btns" style="margin:0 0 10px;"><button class="btn btn-primary" onclick="openRunForm('${p.id}')">${r ? 'RUN AGAIN' : 'START THIS PROGRAM'}</button></div>`;
-  const pos = r.startDate <= today ? run531Text(r) : '', from = r.startDate > today ? r.startDate : today;
+  const pos = r.startDate > today ? '' : r.rp ? rpRunText(r, today) : run531Text(r), from = r.startDate > today ? r.startDate : today;
   return `<div class="run-form"><b>${wpRunNote(p)}</b>${pos ? `<div class="phase-cal-note">${escapeHtml(pos)}</div>` : ''}
     ${runDayPickers(p, r.startDate, runOrderOn(r, p, from), k => `moveRunDay('${r.id}',${k},Number(this.value))`)}
+    ${renderRpRunButtons(r, true)}
     <div class="run-btns"><button class="btn btn-sm btn-danger" onclick="stopRun('${r.id}')">${r.startDate > today ? 'CANCEL RUN' : 'STOP NOW'}</button></div></div>`;
 }

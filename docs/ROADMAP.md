@@ -383,6 +383,11 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **RP programs, part 2 (2027-01-01).** Set a program's type to RP and it builds over 4 to 10 weeks: RIR steps down, and a
+  CHECK-IN before each workout (soreness per muscle) plus a rating after it decide each muscle's sets. Cut, Maintain and Bulk
+  shift the landmarks, and running a template with another goal shifts its starting sets for that run. PUSH A WEEK twice,
+  DELOAD EARLY, light sessions, builder tips, and after two runs an offer to change a limit. Only RP-style workouts change.
+  `app-rp-program.js`; covered by `test_rp_program.js`.
 - **Programs, part 1: run them (2027-01-01).** START puts a program on the calendar, several at once, each with its own
   start, length and week number. 5/3/1 shows its position ("Anchor starts in 3 weeks"). RUN AGAIN restarts the weeks and
   opens CHECK YOUR WEIGHTS. When one lifting program deloads they all do, GZCL included. Full plan: `PROGRAMS_SPEC.md`.

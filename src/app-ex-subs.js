@@ -50,7 +50,8 @@ function subOriginalInfo(workout, entryKey, cycle) {
   } else {
     const ex = (workout.exercises || []).find(e => e.id === entryKey);
     if (ex) {
-      name = ex.name || name; muscle = ex.muscle || muscle; sets = ex.sets || 3;
+      name = ex.name || name; muscle = ex.muscle || muscle;
+      sets = rpTargets(workout, cycle, STATE.logs[logKey(cycle, workout.id)], ex).sets || 3;
       if (ex.setType === 'hold') holdSec = holdTargetSec(ex);
     }
   }

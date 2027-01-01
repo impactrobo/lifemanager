@@ -193,8 +193,11 @@ STATE = {
                // No projection: strength and cardio move in steps and stalls
   ],
   programRuns: [ { id, programId, startDate, weeks /* null = ongoing */, deload, fresh /* weeks restart */, replacesPhase,   // app-program-runs.js
-    orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */ } ],
-  workoutPrograms: [ { id, name, weeks /* null = ongoing */, createdAt,   // BUILDER > PROGRAMS (app-workout-programs.js).
+    orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */,
+    rp: { goal, comeback, pushes, deloadFrom, start: { exId: n } } | null } ],                     // RP programs (app-rp-program.js)
+    // An RP session's log also gets: rp: { done, sore: { muscle }, adj: { exId: n }, light: [muscle], perf: { muscle }, off }
+    // Set changes live there, so clearing a session undoes them. Exercises gain rirFixed; landmarks gain learnedOn.
+  workoutPrograms: [ { id, name, weeks /* null = ongoing */, rp /* { goal, comeback } or null */, createdAt,   // BUILDER > PROGRAMS (app-workout-programs.js).
     days: [ [ { id, kind: 'workout' | 'stack', refId } ] ] } ],   // One array per day of the loop; [] = rest. NOT `programs` (Phases).
   stacks: [                // several workouts done as one ("Leg Day" = warm-up -> mobility -> lift ->
     { id, name,            // cardio), added 2026-12-21. Placed in a rotation as a plan entry

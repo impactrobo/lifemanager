@@ -1307,6 +1307,7 @@ function renderRpExerciseCard(w, ex) {
           ${renderTempoInput(`updateRpExTempo('${w.id}','${ex.id}',this.value)`, ex.tempo)}
         </div>`}
       </div>
+      ${renderRirFollow(w, ex)}
       <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
     </div>`;
 }
@@ -1349,7 +1350,7 @@ function moveRpEx(workoutId, exId, dir) {
 function updateRpExField(workoutId, exId, field, val) {
   const ex = getRpExercise(getRpWorkout(workoutId), exId);
   if (['sets','repMin','repMax','holdSec','negSec'].includes(field)) ex[field] = Math.max(1, Math.round(Number(val) || 1));
-  else if (field === 'targetRIR') ex[field] = Math.max(0, Number(val) || 0);
+  else if (field === 'targetRIR') { ex[field] = Math.max(0, Number(val) || 0); ex.rirFixed = true; }   // an RP program leaves a RIR you set alone
   else ex[field] = val;
   saveState(); render();
 }
