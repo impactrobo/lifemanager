@@ -882,7 +882,8 @@ function workoutIcon(workout) {
     }
   }
   const t3WithMuscle = (workout.t3 || []).find(t => t.enabled && t.muscle);
-  return t3WithMuscle ? muscleIcon(t3WithMuscle.muscle) : '';
+  if (t3WithMuscle) return muscleIcon(t3WithMuscle.muscle);
+  return Array.isArray(workout.exercises) ? rpWorkoutIcon(workout) : '';   // Free Entry
 }
 function cardioIcon(workout) {
   if (workout.programTag === 'C25K') return CARDIO_TYPE_ICONS.run;

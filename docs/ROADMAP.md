@@ -383,6 +383,11 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Free Entry mixes styles (2027-01-01).** One Free Entry workout can hold T1/T2/T3, RP and ladder exercises, in any
+  order and supersetted across styles; + ADD EXERCISE asks for the style first. Each exercise keeps its own style's
+  log, progression and history. The GZCL and RP templates stay single-style, and the RP one no longer offers ladders
+  (mobility and warm-up still do). `FREE_EX_STYLES` in `app-free-entry.js` is where 5/3/1 would be added. Also: a
+  deload with accessories off no longer leaves a workout unfinished. Covered by `test_free_entry.js`.
 - **Egg sizes, and foods that start as one piece (2026-12-22).** Eggs come in small / medium / large / jumbo. A food
   with an easy unit goes in as one of it (1 medium banana, 1 slice) instead of 100 g, and changing the unit converts the
   number. Also fixed: an egg added in the recipe editor was totalled as 1 gram. Covered by `test_food_pieces.js`.

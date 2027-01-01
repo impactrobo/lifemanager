@@ -1345,7 +1345,7 @@ function renderVolume() {
   const weekStart = NAV.volumeWeekStart;
   const data = computeVolumeForWeek(weekStart);
   const maxSets = Math.max(1, ...data.map(d => d.sets));
-  const anyTagged = workoutsByType('weights').some(w => Array.isArray(w.exercises) ? w.exercises.some(ex => ex.muscle) : w.t3.some(t => t.muscle))
+  const anyTagged = workoutsByType('weights').some(w => (w.exercises || []).some(ex => ex.muscle) || (w.t3 || []).some(t => t.muscle))
     // A T1/T2 slot's muscle is the LIFT's now -- there is no category tier carrying a copy of it.
     || workoutsByType('weights').some(w => ['t1','t2a','t2b','t2c'].some(tk => {
          const l = w[tk] && w[tk].liftId ? liftById(w[tk].liftId) : null;

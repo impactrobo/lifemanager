@@ -168,7 +168,10 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     VIEW.builderType = 'weights';
     VIEW.builderSelected.weights = aId;
     NAV.setupSubtab = 'builder';
-    r.card = /ladder-card/.test(renderWorkoutBuilder()) && /ADD LADDER/.test(renderWorkoutBuilder());
+    r.card = /ladder-card/.test(renderWorkoutBuilder());
+    openFreeAdd(aId);
+    r.picker = /addFreeExercise\('[^']+','ladder'\)/.test(renderWorkoutBuilder());
+    closeFreeAdd();
     NAV.setupSubtab = 'ladders';
     openLadderInSetup('frontlever');
     r.screen = renderLaddersScreen();
@@ -177,7 +180,7 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     delete r.screen;
     return r;
   }, slots);
-  check(screens.card, 'builder should show the ladder card and + ADD LADDER', failures);
+  check(screens.card && screens.picker, 'builder should show the ladder card, and Free Entry should offer a ladder: ' + JSON.stringify(screens), failures);
   check(screens.open && screens.groups === 18, 'LADDERS screen should list all 18 and open the current step editor: ' + JSON.stringify(screens), failures);
 
   // ---- 6. Survives a reload ----

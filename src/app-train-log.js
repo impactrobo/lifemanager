@@ -46,7 +46,9 @@ function renderRoundingPanel() {
 function workoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log) return 'empty';
-  const enabledTiers = enabledTierKeys(workout);
+  // A deload with accessories off hides the T3s, so they can't be what's left to do.
+  const dl = workoutDeloadState(cycle, workout.id);
+  const enabledTiers = enabledTierKeys(workout).filter(k => !(dl.on && deloadDropsEntry(k.indexOf('t3_') === 0, dl.style)));
   if (enabledTiers.length === 0) return 'empty';
   // Weight is often left at its pre-filled target and never explicitly re-typed, so
   // completion is judged by reps logged (the actual "I did this set" signal), not weight.
@@ -64,6 +66,7 @@ function enabledTierKeys(workout) {
     if (t && t.enabled && t.liftId) keys.push(k);
   });
   (workout.t3 || []).forEach((t, i) => { if (t && t.enabled && t.name) keys.push('t3_' + i); });
+  if (workout.t1) (workout.exercises || []).forEach(ex => keys.push(ex.id));   // Free Entry
   return keys;
 }
 // ---- exercises[]-shaped workouts (Hypertrophy/Free Entry/Mobility/Warmup) equivalents of
@@ -599,16 +602,13 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
       </div>`}
     </div>`;
 }
-function renderRpWorkoutLog(workoutId) {
-  const workout = getRpWorkout(workoutId);
-  const cycle = trainCycle();
-  const log = getRpLog(cycle, workoutId);
-
+// This week's sets against the landmarks, for the muscles the workout's RP-style exercises train.
+function renderWeekVolumeLine(workout, log) {
   // The calendar week this session sits in -- "this week so far" meant a cycle when the cycle was
   // a global weekly counter, and means a week now that it isn't.
   const setVol = computeVolumeForWeek(mondayOf(log.date || todayStr()));
   const bumpedMuscles = new Set(workout.exercises.map(e => e.muscle).filter(Boolean));
-  const volLine = bumpedMuscles.size > 0 ? `
+  return bumpedMuscles.size > 0 ? `
     <div class="panel" style="margin-bottom:10px;">
       <div class="subtle-label" style="margin-bottom:6px;">THIS WEEK SO FAR</div>
       <div style="display:flex; flex-wrap:wrap; gap:8px 16px;">
@@ -620,6 +620,13 @@ function renderRpWorkoutLog(workoutId) {
         }).join('')}
       </div>
     </div>` : '';
+}
+function renderRpWorkoutLog(workoutId) {
+  const workout = getRpWorkout(workoutId);
+  const cycle = trainCycle();
+  const log = getRpLog(cycle, workoutId);
+
+  const volLine = renderWeekVolumeLine(workout, log);
 
   let blocks = workout.exercises.map(ex => renderRpExerciseBlock(workout, cycle, log, ex)).join('');
   if (!blocks) {
@@ -683,9 +690,8 @@ function updateRpSet(workoutId, exId, idx, field, value) {
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
   saveState();
-  // RP-style exercises don't have superset pairings (that's a GZCL-only concept), so it's always
-  // just this one exercise's own round that needs to be filled in.
-  if (justFilledReps && restTimerSettings().autoStart) startRestTimer();
+  // Only Free Entry can superset an RP exercise; anywhere else its line is just itself.
+  if (justFilledReps && restTimerSettings().autoStart && supersetRoundComplete(workout, log, exId, idx)) startRestTimer();
   render();
 }
 function repeatLastRpSet(workoutId, exId) {
@@ -698,7 +704,7 @@ function repeatLastRpSet(workoutId, exId) {
   entry.sets[nextIdx].reps = src.reps;
   entry.sets[nextIdx].rir = src.rir;
   saveState();
-  if (restTimerSettings().autoStart) startRestTimer();
+  if (restTimerSettings().autoStart && supersetRoundComplete(getRpWorkout(workoutId), log, exId, nextIdx)) startRestTimer();
   render();
 }
 function addRpSet(workoutId, exId) {
@@ -787,7 +793,8 @@ function renderSingleExerciseBlock(workout, cycle, log, key) {
     const idx = parseInt(key.split('_')[1], 10);
     return renderT3Block(workout, cycle, log, idx, workout.t3[idx].name);
   }
-  return '';
+  const ex = (workout.exercises || []).find(e => e.id === key);   // Free Entry's RP and ladder exercises
+  return ex ? renderRpExerciseBlock(workout, cycle, log, ex) : '';
 }
 // ---- Collapsing an exercise block ----
 //
@@ -822,6 +829,7 @@ function setAllExBlocks(workoutId, collapsed) {
 }
 // Every log-entry key a workout can produce, whatever its shape.
 function entryKeysOfWorkout(workout) {
+  if (isFreeEntry(workout) && workout.t1) reconcileExerciseOrder(workout);
   if (Array.isArray(workout.exerciseOrder) && workout.exerciseOrder.length) {
     return workout.exerciseOrder.reduce((a, line) => a.concat(line), []);
   }
@@ -930,6 +938,7 @@ function renderWorkoutLog(workoutId) {
         ${renderCollapseAllControl(workoutId)}
       </div>
       <div class="divider"></div>
+      ${Array.isArray(workout.exercises) ? renderWeekVolumeLine(workout, log) : ''}
       ${tierBlocks}
       <div class="divider"></div>
       <label class="field">
@@ -1337,6 +1346,11 @@ function isExerciseComplete(workout, cycle, log, key) {
     const stageTarget = T3_STAGE_TARGETS[stage];
     const totalReps = entry.sets.reduce((sum, s) => sum + (s.reps !== '' && s.reps !== undefined ? Number(s.reps) : 0), 0);
     return totalReps >= stageTarget;
+  }
+  const ex = (workout.exercises || []).find(e => e.id === key);
+  if (ex) {
+    const dl = workoutDeloadState(cycle, workout.id);
+    return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(ex.sets, dl.style.setsPct) : ex.sets);
   }
   return false;
 }

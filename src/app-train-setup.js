@@ -588,9 +588,10 @@ function renderWorkoutBuilder() {
     </div>`;
 
   let editor;
-  if (w.t1) editor = renderWeightWorkoutEditor(w);
+  if (isFreeEntry(w)) editor = renderFreeEntryEditor(w);
+  else if (w.t1) editor = renderWeightWorkoutEditor(w);
   else if (w.type === 'cardio') editor = renderCardioWorkoutEditor(w);
-  else editor = renderRpWorkoutEditor(w); // Hypertrophy / Free Entry / Mobility / Warmup — all exercises[]-shaped
+  else editor = renderRpWorkoutEditor(w); // Hypertrophy / Mobility / Warmup — all exercises[]-shaped
 
   return header + editor;
 }
@@ -627,7 +628,9 @@ function duplicateWorkout(id) {
   w.nameCustomized = true;
   // A copy isn't part of a generated program (C25K etc.): it's yours to change.
   w.programTag = null; w.programSlotIdx = null;
-  if (Array.isArray(w.exercises)) w.exercises.forEach(ex => { ex.id = uid(); });
+  const newIds = {};
+  if (Array.isArray(w.exercises)) w.exercises.forEach(ex => { ex.id = newIds[ex.id] = uid(); });
+  if (Array.isArray(w.exerciseOrder)) w.exerciseOrder = w.exerciseOrder.map(line => line.map(k => newIds[k] || k));
   delete w.presetKey;
   const i = STATE.workouts.indexOf(src);
   STATE.workouts.splice(i + 1, 0, w);
@@ -740,7 +743,10 @@ function renderViewWorkouts() {
 }
 function renderWorkoutCard(w) {
   let summary;
-  if (w.t1) {
+  if (isFreeEntry(w)) {
+    const n = enabledTierKeys(w).length;
+    summary = `Free Entry &middot; ${n} exercise${n===1?'':'s'}`;
+  } else if (w.t1) {
     const n = enabledTierKeys(w).length;
     summary = `${escapeHtml(w.style || 'P-Zero (GZCL)')} &middot; ${n} tier${n===1?'':'s'} assigned`;
   } else if (w.type === 'cardio') {
@@ -1136,6 +1142,40 @@ function applyAutoFill() {
   render();
 }
 
+// The fields of one T1/T2 slot, and of one T3 slot. Shared by the GZCL editor and Free Entry.
+function renderTierSlotFields(w, tk) {
+  return `
+    <div style="margin-bottom:10px;">
+      ${renderTierLiftSearch(w, tk)}
+      ${tk === 't1' ? `<select style="margin-top:6px;" aria-label="T1 variant" onchange="updateTierAssign('${w.id}','t1','variant',this.value)">
+        <option value="regular" ${w.t1.variant!=='ultra'?'selected':''}>Standard</option>
+        <option value="ultra" ${w.t1.variant==='ultra'?'selected':''}>Ultra (singles)</option>
+      </select>` : ''}
+    </div>
+    ${renderTierTempoField(w.id, tk, w[tk].tempo)}
+    ${w[tk].liftId ? renderCuesRow('lift:' + w[tk].liftId) : ''}`;
+}
+function renderT3SlotFields(w, ti) {
+  const t = w.t3[ti];
+  return `
+    <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+      <div style="flex:1; min-width:0;">${renderExerciseSearch(`t3:${w.id}:${ti}`, t.name, 'Search, e.g. hammer curl')}</div>
+      ${t.muscle ? `<div style="width:12px; height:12px; border-radius:50%; background:${muscleColor(t.muscle)}; border:1px solid rgba(0,0,0,0.2); flex-shrink:0;" title="${t.muscle}"></div>` : ''}
+    </div>
+    ${/* LIFT link hidden: the search above always ends in a library lift. */''}
+    <div class="field-row" style="margin-bottom:10px;">
+      <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} muscle" onchange="updateT3Muscle('${w.id}',${ti},this.value || null)">
+        <option value="" ${!t.muscle ? 'selected' : ''}>&mdash; muscle &mdash;</option>
+        ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
+      </select>
+      <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} resistance" onchange="updateT3ResType('${w.id}',${ti},this.value)">
+        <option value="weight" ${t.resType!=='ring'?'selected':''}>Weight</option>
+        <option value="ring" ${t.resType==='ring'?'selected':''}>Ring height</option>
+      </select>
+    </div>
+    ${renderTierTempoField(w.id, 't3:' + ti, t.tempo)}
+    ${renderCuesRow('t3:' + w.id + ':' + ti)}`;
+}
 function renderWeightWorkoutEditor(w) {
   const t2Keys = ['t2a', 't2b', 't2c'];
   const visibleT2 = t2Keys.slice(0, w.t2Revealed);
@@ -1148,15 +1188,7 @@ function renderWeightWorkoutEditor(w) {
       <div class="subtle-label" style="font-size:13px; margin-bottom:10px;">TIER 1 (STRENGTH)</div>
       ${w.t1Revealed >= 1 ? `
         <div class="subtle-label">T1</div>
-        <div style="margin-bottom:10px;">
-          ${renderTierLiftSearch(w, 't1')}
-          <select style="margin-top:6px;" aria-label="T1 variant" onchange="updateTierAssign('${w.id}','t1','variant',this.value)">
-            <option value="regular" ${w.t1.variant!=='ultra'?'selected':''}>Standard</option>
-            <option value="ultra" ${w.t1.variant==='ultra'?'selected':''}>Ultra (singles)</option>
-          </select>
-        </div>
-        ${renderTierTempoField(w.id, 't1', w.t1.tempo)}
-        ${w.t1.liftId ? renderCuesRow('lift:' + w.t1.liftId) : ''}` : ''}
+        ${renderTierSlotFields(w, 't1')}` : ''}
       <div style="display:flex; gap:8px;">
         ${w.t1Revealed < 1 ? `<button class="btn btn-ghost btn-sm" onclick="addT1Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
         ${w.t1Revealed > 0 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeT1Exercise('${w.id}')">&minus; REMOVE LAST EXERCISE</button>` : ''}
@@ -1169,11 +1201,7 @@ function renderWeightWorkoutEditor(w) {
         const tierField = tk === 't2a' ? 'T2a' : tk === 't2b' ? 'T2b' : 'T2c';
         return `
         <div class="subtle-label">${tk.toUpperCase()}</div>
-        <div style="margin-bottom:10px;">
-          ${renderTierLiftSearch(w, tk)}
-        </div>
-        ${renderTierTempoField(w.id, tk, w[tk].tempo)}
-        ${w[tk].liftId ? renderCuesRow('lift:' + w[tk].liftId) : ''}`;
+        ${renderTierSlotFields(w, tk)}`;
       }).join('')}
       <div style="display:flex; gap:8px;">
         ${w.t2Revealed < 3 ? `<button class="btn btn-ghost btn-sm" onclick="addT2Exercise('${w.id}')">+ ADD EXERCISE</button>` : ''}
@@ -1187,23 +1215,7 @@ function renderWeightWorkoutEditor(w) {
         ${visibleT3.map((t, ti) => `
           <div style="${ti>0?'border-top:1px solid var(--border-soft); padding-top:8px; margin-top:8px;':''}">
             <div class="subtle-label">T3${String.fromCharCode(97+ti).toUpperCase()}</div>
-            <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
-              <div style="flex:1; min-width:0;">${renderExerciseSearch(`t3:${w.id}:${ti}`, t.name, 'Search, e.g. hammer curl')}</div>
-              ${t.muscle ? `<div style="width:12px; height:12px; border-radius:50%; background:${muscleColor(t.muscle)}; border:1px solid rgba(0,0,0,0.2); flex-shrink:0;" title="${t.muscle}"></div>` : ''}
-            </div>
-            ${/* LIFT link hidden: the search above always ends in a library lift. */''}
-            <div class="field-row">
-              <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} muscle" onchange="updateT3Muscle('${w.id}',${ti},this.value || null)">
-                <option value="" ${!t.muscle ? 'selected' : ''}>&mdash; muscle &mdash;</option>
-                ${MUSCLE_GROUPS.map(m => `<option value="${m}" ${t.muscle===m?'selected':''}>${m}</option>`).join('')}
-              </select>
-              <select aria-label="T3${String.fromCharCode(97+ti).toUpperCase()} resistance" onchange="updateT3ResType('${w.id}',${ti},this.value)">
-                <option value="weight" ${t.resType!=='ring'?'selected':''}>Weight</option>
-                <option value="ring" ${t.resType==='ring'?'selected':''}>Ring height</option>
-              </select>
-            </div>
-            ${renderTierTempoField(w.id, 't3:' + ti, t.tempo)}
-            ${renderCuesRow('t3:' + w.id + ':' + ti)}
+            ${renderT3SlotFields(w, ti)}
           </div>`).join('')}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px;">
@@ -1216,16 +1228,14 @@ function renderWeightWorkoutEditor(w) {
 }
 
 // ---------------- RP-STYLE WORKOUT BUILDER ----------------
-function renderRpWorkoutEditor(w) {
-  const exRows = w.exercises.map((ex, i) => ex.ladderId ? renderLadderBuilderCard(w, ex, i) : `
-    <div class="panel" style="${i>0?'':''}">
+// One RP-style exercise's fields. Shared by the exercise-list editor and Free Entry.
+function renderRpExerciseCard(w, ex) {
+  return `
+    <div class="panel">
+      ${isFreeEntry(w) ? '<div class="subtle-label">RP</div>' : ''}
       <div class="row" style="margin-bottom:8px;">
         <div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, 'Search, e.g. bench press')}</div>
-        <div style="display:flex; gap:4px; margin-left:6px;">
-          <button class="icon-btn" ${i===0?'disabled style="opacity:.3"':''} onclick="moveRpEx('${w.id}','${ex.id}',-1)">${icon('up')}</button>
-          <button class="icon-btn" ${i===w.exercises.length-1?'disabled style="opacity:.3"':''} onclick="moveRpEx('${w.id}','${ex.id}',1)">${icon('down')}</button>
-          <button class="icon-btn" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button>
-        </div>
+        ${exCardButtons(w, ex.id)}
       </div>
       ${/* LIFT link hidden: the search above always ends in a library lift. */''}
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
@@ -1285,13 +1295,16 @@ function renderRpWorkoutEditor(w) {
         </div>`}
       </div>
       <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
-    </div>`).join('');
+    </div>`;
+}
+function renderRpWorkoutEditor(w) {
+  const exRows = w.exercises.map(ex => ex.ladderId ? renderLadderBuilderCard(w, ex) : renderRpExerciseCard(w, ex)).join('');
 
   return `
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${exRows}
     <div style="display:flex; gap:8px;">
-      ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>${renderLadderAddRow(w)}` : ''}
+      ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>${w.type === 'weights' ? '' : renderLadderAddRow(w)}` : ''}
     </div>
     ${w.exercises.length === 0 ? `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet — add one above.</div></div>` : ''}`;
 }
@@ -1354,6 +1367,9 @@ function getLiveExercisesForWorkout(w) {
       list.push({ key: 't3_' + i, label: 'T3' + String.fromCharCode(97 + i).toUpperCase() + ' — ' + t.name });
     }
   });
+  (w.exercises || []).forEach(ex => {   // Free Entry's RP and ladder exercises
+    list.push({ key: ex.id, label: (ex.ladderId ? 'LADDER' : 'RP') + ' — ' + (ex.name || 'Exercise') });
+  });
   return list;
 }
 // ---- Exercise Order / Supersets: a single ordered list of "lines"; a line with one
@@ -1392,7 +1408,7 @@ function migrateExerciseOrder(w) {
 function exerciseTierPriority(key) {
   if (key === 't1') return 1;
   if (key === 't2a' || key === 't2b' || key === 't2c') return 2;
-  return 3; // t3_*
+  return 3; // t3_*, and Free Entry's RP and ladder exercises: all accessory work
 }
 function hasMixedTiers(line) {
   return new Set(line.map(exerciseTierPriority)).size > 1;
@@ -1434,6 +1450,8 @@ function resolveExerciseInfo(w, key) {
     const t = w.t3[idx];
     return { tierLabel: 'T3' + String.fromCharCode(97 + idx).toUpperCase(), name: t.name, color: muscleColor(t.muscle) };
   }
+  const ex = (w.exercises || []).find(e => e.id === key);
+  if (ex) return { tierLabel: ex.ladderId ? 'LADDER' : 'RP', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
   return { tierLabel: '', name: '', color: null };
 }
 function renderSupersetsSection(w) {
@@ -1442,7 +1460,7 @@ function renderSupersetsSection(w) {
   if (lines.length === 0) {
     return `<div class="panel">
       <div class="subtle-label" style="font-size:13px; margin-bottom:8px;">EXERCISE ORDER / SUPERSETS</div>
-      <div style="font-size:11px; color:var(--text-faint);">Add exercises in Tier 1-3 above to set their order here.</div>
+      <div style="font-size:11px; color:var(--text-faint);">Add exercises above to set their order here.</div>
     </div>`;
   }
   let rows = renderDropZone(w.id, lines[0][0]);
