@@ -1,4 +1,4 @@
-// ================= STATS at the bottom of a training block =================
+// ================= STARTING OUTPUT at the bottom of a training block =================
 //
 // What the block's plan asks for in its FIRST week: sets per muscle across every strength workout in it,
 // and cardio minutes split into HIIT and LISS. Worked out from the plan each time; nothing is stored.
@@ -71,7 +71,7 @@ function renderBlockStats(e) {
   if (!e || !e.block.exercisePlan || e.block.kind === 'activeRest') return '';
   const s = blockStats(e), open = VIEW.blockStatsOpen, r = Math.round;
   const cardio = s.hiit + s.liss, sum = [s.sets ? `${r(s.sets)} sets` : '', cardio ? `${r(cardio)} min cardio` : ''].filter(Boolean).join(' \u00b7 ');
-  const head = `<button class="stats-head" aria-expanded="${!!open}" onclick="toggleBlockStats()"><b>STATS</b><span>${sum || 'nothing planned yet'}</span><i>${open ? '&#9650;' : '&#9660;'}</i></button>`;
+  const head = `<button class="stats-head" aria-expanded="${!!open}" onclick="toggleBlockStats()"><b>STARTING OUTPUT</b><span>${sum || 'nothing planned yet'}</span><i>${open ? '&#9650;' : '&#9660;'}</i></button>`;
   if (!open) return `<div class="block-stats">${head}</div>`;
   const rows = MUSCLE_GROUPS.filter(m => s.muscles[m]).map(m => {
     const v = s.muscles[m], sets = r(v.sets), lm = STATE.muscleLandmarks[m];

@@ -1,4 +1,4 @@
-// test_block_stats.js — STATS on a training block (src/app-block-stats.js): starting sets per muscle over
+// test_block_stats.js — STARTING OUTPUT on a training block (src/app-block-stats.js): starting sets per muscle over
 // every strength style, HIIT and LISS minutes, rotations averaged to a week, and the dropdown itself.
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');

@@ -4070,7 +4070,7 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-tip { padding: 5px 0 5px 8px; border-left: 3px solid var(--good); margin-bottom: 4px; font-size: 12px; }
 .rp-tip.warn { border-left-color: var(--reset-text); }
 .rp-tip span { color: var(--text-dim); }
-/* STATS on a training block */
+/* STARTING OUTPUT on a training block */
 .block-stats { margin-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
 .block-stats .subtle-label { margin: 10px 0 2px; }
 .stats-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; }
