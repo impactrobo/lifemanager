@@ -238,12 +238,15 @@ function misses531(liftId) {
     if ((entry.at531 || Date.parse(log.date)) < since) return;
     const s = session531(w, ex, cycle);
     const short = ofKind531(entry, 'm').filter((x, i) => isLogged531(x) && s.main[i] && Number(x.reps) < s.main[i].reps).pop();
-    if (short) out.push({ date: log.date, set: short });
+    if (short) out.push({ key: logKey(cycle, w.id), date: log.date, set: short });
   }));
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
-function missMark531(n) {
-  return n ? `<span class="miss-531" role="img" aria-label="Missed required reps in ${n} session${n === 1 ? '' : 's'}">${'!'.repeat(Math.min(n, 6))}</span>` : '';
+// Oldest first. The session you're looking at is solid red; ones carried from other sessions are faded.
+function missMark531(misses, key) {
+  const n = misses.length;
+  return n ? `<span class="miss-531" role="img" aria-label="Missed required reps in ${n} session${n === 1 ? '' : 's'}">${
+    misses.slice(0, 6).reverse().map(x => `<span${x.key === key ? '' : ' class="old"'}>!</span>`).join('')}</span>` : '';
 }
 
 // Everything one session asks of one lift. A past session keeps the plan it was done under.
@@ -500,7 +503,7 @@ function render531Block(workout, cycle, log, ex) {
   const mainDone = ofKind531(entry, 'm').every(isLogged531), jokers = ofKind531(entry, 'j');
   const prev = last531(workout.id, ex, cycle, true);
   const ids = `'${workout.id}','${ex.id}'`;
-  const missed = ex.liftId ? misses531(ex.liftId).length : 0;
+  const misses = ex.liftId ? misses531(ex.liftId) : [], missed = misses.length;
   const x = s.extra;
   const xReps = repSum531(ofKind531(entry, 'x'));
   const xHead = !x ? '' : x.total ? `${xReps} of ${x.total} reps` : x.same ? `${x.rows.length} × ${x.rows[0].show}` : 'back down';
@@ -508,7 +511,7 @@ function render531Block(workout, cycle, log, ex) {
     <div class="tier-block block-531${exBlockClass(workout.id, ex.id, tally, p.total)}" ${mColor ? `style="border-left: 4px solid ${mColor};"` : ''}>
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, ex.id, `<div>
-          <div class="tname">${escapeHtml(ex.name || 'No lift picked')} ${missMark531(missed)}</div>
+          <div class="tname">${escapeHtml(ex.name || 'No lift picked')} ${missMark531(misses, logKey(cycle, workout.id))}</div>
           <div class="tmove">5/3/1${muscleTag531(ex)}</div></div>`, tally, p.total)}
       </div>
       ${exBlockCollapsed(workout.id, ex.id) ? '' : `
@@ -695,11 +698,11 @@ function update531BlockField(workoutId, exId, block, field, val) {
 }
 function renderTmEditor531(liftId) {
   const m = tm531All()[liftId] || { weightLb: 0, reps: 1, pct: 85 }, tm = tm531Lb(liftId, shiftDate(todayStr(), 1)), unit = weightUnitLabel();
-  const lock = tmLock531(liftId), missed = misses531(liftId).length;
+  const lock = tmLock531(liftId), misses = misses531(liftId);
   const best = bestSet531(liftId), offer = !lock && best && !(best.weightLb === m.weightLb && best.reps === m.reps);
   const field = (lbl, attrs, name) => `<label class="field"><span class="lbl">${lbl}</span><input type="number" ${attrs} ${lock ? 'disabled' : ''} onchange="updateTm531('${liftId}','${name}',this.value)"></label>`;
   return `<div class="tm-531">
-    <div class="row" style="margin-bottom:6px;"><span class="subtle-label" style="margin:0;">TRAINING MAX ${missMark531(missed)}</span>
+    <div class="row" style="margin-bottom:6px;"><span class="subtle-label" style="margin:0;">TRAINING MAX ${missMark531(misses)}</span>
       <b class="mono">${tm === null ? '&mdash;' : fmtWeight(tm) + ' ' + unit}</b></div>
     <div class="grid-531 g3">
       ${field(`Best set (${unit})`, `inputmode="decimal" step="0.5" placeholder="0" value="${m.weightLb ? fmt(lbToDisplay(m.weightLb), 1) : ''}"`, 'weightLb')}

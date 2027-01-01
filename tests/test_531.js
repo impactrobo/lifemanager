@@ -213,8 +213,12 @@ const eq = (got, want, why) => {
   eq(await seen(), ['', 'free', 170], 'nothing logged yet');
   await go(0, 3); eq([await seen(), await box.count()], [['!', 'locked', 170], 0], 'a miss is flagged, and the max waits');
   await page.evaluate(() => { updateTm531('bb-bench', 'weightLb', '500'); useBestSet531('bb-bench'); });
+  await settle(page);
   eq((await seen())[2], 170, 'Builder cannot change it mid-cycle either');
-  await go(1, 4); eq((await seen())[0], '!!', 'a second miss stacks');
+  const marks = () => page.locator('.block-531 .miss-531 > span').evaluateAll(l => l.map(x => getComputedStyle(x).opacity));
+  eq(await marks(), ['1'], 'solid in the session that missed');
+  await go(1); eq(await marks(), ['0.45'], 'faded once carried into the next');
+  await go(1, 4); eq([(await seen())[0], await marks()], ['!!', ['0.45', '1']], 'a second miss stacks, solid after faded');
   await go(2, null); eq([await seen(), await box.count()], [['!!', 'free', 170], 1], 'a good week does not clear it, and the cycle is done');
   if (!(Number(await box.inputValue()) < 0)) throw new Error('after misses it suggests lowering');
   await page.locator('.tm-box-531 button:text-is("HOLD")').click(); await settle(page);
