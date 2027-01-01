@@ -115,8 +115,10 @@ function upgradeMuscleLandmarks(all) {
 }
 const RP_SET_TYPES = {
   straight: { label: 'Straight', short: 'STR' },
+  // Down, giant and myorep sets: see app-set-types.js.
+  down:     { label: 'Down sets', short: 'DWN' },
+  giant:    { label: 'Giant set', short: 'GNT' },
   myorep:   { label: 'Myorep',   short: 'MYO' },
-  drop:     { label: 'Drop Set', short: 'DRP' },
   // Timed schemes (app-set-extras.js). A hold's seconds are stored in `reps`; see that file's header.
   hold:     { label: 'Hold (time)', short: 'HLD' },
   negative: { label: 'Negatives',  short: 'NEG' },

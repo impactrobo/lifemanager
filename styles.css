@@ -425,7 +425,9 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
 .superset-done-tag { color: var(--good); }
 .superset-member .tier-block { margin-bottom: 10px; }
 .superset-member:last-child .tier-block { margin-bottom: 0; }
-.prefatigue-note { font-size: 11px; line-height: 1.45; color: var(--text-dim); margin: 4px 0 8px; }
+.pair-tag { align-self: center; font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); }
+.set-kind { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-dim); margin: 4px 0 2px 34px; }
+.mini-lbl { font-size: 9px; color: var(--text-faint); margin-bottom: 3px; }
 .superset-primary-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px; }
 .order-line {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; min-height: 24px;

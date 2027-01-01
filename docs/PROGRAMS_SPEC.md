@@ -74,7 +74,17 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 - Krypteia programs and the WaLRUS circuit keep their layout: no superset, Between sets or main-lift changes. Movements can
   still be swapped. A copy of a Krypteia workout isn't part of the program, so it can be changed.
 - RP sessions count the same with or without supersets. Fewer reps after you start pairing is the user's to read (user's call).
-- Pre-fatigue pairs are allowed, with a note: the same muscle twice, or a helper first (triceps before chest).
+
+## RP set types (2027-01-01, `src/app-set-types.js`)
+- Sources: RP's hypertrophy book, plus its glute, drop set and intensity technique articles on rpstrength.com.
+- Weekly count, from RP: down sets and myoreps 1 each, giant sets 2/3, a pre-exhaust pair 1.5. Fixed on the day you log it.
+- Giant set: RP gives no rule for adding weight. Ours is the goal reached in the chosen number of sets or fewer (user's call:
+  progress like a T3). An RP program never adds sets to one, and it isn't rated.
+- Myoreps follow the program's RIR but never above 2, and can be used in any block. Rest timer waits for the last mini-set.
+- PRE-EX is an isolation lift followed by a compound that uses the same muscle, judged from the exercise names.
+- Left out: pyramid up (not RP), occlusion (too niche), myorep match, drop sets as their own type.
+- RP's "resensitization" is about a month at maintenance volume, twice a week, mostly 5-10 reps, after a whole training block.
+  Not built. "Metabolite" is not a phase of its own: later blocks just shift toward lighter sets.
 
 ## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
 - The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.

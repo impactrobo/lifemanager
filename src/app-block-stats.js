@@ -19,7 +19,7 @@ function startingSets(w) {
     w.exercises.forEach(ex => { if (ex.assist && ex.planned && !ex.slot) add(ex.muscle, ex.sets); });
     return out;
   }
-  (w.exercises || []).filter(ex => !isGz(ex) || (ex.liftId && !(ex.gz.wk && ex.gz.wk[0] > 1))).forEach(ex => add(ex.muscle, Number(ex.sets) || 0));
+  (w.exercises || []).filter(ex => !isGz(ex) || (ex.liftId && !(ex.gz.wk && ex.gz.wk[0] > 1))).forEach(ex => add(ex.muscle, tidySets((Number(ex.sets) || 0) * setVolX(w, ex))));
   if (!w.t1) return out;
   [[w.t1, w.t1.variant === 'ultra' ? 'ultra' : 't1'], [w.t2a, 't2a'], [w.t2b, 't2b'], [w.t2c, 't2c']].forEach(([slot, key]) => {
     if (slot && slot.enabled && slot.liftId) lift(slot.liftId, TIER_SCHEMES[key].stages[0].sets);

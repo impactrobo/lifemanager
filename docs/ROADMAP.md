@@ -379,9 +379,12 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **RP set types (2027-01-01).** Down sets (each lighter set steps down), Giant set (reach a rep total, add weight when it takes few
+  enough sets) and a real Myorep layout. Drop Set was only a label and is now Myorep. Supersets are tagged SUPER or PRE-EX;
+  the old pre-fatigue note was wrong and is gone (`app-set-types.js`).
 - **Supersets in every exercise-list workout (2027-01-01).** RP, mobility, warm-up and 5/3/1 get P-Zero's EXERCISE ORDER /
   SUPERSETS. 5/3/1 pairs main lifts together and accessories together; an accessory after each main set is still
-  "Between sets". Krypteia programs and circuits are fixed. RP pairs that tire a muscle first get a pre-fatigue note (`app-supersets.js`).
+  "Between sets". Krypteia programs and circuits are fixed. (`app-supersets.js`).
 - **HOW THIS WORKS, similar-lift swaps, and leader / anchor descriptions (2027-01-01).** A closed dropdown on each 5/3/1 and GZCL
   program and workout says what it involves and what goes where. T1, T2 and 5/3/1 main lifts have a swap list. 5/3/1
   accessory slots only take their own muscles. Logged sets keep the lift they were done on (`app-program-guide.js`).

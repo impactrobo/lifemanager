@@ -74,6 +74,7 @@ const APP_SHELL = ['./', './index.html', './styles.css', './manifest.json']
   './src/app-gzcl.js',
   './src/app-gzcl-programs.js',
   './src/app-supersets.js',
+  './src/app-set-types.js',
   './src/app-program-guide.js',
     './src/app-boot.js',
   ])

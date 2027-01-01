@@ -1275,13 +1275,17 @@ function renderRpExerciseCard(w, ex) {
           </select>
         </div>
         <div>
-          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">SETS</div>
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">${ex.setType === 'giant' ? 'GOAL SETS' : 'SETS'}</div>
           <input type="number" min="1" max="8" step="1" value="${ex.sets}" onchange="updateRpExField('${w.id}','${ex.id}','sets',this.value)">
         </div>
         ${ex.setType === 'hold' ? `
         <div style="grid-column: span 2;">
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">HOLD (SEC)</div>
           <input type="number" min="1" step="1" value="${holdTargetSec(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','holdSec',this.value)">
+        </div>` : ex.setType === 'giant' ? `
+        <div style="grid-column: span 2;">
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">TOTAL REPS</div>
+          <input type="number" min="1" step="5" aria-label="Total reps" value="${giantGoal(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','goalReps',this.value)">
         </div>` : `
         <div>
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">REP MIN</div>
@@ -1293,7 +1297,7 @@ function renderRpExerciseCard(w, ex) {
         </div>`}
       </div>
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-top:6px;">
-        ${ex.setType === 'hold' ? '' : ex.setType === 'negative' ? `
+        ${ex.setType === 'hold' || ex.setType === 'giant' ? '' : ex.setType === 'negative' ? `
         <div>
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">LOWER (SEC EACH)</div>
           <input type="number" min="1" step="1" value="${negativeTargetSec(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','negSec',this.value)">
@@ -1308,6 +1312,7 @@ function renderRpExerciseCard(w, ex) {
           ${renderTempoInput(`updateRpExTempo('${w.id}','${ex.id}',this.value)`, ex.tempo)}
         </div>`}
       </div>
+      ${renderSetTypeFields(w, ex)}
       ${renderRirFollow(w, ex)}
       <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
     </div>`;
@@ -1342,9 +1347,10 @@ function removeRpEx(workoutId, exId) {
 }
 function updateRpExField(workoutId, exId, field, val) {
   const ex = getRpExercise(getRpWorkout(workoutId), exId);
-  if (['sets','repMin','repMax','holdSec','negSec'].includes(field)) ex[field] = Math.max(1, Math.round(Number(val) || 1));
+  if (['sets','repMin','repMax','holdSec','negSec','goalReps','downSets','downPct'].includes(field)) ex[field] = Math.max(1, Math.round(Number(val) || 1));
   else if (field === 'targetRIR') { ex[field] = Math.max(0, Number(val) || 0); ex.rirFixed = true; }   // an RP program leaves a RIR you set alone
   else ex[field] = val;
+  if (field === 'setType') startSetType(ex);
   saveState(); render();
 }
 
@@ -1504,7 +1510,8 @@ function resetExerciseOrder(id) {
 function renderOrderLine(w, line) {
   const showPrimary = line.length > 1 && hasMixedTiers(line, w);
   const chips = line.map((key, i) => renderExerciseChip(w.id, key, resolveExerciseInfo(w, key), showPrimary && i === 0)).join('');
-  return `<div class="order-line">${chips}</div>${line.length > 1 ? prefatigueNote(w, line) : ''}`;
+  const tag = line.length > 1 ? pairTag(w, line) : '';
+  return `<div class="order-line">${chips}${tag ? `<span class="pair-tag">${tag}</span>` : ''}</div>`;
 }
 function renderExerciseChip(workoutId, key, info, isPrimary) {
   return `<div class="exercise-chip" data-exercise-key="${key}" onpointerdown="startChipDrag('${workoutId}','${key}',event,this)" style="border-left: 4px solid ${info.color || 'var(--border)'};">

@@ -70,17 +70,3 @@ function renderAssistLine531(w, cycle, log, line, n) {
   const done = isSupersetComplete(w, cycle, log, line);
   return `<div class="superset-group ${done ? 'superset-complete' : ''}"><div class="superset-label">SUPERSET ${n}${done ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>${members}</div>`;
 }
-
-// ---- Pre-fatigue: a pairing that tires the second lift's muscle first. Allowed, just pointed out. ----
-const PREFATIGUE_HELPERS = { Chest: ['Triceps', 'F Delts'], Back: ['Biceps', 'R Delts', 'Forearms'], Quads: ['Glutes'], Hams: ['Glutes'], Glutes: ['Quads', 'Hams'] };
-function prefatigueNote(w, line) {
-  if (w.type !== 'weights') return '';
-  const list = line.map(k => (w.exercises || []).find(e => e.id === k)).filter(ex => ex && !ex.ladderId && !ex.assist && !is531Main(ex) && !isGz(ex) && ex.muscle);
-  for (let j = 1; j < list.length; j++) for (let i = 0; i < j; i++) {
-    const a = list[i].muscle, b = list[j].muscle;
-    if (a !== b && !(PREFATIGUE_HELPERS[b] || []).includes(a)) continue;
-    return `<div class="prefatigue-note"><b>Pre-fatigue:</b> ${escapeHtml(list[i].name || a)} tires your ${MUSCLE_WORDS[a] || a.toLowerCase()} first, so expect fewer reps on ${escapeHtml(list[j].name || b)}. It hasn’t been shown to build more muscle.</div>`;
-  }
-  return '';
-}
-const MUSCLE_WORDS = { 'F Delts': 'front delts', 'S Delts': 'side delts', 'R Delts': 'rear delts', Hams: 'hamstrings' };
