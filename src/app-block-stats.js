@@ -12,12 +12,12 @@ function startingSets(w) {
   const lift = (id, sets) => { const l = liftById(id); if (l) add(l.muscle, sets); };
   if (is531Workout(w)) {
     mains531(w).forEach(ex => {
-      const plan = plan531(ex.plan531), block = plan.blocks[weeks531(plan)[0].block], x = (block && block.extra) || { key: 'none' };
+      const plan = plan531(ex.plan531), wk = weeks531(plan)[0], block = plan.blocks[wk.block], x = (block && block.extra) || { key: 'none' };
       const extra = x.key === 'none' ? 0 : x.key === 'pyramid' ? 2 : Math.max(1, Number(x.sets) || 1);
-      lift(ex.liftId, 3);
+      lift(ex.liftId, mainSets531(block.main, wk.wk, wk.pr).length);
       lift(x.liftId || ex.liftId, extra);
     });
-    w.exercises.forEach(ex => { if (ex.assist && ex.planned) add(ex.muscle, ex.sets); });
+    w.exercises.forEach(ex => { if (ex.assist && ex.planned && !ex.slot) add(ex.muscle, ex.sets); });
     return out;
   }
   (w.exercises || []).forEach(ex => add(ex.muscle, Number(ex.sets) || 0));
@@ -54,7 +54,7 @@ function blockStats(e) {
         const c = startingCardio(w, e.startDate);
         if (c.min) s[c.kind] += c.min * k; else if (!s.noTime.includes(w.name)) s.noTime.push(w.name);
       } else if (w.type === 'weights') {
-        if (is531Workout(w) && w.exercises.some(ex => ex.assist && !ex.planned)) s.has531 = true;
+        if (is531Workout(w) && w.exercises.some(ex => ex.assist && !ex.planned && !ex.slot)) s.has531 = true;
         startingSets(w).forEach(x => {
           s.sets += x.sets * k;
           if (!x.muscle) { s.untagged += x.sets * k; return; }

@@ -74,7 +74,7 @@ function enabledTierKeys(workout) {
 function rpWorkoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log || workout.exercises.length === 0) return 'empty';
-  if (is531Workout(workout)) return completion531(log, workout);
+  if (is531Workout(workout)) return completion531(log, workout, cycle);
   const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
   if (filled.length === workout.exercises.length) return 'done';

@@ -207,6 +207,7 @@ let VIEW = {
   dietLogSearchQuery: '',
   exPlanExpanded: {},
   stackEditId: null,   // the Stack open for editing in BUILDER > STACKS (app-stacks.js)
+  assistTab531: {},    // workoutId -> which cycle's accessories the 5/3/1 builder shows
   tpl531: null,        // the 5/3/1 template form (app-531-templates.js)
   wpWeeksOpen: new Set(),   // weeks open in a long program loop, as 'programId:week'
   blockStatsOpen: false,   // STARTING OUTPUT on a training block (app-block-stats.js)

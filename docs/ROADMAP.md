@@ -386,6 +386,8 @@ on an architecture split + a large wave of Maximalist aesthetics.
 - **5/3/1 templates (2027-01-01).** BUILDER > PROGRAMS > 5/3/1 TEMPLATES makes a program from a leader (BBB, Boring But
   Strong, Second Set Last, First Set Last), an anchor and 3 or 4 days a week; movements are yours to pick. Accessories can
   now carry sets x reps, and the 0-50 rep buckets follow the leader. 3 days a week is a 28-day loop. `app-531-templates.js`.
+  Leaders 1-3, anchors 1-2 (3 leaders lock anchors to 2). Leader 1's accessories serve every cycle until one is given its
+  own. Anchors with Jokers, Beyond and 5x5/3/1 too. Not built: the full-body anchors, which need different training days.
 - **STARTING OUTPUT on a training block (2027-01-01).** A dropdown at the bottom of the block (and under its plan editor): starting
   sets a week per muscle across all its strength workouts, days per week, and HIIT vs LISS minutes. `app-block-stats.js`.
 - **RP programs, part 2 (2027-01-01).** Set a program's type to RP and it builds over 4 to 10 weeks: RIR steps down, and a
@@ -434,7 +436,7 @@ on an architecture split + a large wave of Maximalist aesthetics.
   But Big/Strong, First/Second Set Last, Widowmaker, Pyramid, heavier 5x5/5x3/5x1, Rule of 50), which can be done
   with another lift. Jokers after the main sets. Accessories are push / pull / single-leg-core rep totals. The
   training max is its own (85% of the estimated max by default) and only moves when you tap RAISE or LOWER. A phase
-  deload does the light week and the plan resumes after it. Not built: 5x5/3/1, Advanced 5/3/1, Spinal Tap,
+  deload does the light week and the plan resumes after it. Not built: Advanced 5/3/1, Spinal Tap,
   rest-pause and paused First Set Last. Covered by `test_531.js`.
 - **Free Entry mixes styles (2027-01-01).** One Free Entry workout can hold T1/T2/T3, RP and ladder exercises, in any
   order and supersetted across styles; + ADD EXERCISE asks for the style first. Each exercise keeps its own style's

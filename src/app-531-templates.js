@@ -11,12 +11,18 @@ const TEMPLATES_531 = {
   bbs: { label: 'Boring But Strong', note: '10 x 5 with the first-set weight. Strength, and a bit easier to recover from than BBB.' },
   ssl: { label: 'Second Set Last', note: '5 x 5 with the second-set weight. Heavier, fewer reps.' },
   fsl: { label: 'First Set Last', note: '5 x 5 with the first-set weight. The easiest to recover from, good when time is short.' },
+  '5x5': { label: '5x5/3/1', main: '5x5', extra: 'none', note: 'The last main weight for 5 x 5, and no extra sets. Set each training max to 80%. The book only runs it 2 + 1.' },
 };
 const ANCHORS_531 = {
   'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl' },
   '5s-fsl':    { label: '5s Pro + First Set Last (easier)', main: '5spro', extra: 'fsl' },
+  'pr-jok-fsl': { label: 'PR sets + Jokers + First Set Last', main: 'pr', extra: 'fsl', jokers: true, order: '351' },
+  '5s-jok-fsl': { label: '5s Pro + Jokers + First Set Last', main: '5spro', extra: 'fsl', jokers: true, order: '351' },
   'pr-widow':  { label: 'PR sets + Widowmaker', main: 'pr', extra: 'widow' },
   'pr-none':   { label: 'Original 5/3/1: PR sets only', main: 'pr', extra: 'none' },
+  'beyond-fsl': { label: 'Beyond + First Set Last (experienced)', main: 'beyond', extra: 'fsl', jokers: true },
+  '5x5a':      { label: '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', main: '5x5a', extra: 'none' },
+  '5x5b':      { label: '5x5/3/1: up to 100%', main: '5x5b', extra: 'none' },
 };
 const LIFTS_531 = [['bb-back-squat', 'Squat'], ['bb-bench', 'Bench'], ['bb-deadlift', 'Deadlift'], ['bb-overhead-press', 'Press']];
 const DAYS_531 = {
@@ -24,16 +30,18 @@ const DAYS_531 = {
   3: { loop: 28, on: Array.from({ length: 12 }, (_, i) => Math.floor(i / 3) * 7 + (i % 3) * 2) },
 };
 
-function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, type: 'la-2-1', anchor: 'pr-fsl' }; render(); }
-function setTemplate531(field, value) { VIEW.tpl531[field] = field === 'days' ? Number(value) : value; render(); }
+function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, leaders: 2, anchors: 1, anchor: 'pr-fsl' }; render(); }
+function setTemplate531(field, value) { VIEW.tpl531[field] = ['days', 'leaders', 'anchors'].includes(field) ? Number(value) : value; render(); }
+// Three leaders lock the anchors to two; going back down restores what you had.
+function templateAnchors531(t) { return t.leaders === 3 ? 2 : t.anchors; }
 function createTemplate531() {
-  const t = VIEW.tpl531, label = TEMPLATES_531[t.key].label, A = ANCHORS_531[t.anchor], D = DAYS_531[t.days];
+  const t = VIEW.tpl531, T = TEMPLATES_531[t.key], label = T.label, A = ANCHORS_531[t.anchor], D = DAYS_531[t.days];
   const name = allWorkoutPrograms().some(p => p.name === label) ? wpFreshName(label, allWorkoutPrograms()) : label;
   const made = LIFTS_531.map(([liftId, short]) => {
     const w = createWorkout('weights', STYLE_531), l = liftById(liftId), ex = mains531(w)[0], plan = defaultPlan531();
-    plan.type = t.type;
-    plan.blocks.leader = { main: '5spro', cap: null, extra: extra531(t.key) };
-    plan.blocks.anchor = { main: A.main, cap: null, extra: extra531(A.extra) };
+    plan.type = `la-${t.leaders}-${templateAnchors531(t)}`;
+    plan.blocks.leader = { main: T.main || '5spro', cap: null, jokers: false, extra: extra531(T.extra || t.key) };
+    plan.blocks.anchor = { main: A.main, cap: null, jokers: !!A.jokers, order: A.order || null, extra: extra531(A.extra) };
     w.name = `${name}: ${short}`;
     if (l) Object.assign(ex, { liftId, name: l.name, muscle: l.muscle });
     ex.plan531 = plan;
@@ -45,7 +53,7 @@ function createTemplate531() {
   const p = addWorkoutProgram(name, days);
   p.weeks = program531Weeks(p);
   saveState(); render();
-  showToast(`Made ${name}. Add your accessories, then START`);
+  showToast(`Made ${name}. Add accessories to Leader 1 and every cycle gets them`);
   return p;
 }
 // How many calendar days one week of the 5/3/1 plan takes in a program: 7, or 9 1/3 at 3 days a week.
@@ -67,8 +75,10 @@ function renderTemplates531() {
       <div style="margin-top:8px;">${sel('Leader', 'key', names(TEMPLATES_531))}</div>
       <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
       ${sel('Anchor', 'anchor', names(ANCHORS_531))}
-      <div class="grid-531">${sel('Cycles', 'type', names(PLANS_531).filter(x => x[0] !== 'classic').map(([k, l]) => [k, l.replace('Leader / Anchor: ', '')]))}
+      <div class="grid-531 g3">${sel('Leader cycles', 'leaders', [['1', '1'], ['2', '2'], ['3', '3']])}
+        <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531([['1', '1'], ['2', '2']], templateAnchors531(t))}</select></label>
         ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>
+      ${t.leaders === 3 ? '<div class="phase-cal-note" style="margin-bottom:8px;">3 leaders always go with 2 anchors.</div>' : ''}
       <div class="phase-cal-note">${t.days === 3 ? 'Squat, bench, deadlift and press take turns over 3 days, so each comes round every 9 or 10 days. Start on a Monday for Mon, Wed, Fri.'
         : 'Squat, bench, deadlift and press each get a day. You can change which weekdays when you start.'}</div>
       <div class="run-btns"><button class="btn btn-primary" onclick="createTemplate531()">CREATE</button>
@@ -78,8 +88,8 @@ function renderTemplates531() {
 
 // ---- Accessory schemes: sets x reps per movement ----
 // ex.planned marks a movement with a scheme. Ones added before this had none, and keep logging row by row.
-function assistPlanned531(w, cat) {
-  return assistOf531(w, cat).filter(e => e.planned).reduce((t, e) => e.setType === 'hold' ? { lo: t.lo + e.sets * HOLD_REPS_531, hi: t.hi + e.sets * HOLD_REPS_531 }
+function assistPlanned531(moves) {
+  return moves.filter(e => e.planned).reduce((t, e) => e.setType === 'hold' ? { lo: t.lo + e.sets * HOLD_REPS_531, hi: t.hi + e.sets * HOLD_REPS_531 }
     : { lo: t.lo + e.sets * e.repMin, hi: t.hi + e.sets * e.repMax }, { lo: 0, hi: 0 });
 }
 function setAssistScheme531(workoutId, exId, field, val) {

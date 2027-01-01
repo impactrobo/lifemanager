@@ -211,7 +211,7 @@ function runWeightRows(p, prev) {
         const tm = ex.liftId && tm531Lb(ex.liftId, tmNow);
         if (tm) add('531:' + ex.liftId, ex.liftId, liftLabel(ex.liftId), '5/3/1 training max', tm, tm531Lb(ex.liftId, shiftDate(prevEnd, 1)), lb =>
           ensureTm531(ex.liftId).adjustments.push({ id: uid(), fromDate: tmFrom, deltaLb: lb - tm, at: Date.now() }));
-      } else if ((ex.resType || 'weight') === 'weight' && ex.setType !== 'hold') load(ex.id, ex.name || 'Exercise', ex);
+      } else if (!ex.assist /* 5/3/1 accessories just show the last weight used */ && (ex.resType || 'weight') === 'weight' && ex.setType !== 'hold') load(ex.id, ex.name || 'Exercise', ex);
     });
     if (!w.t1) return;
     [w.t1.variant === 'ultra' ? 'ultra' : 't1', 't2a', 't2b', 't2c'].forEach(tk => {
