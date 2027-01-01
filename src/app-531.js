@@ -335,7 +335,9 @@ function rowTarget531(entry, s, idx) {
 
 // ---- Training max: what a finished session offers ----
 // After a cycle's last week or a test week. Never applied for you, and the amount is yours to change.
-// null = nothing to say; otherwise {deltaLb, note}, where no deltaLb means there's nothing to change.
+// backLb: three cycles' worth of raises, offered when required reps were missed. Forever's answer to a
+// stalled lift is to back up three cycles, but it never defines a stall, so any flag offers it.
+// null = nothing to say; otherwise {deltaLb, note, backLb?}, where no deltaLb means there's nothing to change.
 function lowerTm531(liftId, set, tm) {
   const pct = (Number(tm531Of(liftId).pct) || 85) / 100, r = Number(set.reps);
   return Math.min(round531(r ? est531(Number(set.weight) || tm, r) * pct : tm * 0.9), round531(tm) - (STATE.rounding || 2.5));
@@ -358,7 +360,7 @@ function suggest531(workout, ex, cycle) {
   const near = (tm531Of(ex.liftId).adjustments || []).find(a => a.id !== entry.tmAdjId && Math.abs(daysBetween(a.fromDate, log.date)) < 10);
   if (near) return { note: 'Already changed for this cycle from another workout.' };
   const miss = misses531(ex.liftId);
-  if (miss.length) return { deltaLb: lowerTm531(ex.liftId, miss[0].set, tm) - tm, note: `Cycle done, with required reps missed in ${miss.length} session${miss.length === 1 ? '' : 's'}. Lower the training max?` };
+  if (miss.length) return { backLb: -3 * step531Lb(ex.liftId), deltaLb: lowerTm531(ex.liftId, miss[0].set, tm) - tm, note: `Cycle done, with required reps missed in ${miss.length} session${miss.length === 1 ? '' : 's'}. Lower the training max?` };
   return { deltaLb: step531Lb(ex.liftId), note: 'Cycle done. Change the training max for next time?' };
 }
 function applyTm531(workoutId, exId, cycle, typed) {
@@ -405,7 +407,8 @@ function renderTmBox531(workout, ex, cycle, earlier) {
         <input type="number" step="0.5" id="${id}" aria-label="Training max change, ${weightUnitLabel()}" value="${fmt(Number(lbToDisplay(sg.deltaLb)), 1)}"> <span>${weightUnitLabel()}</span>
         <button class="btn btn-good btn-sm" onclick="applyTm531(${args}, inputVal('${id}'))">APPLY</button>
         <button class="btn btn-ghost btn-sm" onclick="skipTm531(${args},true)">HOLD</button>
-      </div></div>`;
+      </div>${sg.backLb ? `
+      <button class="btn btn-sm tm-back-531" onclick="applyTm531(${args}, ${Number(lbToDisplay(sg.backLb))})">BACK UP 3 CYCLES (${signed(sg.backLb)})</button>` : ''}</div>`;
 }
 
 // ---- Logging a main lift ----

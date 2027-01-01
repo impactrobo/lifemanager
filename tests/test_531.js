@@ -221,6 +221,9 @@ const eq = (got, want, why) => {
   await go(1, 4); eq([(await seen())[0], await marks()], ['!!', ['0.45', '1']], 'a second miss stacks, solid after faded');
   await go(2, null); eq([await seen(), await box.count()], [['!!', 'free', 170], 1], 'a good week does not clear it, and the cycle is done');
   if (!(Number(await box.inputValue()) < 0)) throw new Error('after misses it suggests lowering');
+  await page.locator('.tm-back-531').click(); await settle(page);
+  eq(await seen(), ['', 'free', 155], 'backing up three cycles takes off three raises');
+  await page.locator('.suggestion-box.applied button').click(); await settle(page);
   await page.locator('.tm-box-531 button:text-is("HOLD")').click(); await settle(page);
   await go(3, null); eq((await seen())[0], '!!', 'holding keeps the flags');
   await go(4, null); await go(5, null);
@@ -230,6 +233,9 @@ const eq = (got, want, why) => {
   eq(await seen(), ['!!', 'free', 170], 'undo brings them back');
   await box.fill('15'); await page.locator('.tm-box-531 button:text-is("APPLY")').click(); await settle(page);
   await go(6); eq(await seen(), ['', 'free', 185], 'more than the usual step is fine too');
+  await page.evaluate(() => { STATE.logs = {}; STATE.tm531['bb-bench'].adjustments = []; });
+  await go(0, null); await go(1, null); await go(2, null);
+  eq([await box.count(), await page.locator('.tm-back-531').count()], [1, 0], 'not offered when no reps were missed');
   await at(0);
 
   // ---- 10. Persistence ----
