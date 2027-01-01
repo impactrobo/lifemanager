@@ -15,7 +15,8 @@ const TEMPLATES_531 = {
   sst: { label: 'Simplest Strength', note: 'Three extra sets, lighter 10s in week 1 down to heavier 5s in week 3. A good change after BBB.' },
   lev: { label: 'Leviathan', main: 'lev', extra: 'fsl', note: 'A single at your training max every session, then extra sets. Starts with 5 x 5 First Set Last; in each workout you can switch a lift to BBB, Boring But Strong, Second Set Last or a Widowmaker. Strong, but taxing.' },
   svr: { label: 'SVR II', main: 'svr', extra: 'svr', note: 'Changes weekly: PR set and Widowmaker, then BBB, then Second Set Last. Hard on all four lifts at once, so the book suggests 3 days a week.' },
-  tap: { label: 'Spinal Tap (5s Pro)', main: 'tap', extra: 'none', note: 'Nine sets of 5 in three waves, with accessories between sets. Best when you\u2019re already in good shape. 2 or 3 cycles.' },
+  tap: { label: 'Spinal Tap (5s Pro)', main: 'tap', extra: 'none', note: 'Nine sets of 5 in three waves, with accessories between sets if you like. Best when you\u2019re already in good shape. 2 or 3 cycles.' },
+  prep: { label: 'Prep and Fat Loss', extra: 'fsl', sets2: 7, between: 'list', order: '351', noAnchor: true, note: 'Six weeks to get leaner without losing much strength. 5 x 5 First Set Last (7 x 5 in the second cycle), with an accessory set after every main set, and mostly easy cardio. Use 85% for the training max. For experienced lifters; the first two weeks are rough.' },
 };
 const ANCHORS_531 = {
   'pr-fsl':    { label: 'PR sets + First Set Last', main: 'pr', extra: 'fsl' },
@@ -39,7 +40,7 @@ const ANCHORS_531 = {
 const ANY_531 = ['pr-fsl', '5s-fsl', 'pr-jok-fsl', '5s-jok-fsl', 'pr-widow', 'pr-none', 'beyond-fsl'];
 const PAIRS_531 = { 
   bbb: ANY_531.concat('pr-sst'), bbs: ANY_531, ssl: ANY_531, sst: ANY_531, fsl: ANY_531.filter(k => k !== '5s-fsl').concat('pr-sst'),
-  '5x5': ['5x5a', '5x5b'].concat(ANY_531), lev: ['lev'], svr: ['svr1', 'svr2'], tap: ['tap'],
+  '5x5': ['5x5a', '5x5b'].concat(ANY_531), lev: ['lev'], svr: ['svr1', 'svr2'], tap: ['tap'], prep: ANY_531,
 };
 const LIFTS_531 = [['bb-back-squat', 'Squat'], ['bb-bench', 'Bench'], ['bb-deadlift', 'Deadlift'], ['bb-overhead-press', 'Press']];
 const DAYS_531 = {
@@ -50,6 +51,8 @@ const DAYS_531 = {
 function openTemplates531() { VIEW.tpl531 = VIEW.tpl531 ? null : { key: 'bbb', days: 4, leaders: 2, anchors: 1, anchor: 'pr-fsl' }; render(); }
 function setTemplate531(field, value) {
   const t = VIEW.tpl531;
+  const T = TEMPLATES_531[value];
+  if (field === 'key' && !T.noAnchor) t.anchors = t.anchors || 1;
   t[field] = ['days', 'leaders', 'anchors'].includes(field) ? Number(value) : value;
   // A new leader that doesn't go with the anchor you had brings its own.
   if (field === 'key' && !PAIRS_531[value].includes(t.anchor)) t.anchor = PAIRS_531[value][0];
@@ -63,7 +66,7 @@ function createTemplate531() {
   const made = LIFTS_531.map(([liftId, short]) => {
     const w = createWorkout('weights', STYLE_531), l = liftById(liftId), ex = mains531(w)[0], plan = defaultPlan531();
     plan.type = `la-${t.leaders}-${templateAnchors531(t)}`;
-    plan.blocks.leader = { main: T.main || '5spro', cap: null, jokers: false, extra: extra531(T.extra || t.key) };
+    plan.blocks.leader = { main: T.main || '5spro', cap: null, jokers: false, order: T.order || null, between: T.between || '', extra: Object.assign(extra531(T.extra || t.key), T.sets2 ? { sets2: T.sets2 } : {}) };
     plan.blocks.anchor = { main: A.main, cap: null, jokers: !!A.jokers, order: A.order || null, extra: extra531(A.extra) };
     w.name = `${name}: ${short}`;
     if (l) Object.assign(ex, { liftId, name: l.name, muscle: l.muscle });
@@ -98,12 +101,12 @@ function renderTemplates531() {
       <b>New from a 5/3/1 template</b>
       <div style="margin-top:8px;">${sel('Leader', 'key', names(TEMPLATES_531))}</div>
       <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
-      <label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
+      ${templateAnchors531(t) ? `<label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
         <optgroup label="Recommended after ${TEMPLATES_531[t.key].label}">${options531(good.map(k => [k, '\u2605 ' + ANCHORS_531[k].label]), t.anchor)}</optgroup>
         ${rest.length ? `<optgroup label="Others">${options531(rest.map(k => [k, ANCHORS_531[k].label]), t.anchor)}</optgroup>` : ''}</select></label>
-      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `Not one the book lists for ${TEMPLATES_531[t.key].label}, but you can use it.`}</div>
+      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `Not one the book lists for ${TEMPLATES_531[t.key].label}, but you can use it.`}</div>` : ''}
       <div class="grid-531 g3">${sel('Leader cycles', 'leaders', [['1', '1'], ['2', '2'], ['3', '3']])}
-        <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531([['1', '1'], ['2', '2']], templateAnchors531(t))}</select></label>
+        <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531((TEMPLATES_531[t.key].noAnchor ? [['0', 'None']] : []).concat([['1', '1'], ['2', '2']]), templateAnchors531(t))}</select></label>
         ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>
       ${t.leaders === 3 ? '<div class="phase-cal-note" style="margin-bottom:8px;">3 leaders always go with 2 anchors.</div>' : ''}
       <div class="phase-cal-note">${t.days === 3 ? 'Squat, bench, deadlift and press take turns over 3 days, so each comes round every 9 or 10 days. Start on a Monday for Mon, Wed, Fri.'

@@ -4160,6 +4160,11 @@ textarea.tmpl-input { line-height: 1.5; }
 .warm-531-rows { padding: 0 12px 8px; }
 .warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
 .warm-531-rows span { color: var(--text-dim); }
+.pair-warm-531 { padding: 0; }
+.pair-531 { border-left: 2px solid var(--border); padding-left: 8px; margin: 0 0 12px 10px; }
+.pair-531.done { opacity: .7; }
+.pair-name-531 { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+.pair-name-531 span { font-weight: 500; color: var(--text-faint); margin-left: 4px; }
 .lead-531 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 14px; }
 .lead-531-sets { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 50%; margin: 0; }
 .lead-531-sets .hit-mark { width: 34px; height: 34px; cursor: pointer; }
