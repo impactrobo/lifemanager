@@ -934,6 +934,7 @@ function renderWorkoutLog(workoutId) {
         <button class="btn btn-ghost btn-sm" onclick="clearWorkoutLog('${workoutId}')" style="color:var(--bad)">CLEAR</button>
       </div>
       ${inStackView() ? '' : `<div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
+      ${workout.style === 'P-Zero (GZCL)' ? '<div class="cat-note"><b>CAT:</b> Compensatory Acceleration Training. Explosive tempo!</div>' : ''}
       <div class="subtle-label">SESSION ${cycle} &middot; ${todayOrDate(log)}</div>
       ${renderWorkoutDeloadControl(cycle, workoutId)}
       ${renderWorkoutModdedControl(cycle, workoutId)}

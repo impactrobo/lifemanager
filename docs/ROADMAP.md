@@ -383,6 +383,7 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **CAT note on P-Zero (2027-01-01).** An open GZCL P-Zero workout reminds you about explosive tempo; no other style does.
 - **5/3/1 templates (2027-01-01).** BUILDER > PROGRAMS > 5/3/1 TEMPLATES makes a program from a leader (BBB, Boring But
   Strong, Second Set Last, First Set Last), an anchor and 3 or 4 days a week; movements are yours to pick. Accessories can
   now carry sets x reps, and the 0-50 rep buckets follow the leader. 3 days a week is a 28-day loop. `app-531-templates.js`.
