@@ -902,7 +902,7 @@ function exBlockClass(workoutId, entryKey, entry, targetSets) {
 }
 
 function renderSupersetGroup(workout, cycle, log, keys, supersetNumber) {
-  const showPrimary = hasMixedTiers(keys);
+  const showPrimary = hasMixedTiers(keys, workout);
   const complete = isSupersetComplete(workout, cycle, log, keys);
   const members = keys.map((k, i) => `<div class="superset-member">${showPrimary && i === 0 ? '<div class="superset-primary-tag">PRIMARY</div>' : ''}${renderSingleExerciseBlock(workout, cycle, log, k)}</div>`).join('');
   return `

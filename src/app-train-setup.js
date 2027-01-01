@@ -1368,6 +1368,7 @@ function renderTierLiftSearch(w, tk) {
 }
 
 function getLiveExercisesForWorkout(w) {
+  if (isGzWorkout(w)) return liveExercisesGz(w);
   const list = [];
   if (w.t1Revealed >= 1 && w.t1.liftId) {
     list.push({ key: 't1', label: 'T1 — ' + liftLabel(w.t1.liftId, 'T1') });
@@ -1420,19 +1421,23 @@ function migrateExerciseOrder(w) {
 // Superset ordering rule: whichever exercise belongs to the lowest tier group present
 // (T1 < T2 < T3) must occupy the front of the line. Ties (e.g. two T2s, or an all-T3
 // group) are left exactly as the user arranged them — only the front slot is enforced.
-function exerciseTierPriority(key) {
+/** @param {string} key @param {any} [w] */
+function exerciseTierPriority(key, w) {
+  if (isGzWorkout(w)) return tierNumGz(w, key);
   if (key === 't1') return 1;
   if (key === 't2a' || key === 't2b' || key === 't2c') return 2;
   return 3; // t3_*, and Free Entry's RP and ladder exercises: all accessory work
 }
-function hasMixedTiers(line) {
-  return new Set(line.map(exerciseTierPriority)).size > 1;
+/** @param {string[]} line @param {any} [w] */
+function hasMixedTiers(line, w) {
+  return new Set(line.map(k => exerciseTierPriority(k, w))).size > 1;
 }
-function normalizeSupersetOrder(line) {
+/** @param {string[]} line @param {any} [w] */
+function normalizeSupersetOrder(line, w) {
   if (line.length < 2) return line;
-  const minPriority = Math.min(...line.map(exerciseTierPriority));
-  if (exerciseTierPriority(line[0]) === minPriority) return line; // front slot already valid
-  const idx = line.findIndex(k => exerciseTierPriority(k) === minPriority);
+  const minPriority = Math.min(...line.map(k => exerciseTierPriority(k, w)));
+  if (exerciseTierPriority(line[0], w) === minPriority) return line; // front slot already valid
+  const idx = line.findIndex(k => exerciseTierPriority(k, w) === minPriority);
   const newLine = line.slice();
   const [item] = newLine.splice(idx, 1);
   newLine.unshift(item);
@@ -1446,10 +1451,10 @@ function reconcileExerciseOrder(w) {
   w.exerciseOrder = w.exerciseOrder
     .map(line => line.filter(k => liveSet.has(k)))
     .filter(line => line.length > 0)
-    .map(line => normalizeSupersetOrder(line));
+    .map(line => normalizeSupersetOrder(line, w));
   const present = new Set();
   w.exerciseOrder.forEach(line => line.forEach(k => present.add(k)));
-  liveKeys.forEach(k => { if (!present.has(k)) w.exerciseOrder.push([k]); });
+  liveKeys.forEach(k => { if (!present.has(k)) w.exerciseOrder.splice(isGzWorkout(w) ? orderSpotGz(w, k) : w.exerciseOrder.length, 0, [k]); });
 }
 function resolveExerciseInfo(w, key) {
   if (key === 't1' || key === 't2a' || key === 't2b' || key === 't2c') {
@@ -1466,6 +1471,7 @@ function resolveExerciseInfo(w, key) {
     return { tierLabel: 'T3' + String.fromCharCode(97 + idx).toUpperCase(), name: t.name, color: muscleColor(t.muscle) };
   }
   const ex = (w.exercises || []).find(e => e.id === key);
+  if (isGz(ex)) return { tierLabel: tierLabelGz(w, ex), name: ex.name, color: muscleColor(ex.muscle) };
   if (ex) return { tierLabel: ex.ladderId ? 'LADDER' : is531Main(ex) ? '5/3/1' : 'RP', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
   return { tierLabel: '', name: '', color: null };
 }
@@ -1501,7 +1507,7 @@ function resetExerciseOrder(id) {
   saveState(); render();
 }
 function renderOrderLine(w, line) {
-  const showPrimary = line.length > 1 && hasMixedTiers(line);
+  const showPrimary = line.length > 1 && hasMixedTiers(line, w);
   const chips = line.map((key, i) => renderExerciseChip(w.id, key, resolveExerciseInfo(w, key), showPrimary && i === 0)).join('');
   return `<div class="order-line">${chips}</div>`;
 }

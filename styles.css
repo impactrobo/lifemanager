@@ -4174,6 +4174,11 @@ textarea.tmpl-input { line-height: 1.5; }
 .about-531 dd { margin-bottom: 5px; }
 .about-531 b { color: var(--text); font-weight: 600; }
 .assist-new { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+.gz-slot + .gz-slot { border-top: 1px solid var(--border-soft); padding-top: 12px; margin-top: 12px; }
+.gz-slot + .btns-531 { margin-top: 12px; }
+.gz-tempo { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.gz-tempo span { font-size: 9px; color: var(--text-faint); white-space: nowrap; }
+.gz-tempo div { flex: 1; min-width: 0; }
 .gz-weeks { margin-top: 8px; font-size: 13px; }
 .gz-weeks summary { cursor: pointer; color: var(--text-dim); padding: 6px 0; }
 .gz-weeks > div { display: flex; gap: 10px; padding: 3px 0; color: var(--text-dim); }

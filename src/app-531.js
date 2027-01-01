@@ -125,7 +125,7 @@ const PLANS_531 = {
 };
 const ASSIST_531 = {
   push: { label: 'PUSH', hint: 'chest, triceps, front and side delts', muscles: ['Chest', 'Triceps', 'F Delts', 'S Delts'] },
-  pull: { label: 'PULL', hint: 'back, biceps, rear and side delts, traps', muscles: ['Back', 'Biceps', 'R Delts', 'S Delts', 'Traps'] },
+  pull: { label: 'PULL', hint: 'back, biceps, rear and side delts, traps, forearms', muscles: ['Back', 'Biceps', 'R Delts', 'S Delts', 'Traps', 'Forearms'] },
   core: { label: 'SINGLE-LEG / CORE', hint: 'quads, hams, glutes, calves, abs', muscles: ['Quads', 'Hams', 'Glutes', 'Calves', 'Abs'] },
 };
 // A timed set (plank) has no reps to add, so each one counts as this many toward the total.

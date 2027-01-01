@@ -237,7 +237,7 @@ function updateGzSet(workoutId, exId, i, field, value) {
     else if (filled && !plain && i && !row.weight) row.weight = entry.sets[0].weight;
   }
   saveState();
-  if (filled && restTimerSettings().autoStart) startRestTimer();
+  if (filled && restTimerSettings().autoStart && supersetRoundComplete(w, log, exId, i)) startRestTimer();
   render();
 }
 function useGzTest(workoutId, exId) {
@@ -293,30 +293,64 @@ function renderGzBlock(w, cycle, log, ex) {
           ${P.stages && P.stages[ex.gz.s] ? `<div class="plate-row">${[0, 1, 2].map(k => `<div class="plate ${k === t.stage ? 'active' : ''}">${k + 1}</div>`).join('')}</div>` : ''}`, entry, n)}</div>
       ${exBlockCollapsed(w.id, ex.id) ? '' : `<div class="tier-body">
         ${renderCuesRow('ex:' + w.id + ':' + ex.id)}
-        <div class="target-line">Target: <span class="tv">${gzRowsText(t.rows)}</span>${t.dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>
+        <div class="target-line">Target: <span class="tv">${gzRowsText(t.rows)}</span>${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${t.dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>
         ${notes.map(x => `<div class="note-531">${x}</div>`).join('')}
         ${last && !t.rows.some(r => r.pct) ? `<div class="target-line">Last time (${last.date}): <b class="mono">${last.sets.map(s => s.reps).join(', ')}</b>${Number(last.sets[0].weight) ? ` at ${res === 'weight' ? fmtWeight(last.sets[0].weight) + ' ' + unit : escapeHtml(String(last.sets[0].weight))}` : ''}</div>` : ''}
         ${needMax && gzMaxLift(ex) ? renderGzMaxEditor(gzMaxLift(ex), gzBase(ex)) : ''}
         ${sets}
         ${isTest ? `<div class="suggestion-box"><div><div class="sugtext">${cur && cur.weightLb === Number(best.weight) && cur.reps === Number(best.reps) ? 'This is now your max' : `Use ${fmtWeight(best.weight)} × ${best.reps} as your ${escapeHtml(liftName(gzMaxLift(ex)))} max from now on?`}</div></div>${cur && cur.weightLb === Number(best.weight) && cur.reps === Number(best.reps) ? '' : `<button class="btn btn-good btn-sm" onclick="useGzTest(${ids})">USE IT</button>`}</div>` : ''}
-        ${renderSetExtrasFooter(w.id, ex.id, entry, {})}
+        ${renderSetExtrasFooter(w.id, ex.id, entry, { tempo: ex.tempo })}
       </div>`}
     </div>`;
+}
+// In the order set in Builder, supersets together. A superset only holds the lifts that are trained this week.
+function renderGzLines(w, cycle, log) {
+  reconcileExerciseOrder(w);
+  const today = gzExercises(w, cycle).map(e => e.id);
+  let n = 0;
+  return w.exerciseOrder.map(line => line.filter(k => today.includes(k))).filter(line => line.length)
+    .map(line => line.length > 1 ? renderSupersetGroup(w, cycle, log, line, ++n) : renderSingleExerciseBlock(w, cycle, log, line[0])).join('');
 }
 function renderGzLogBlocks(w, cycle, log) {
   const ex = w.exercises.find(isGz), P = ex && GZ[ex.gz.p], week = gzWeek(w, cycle);
   const list = w.exercises.filter(e => isGz(e) ? e.liftId : true), out = list.filter(e => isGz(e) && !gzToday(w, e, cycle, log) && !(e.gz.wk && (week < e.gz.wk[0] || week > e.gz.wk[1])));
   const off = [...new Set(out.map(e => e.gz.tier[1] === '3' ? 'accessories' : 'second-tier lifts'))];
   return (P && P.weeks ? `<div class="sets-531">WEEK ${week} OF ${P.weeks}${off.length ? ` <span>no ${off.join(' or ')} this week</span>` : ''}</div>` : '')
-    + list.map(e => isGz(e) ? renderGzBlock(w, cycle, log, e) : renderRpExerciseBlock(w, cycle, log, e)).join('');
+    + renderGzLines(w, cycle, log);
 }
 
 // ---- Builder ----
-function addGzSlot(workoutId, kind) {
-  const w = getWorkout(workoutId), first = w.exercises.find(isGz);
-  if (!first || w.exercises.length >= maxRpExercises(w)) { showToast('That’s the most a workout can hold'); return; }
-  w.exercises.push(gzSlot(first.gz.p, kind, kind === 't3' ? 'T3' : 'T2C', null));
+// How many exercises each tier takes, as [fewest, most], from the author: one T2 and 1-3 T3s in general, 2-3 T2s and at
+// least 3 T3s in Jacked & Tan 2.0 (he gives no most, so only the workout's own limit applies).
+const GZ_COUNTS = { jt: { T2: [2, 3], T3: [3, MAX_RP_EXERCISES] }, rip: { T2: [1, 1], T3: [1, 3] }, uhf9: { T2: [1, 1], T3: [1, 3] }, uhf5: { T2: [1, 1], T3: [1, 3] }, lp: { T2: [1, 1], T3: [1, 3] } };
+function gzTierOf(w, tier) { return w.exercises.filter(ex => isGz(ex) && ex.gz.tier.slice(0, 2) === tier); }
+function gzCanAdd(w, tier) { const ex = w.exercises.find(isGz); return !!ex && tier !== 'T1' && gzTierOf(w, tier).length < GZ_COUNTS[ex.gz.p][tier][1] && w.exercises.length < maxRpExercises(w); }
+function gzCanRemove(w, tier) { const ex = w.exercises.find(isGz); return !!ex && tier !== 'T1' && gzTierOf(w, tier).length > GZ_COUNTS[ex.gz.p][tier][0]; }
+function tierNumGz(w, key) { const ex = w.exercises.find(e => e.id === key); return isGz(ex) ? Number(ex.gz.tier[1]) : 3; }
+function tierLabelGz(w, ex) { return ex.gz.tier === 'T3' ? 'T3' + String.fromCharCode(65 + gzTierOf(w, 'T3').indexOf(ex)) : ex.gz.tier; }
+function liveExercisesGz(w) { return w.exercises.filter(ex => isGz(ex) && ex.liftId).map(ex => ({ key: ex.id, label: `${tierLabelGz(w, ex)} — ${ex.name}` })); }
+// A lift you've just added goes after the rest of its tier, not at the end.
+function orderSpotGz(w, key) {
+  const n = tierNumGz(w, key), lines = w.exerciseOrder;
+  for (let i = lines.length - 1; i >= 0; i--) if (tierNumGz(w, lines[i][0]) <= n) return i + 1;
+  return 0;
+}
+function addGzSlot(workoutId, tier) {
+  const w = getWorkout(workoutId), list = gzTierOf(w, tier);
+  if (!gzCanAdd(w, tier)) return;
+  const label = tier === 'T3' ? 'T3' : ['T2B', 'T2C'].find(t => !list.some(e => e.gz.tier === t)) || 'T2C';
+  w.exercises.splice(list.length ? w.exercises.indexOf(list[list.length - 1]) + 1 : w.exercises.length, 0, gzSlot(w.exercises.find(isGz).gz.p, tier === 'T3' ? 't3' : 'm2', label, null));
   saveState(); render();
+}
+// The last one added: the bottom T3, or the T2 with the highest letter wherever it's been moved to.
+function removeGzSlot(workoutId, tier) {
+  const w = getWorkout(workoutId), list = gzTierOf(w, tier).slice().sort((a, b) => a.gz.tier.localeCompare(b.gz.tier));
+  if (gzCanRemove(w, tier)) removeRpEx(workoutId, list[list.length - 1].id);
+}
+function renderGzTierButtons(w, tier) {
+  const b = (on, fn, label, style) => on ? `<button class="btn btn-ghost btn-sm" ${style || ''} aria-label="${label} (${tier})" onclick="${fn}('${w.id}','${tier}')">${label}</button>` : '';
+  const html = b(gzCanAdd(w, tier), 'addGzSlot', '+ ADD EXERCISE') + b(gzCanRemove(w, tier), 'removeGzSlot', '&minus; REMOVE LAST EXERCISE', 'style="color:var(--bad)"');
+  return html ? `<div class="btns-531">${html}</div>` : '';
 }
 // "Weights come from": its own max, or a percentage of a main lift's.
 function setGzFrom(workoutId, exId, liftId) {
@@ -327,13 +361,15 @@ function setGzFrom(workoutId, exId, liftId) {
 function renderGzCard(w, ex) {
   const P = GZ[ex.gz.p], own = gzMaxLift(ex), pick = gzNeedsMax(ex) && ex.liftId && (ex.gz.s !== 't1' || ex.gz.of);
   const from = [['', 'Its own max']].concat(LIFTS_531.filter(([id]) => id !== ex.liftId).map(([id]) => [id, liftName(id) + (ex.gz.of === id && ex.gz.off ? `, ${ex.gz.off > 0 ? '+' : '−'}${Math.abs(ex.gz.off)}%` : '')]));
-  return `<div class="panel">
-      <div class="subtle-label">${ex.gz.tier}${ex.gz.wk ? ` &middot; weeks ${ex.gz.wk[0]}–${ex.gz.wk[1]}` : ''}</div>
-      <div class="row" style="margin-bottom:8px;"><div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, ex.gz.tier[1] === '3' ? 'Pick an accessory' : 'Search, e.g. front squat')}</div>${exCardButtons(w, ex.id)}</div>
+  return `<div class="gz-slot">
+      <div class="subtle-label">${tierLabelGz(w, ex)}${ex.gz.wk ? ` &middot; weeks ${ex.gz.wk[0]}–${ex.gz.wk[1]}` : ''}</div>
+      <div style="margin-bottom:8px;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, ex.gz.tier[1] === '3' ? 'Pick an accessory' : 'Search, e.g. front squat')}</div>
       ${ex.liftId && ex.gz.tier !== 'T3' ? renderSimilar(w, ex, ex.gz.s === 't1' || ex.gz.s === 'dl') : ''}
       ${pick ? `<label class="field"><span class="lbl">Weights come from</span><select onchange="setGzFrom('${w.id}','${ex.id}',this.value)">${options531(from, ex.gz.of || '')}</select></label>` : ''}
       ${gzNeedsMax(ex) && own ? renderGzMaxEditor(own, gzBase(ex)) : ''}
       ${ex.gz.note ? `<div class="note-531">${escapeHtml(ex.gz.note)}</div>` : ''}
+      <div class="gz-tempo"><span>TEMPO (OPTIONAL)</span><div>${renderTempoInput(`updateRpExTempo('${w.id}','${ex.id}',this.value)`, ex.tempo)}</div></div>
+      ${ex.liftId ? renderCuesRow('ex:' + w.id + ':' + ex.id) : ''}
       <details class="gz-weeks"><summary>${P.weeks ? 'Every week' : 'How it moves on'}</summary>${P.weeks
         ? P.s[ex.gz.s].map((r, i) => ex.gz.wk && (i + 1 < ex.gz.wk[0] || i + 1 > ex.gz.wk[1]) ? '' : `<div><b>${i + 1}</b><span>${r ? gzRowsText(r) + gzPctText(r, ex) : 'Rest'}</span></div>`).join('')
         : P.stages[ex.gz.s] ? P.stages[ex.gz.s].map(([n, r, plus], i) => `<div><b>${i + 1}</b><span>${n} × ${r}${plus ? '+' : ''}</span></div>`).join('') + '<div><span>Add weight every time you get all the reps. Miss, and it’s the next set of numbers at the same weight.</span></div>'
@@ -344,13 +380,18 @@ function gzPctText(rows, ex) {
   const p = [...new Set(rows.filter(r => r.pct).map(r => r.pct + (ex.gz.off || 0) + '%'))], rm = rows.find(r => r.ofRm && r.ofRm < 100);
   return p.length ? ` at ${p.join(', ')}` : rm ? ` at ${rm.ofRm}% of it` : '';
 }
+// Laid out like P-Zero's editor: a panel per tier, then the order and supersets.
 function renderGzEditor(w) {
-  const ex = w.exercises.find(isGz), P = ex && GZ[ex.gz.p], add = (kind, label) => `<button class="btn btn-ghost btn-sm" onclick="addGzSlot('${w.id}','${kind}')">${label}</button>`;
+  const ex = w.exercises.find(isGz), P = ex && GZ[ex.gz.p];
+  const panel = (tier, title) => `<div class="panel">
+      <div class="subtle-label" style="font-size:13px; margin-bottom:10px;">${title}</div>
+      ${tier === 'T3' ? `<div class="note-531">${t3CountText(w)}. ${GUIDE_GZ[ex.gz.p].t3}</div>` : ''}
+      ${gzTierOf(w, tier).map(e => renderGzCard(w, e)).join('')}
+      ${renderGzTierButtons(w, tier)}</div>`;
   return `${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
     ${P ? `<div class="phase-cal-note" style="margin-bottom:8px;">${P.label}${P.base ? `. Percentages are of your ${P.base}-rep max${P.bases ? ' (5-rep max for T2)' : ''}, worked out from your best set.` : ''}</div>` : ''}
     ${guideWorkoutGz(w)}
-    ${w.exercises.map((e, i) => (isGz(e) && e.gz.tier === 'T3' && !w.exercises.slice(0, i).some(x => isGz(x) && x.gz.tier === 'T3') ? `<div class="sets-531">T3 <span>${t3CountText(w, e.gz.p)}. ${GUIDE_GZ[e.gz.p].t3}</span></div>` : '') + (isGz(e) ? renderGzCard(w, e) : renderRpExerciseCard(w, e))).join('')}
-    ${ex ? `<div class="btns-531">${add('t3', '+ ADD T3')}${P.s.m2 ? add('m2', '+ ADD T2C') : ''}</div>` : ''}`;
+    ${P ? panel('T1', 'TIER 1 (STRENGTH)') + panel('T2', 'TIER 2 (SUPPORT)') + panel('T3', 'TIER 3 (ACCESSORY)') + renderSupersetsSection(w) : ''}`;
 }
 // A different exercise has its own max; the one it replaced borrowed from a main lift.
 function gzLiftChanged(ex) { if (ex.gz) { delete ex.gz.of; delete ex.gz.off; delete ex.gz.note; } }

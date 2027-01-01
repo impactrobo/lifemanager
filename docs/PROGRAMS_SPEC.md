@@ -72,6 +72,9 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 ## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
 - The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.
 - 5/3/1 accessory slots are locked by muscle. PUSH: chest, triceps, front and side delts. PULL: back, biceps, rear and side
-  delts, traps. SINGLE-LEG / CORE: quads, hams, glutes, calves, abs. Forearms and neck fit none of them. Movements added
+  delts, traps, forearms. SINGLE-LEG / CORE: quads, hams, glutes, calves, abs. Neck fits none of them. Movements added
   earlier stay where they are.
 - GZCL T3 shows how many to pick and nothing else: no suggested exercises (user's call).
+- The GZCL programs' editor copies P-Zero's layout (user's call): a panel per tier, tempo, and EXERCISE ORDER / SUPERSETS.
+- GZCL tiers have P-Zero's add / remove buttons, within what the author suggests (`GZ_COUNTS`): one T2 and 1-3 T3s, or
+  2-3 T2s and at least 3 T3s in Jacked & Tan 2.0. 5/3/1 has no such limit: the books count reps, not movements.

@@ -72,7 +72,7 @@ const has = (t, want, why) => want.forEach(w => { if (!t.includes(w)) throw new 
   const tags = async r => [...new Set(await r.locator('.ex-search-hit i').allInnerTexts())];
   eq(await tags(await list(0)), ['Chest', 'Triceps', 'F Delts', 'S Delts'], 'push offers its muscles');
   await shot('push-list');
-  eq(await tags(await list(1)), ['Back', 'Biceps', 'R Delts', 'S Delts', 'Traps'], 'pull');
+  eq(await tags(await list(1)), ['Back', 'Biceps', 'R Delts', 'S Delts', 'Traps', 'Forearms'], 'pull');
   eq(await tags(await list(2)), ['Quads', 'Hams', 'Glutes', 'Calves', 'Abs'], 'single-leg and core');
   eq(await (await list(0, 'curl')).locator('.ex-search-hit').count(), 0, 'no curls in push');
   has(await (await list(0, 'barbell curl')).innerText(), ['Barbell Curl is a Biceps exercise, so it goes under PULL.'], 'says where it goes');
@@ -87,15 +87,44 @@ const has = (t, want, why) => want.forEach(w => { if (!t.includes(w)) throw new 
   await programs(); await click('GZCL PROGRAMS'); await click('CREATE'); await last();
   eq(await guide.evaluateAll(l => l.map(d => d.open)), [false], 'closed');
   await guide.locator('summary').click();
-  has(await guide.innerText(), ['12 weeks', 'Pick 3 per workout', 'A lift you swap in uses its own max'], 'GZCL guide');
+  has(await guide.innerText(), ['12 weeks', 'At least 3 per workout', 'A lift you swap in uses its own max'], 'GZCL guide');
   await edit(0); await guide.locator('summary').click();
-  const t3 = page.locator('.sets-531', { hasText: 'T3' });
+  const t3 = page.locator('.note-531', { hasText: 'picked.' });
   has(await t3.innerText(), ['0 of 3 picked'], 'T3 count');
   await page.evaluate(() => onPickLift(`ex:${WS[0].id}:${WS[0].exercises[3].id}`, 'bb-curl')); await settle(page);
   has(await t3.innerText(), ['1 of 3 picked'], 'counts up');
   await shot('edit-gz');
   eq(await page.getByLabel('Swap for something similar').count(), 3, 'T1, T2A and T2B can be swapped; T3 is searched');
   eq(await page.getByLabel('Swap for something similar').nth(2).locator('option').nth(1).innerText(), 'Barbell Row', 'rows for a row');
+  // + / - per tier, within what each program suggests.
+  const tiers = () => page.evaluate(() => WS[0].exercises.map(e => e.gz.tier).join());
+  const btn = (n, t) => page.getByRole('button', { name: `${n} (${t})` });
+  const add = '+ ADD EXERCISE', del = '− REMOVE LAST EXERCISE';
+  eq(await page.locator('.panel > .subtle-label').allInnerTexts(), ['TIER 1 (STRENGTH)', 'TIER 2 (SUPPORT)', 'TIER 3 (ACCESSORY)'], 'laid out like P-Zero');
+  eq([await btn(del, 'T2').count(), await btn(del, 'T3').count()], [0, 0], 'Jacked & Tan starts at its fewest: 2 T2s, 3 T3s');
+  await btn(add, 'T2').click(); await settle(page); await btn(add, 'T3').click(); await settle(page);
+  eq([await tiers(), await btn(add, 'T2').count(), await btn(add, 'T3').count()], ['T1,T2A,T2B,T2C,T3,T3,T3,T3', 0, 0], 'T2C goes after T2B; the workout is full');
+  await shot('edit-gz-full');
+  // Order and supersets, as in P-Zero. A new T2 lands with the other T2s.
+  const chips = () => page.locator('.order-line').evaluateAll(l => l.map(x => [...x.querySelectorAll('.chip-tier')].map(c => c.textContent).join('+')));
+  await page.evaluate(() => onPickLift(`ex:${WS[0].id}:${WS[0].exercises[3].id}`, 'lat-pulldown')); await settle(page);
+  eq(await chips(), ['T1', 'T2A', 'T2B', 'T2C', 'T3A'], 'order list');
+  await page.evaluate(() => commitMergeAfter(WS[0].id, WS[0].exercises[4].id, WS[0].exercises[2].id)); await settle(page);
+  eq(await chips(), ['T1', 'T2A', 'T2C', 'T2B+T3A'], 'a superset, lowest tier first');
+  const log = async week => { await page.evaluate(week => { const w = WS[0]; for (let c = 1; c < week; c++) { const l = getRpLog(c, w.id); l.date = shiftDate('2026-01-05', c * 7); l.entries = { [w.exercises[0].id]: { sets: [{ weight: 100, reps: 5 }] } }; } NAV.fitnessSubtab = 'workouts'; openWorkoutLog(w.id); }, week); await settle(page); return [await page.locator('.superset-group .tname').allInnerTexts(), await page.locator('.tier-block .tname').count()]; };
+  eq(await log(1), [['Chest-Supported Dumbbell Row', 'Barbell Curl'], 5], 'together in the log');
+  await shot('gz-superset');
+  await page.evaluate(() => backToGrid());
+  eq(await log(6), [[], 2], 'week 6 has no T2s, so the curl stands alone');
+  await page.evaluate(() => { backToGrid(); WS.forEach(w => logsForWorkout(w.id).forEach(s => delete STATE.logs[logKey(s.cycle, w.id)])); }); await edit(0);
+  await btn(del, 'T2').click(); await settle(page); await btn(del, 'T3').click(); await settle(page);
+  eq(await tiers(), 'T1,T2A,T2B,T3,T3,T3', 'and back');
+  eq(await page.evaluate(() => Object.keys(PROGRAMS_GZ).flatMap(k => PROGRAMS_GZ[k].days.filter(d => { const n = d[2].filter(l => l[1] === 'T3').length + d[3], c = GZ_COUNTS[k].T3; return n < c[0] || n > c[1]; }).map(d => k + d[0]))), [], 'every program starts within its range');
+  await programs(); await click('GZCL PROGRAMS'); await page.evaluate(() => setTemplateGz('rip')); await settle(page); await click('CREATE'); await last(); await edit(0);
+  eq([await btn(add, 'T2').count(), await btn(del, 'T2').count()], [0, 0], 'The Rippler has one T2');
+  await btn(add, 'T3').click(); await settle(page); eq(await btn(add, 'T3').count(), 0, 'three T3s at most');
+  await btn(del, 'T3').click(); await settle(page); await btn(del, 'T3').click(); await settle(page);
+  eq([await tiers(), await btn(del, 'T3').count()], ['T1,T2,T3', 0], 'one at least');
   // GZCLP: a swapped lift starts from scratch, and going back picks up where it was.
   await programs(); await click('GZCL PROGRAMS'); await page.evaluate(() => setTemplateGz('lp')); await settle(page); await click('CREATE'); await last();
   eq(await page.evaluate(() => { const w = WS[0], ex = w.exercises[0], l = getRpLog(1, w.id); l.date = '2026-06-08'; l.entries = { [ex.id]: { sets: [3, 3, 3, 3, 2].map(r => ({ weight: 200, reps: r })) } };

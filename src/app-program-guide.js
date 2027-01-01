@@ -137,14 +137,14 @@ function guideWorkout531(w) {
 }
 // ---- HOW THIS WORKS: GZCL ----
 const GUIDE_GZ = {
-  jt: { t3n: 3, t3: 'Pick 3 per workout. A 4th is fine if you’re recovering well.', t2: 'T2A has set weights and supports the main lift. T2B is a rep max, then max-rep sets, usually for your back or shoulders. T2C is optional and works like T2B.', on: 'Each day you find a rep max, from 10 reps down to a single. The single in week 6 can become your new max for the second half.' },
-  rip: { t3n: 2, t3: 'Pick 2 per workout. Use one weight for all sets, and it moves up every 3 weeks if you got enough reps.', t2: 'More reps on a lift that helps the T1. None in weeks 11 and 12.', on: 'Every weight is set for you. They climb for two weeks, then ease off for one. Week 12 tests your 1-rep max.' },
-  uhf9: { t3n: 3, t3: 'Pick 3 per workout, resting about a minute between sets.', t2: 'The opposite of the T1: a lower-body lift on upper-body days, and the other way round. Keep it that way if you swap.', on: 'Every weight is set for you, in three-week waves. Week 9 is light, with no T2.' },
-  uhf5: { t3n: 3, t3: 'Pick 3 per workout, resting about a minute between sets.', t2: 'The opposite of the T1: a lower-body lift on upper-body days, and the other way round. Keep it that way if you swap.', on: 'Every weight is set for you and climbs to your 2-rep max in week 5.' },
-  lp: { t3n: 1, t3: 'One per workout, already filled in with back work. Add 1 or 2 more once the sessions feel easy.', t2: 'The same four lifts as T1, lighter and for more reps: 3 × 10, then 3 × 8, then 3 × 6.', on: 'Type a weight the first time. Get every rep and it goes up next time. Miss, and the sets change at the same weight.' },
+  jt: { t3: 'At least 3 per workout, and a 4th if you’re recovering well.', t2: 'T2A has set weights and supports the main lift. T2B is a rep max, then max-rep sets, usually for your back or shoulders. T2C is optional and works like T2B.', on: 'Each day you find a rep max, from 10 reps down to a single. The single in week 6 can become your new max for the second half.' },
+  rip: { t3: '2 per workout is standard, and 1 to 3 is fine. Use one weight for all sets, and it moves up every 3 weeks if you got enough reps.', t2: 'More reps on a lift that helps the T1. None in weeks 11 and 12.', on: 'Every weight is set for you. They climb for two weeks, then ease off for one. Week 12 tests your 1-rep max.' },
+  uhf9: { t3: '3 per workout is standard, and 1 to 3 is fine. Rest about a minute between sets.', t2: 'The opposite of the T1: a lower-body lift on upper-body days, and the other way round. Keep it that way if you swap.', on: 'Every weight is set for you, in three-week waves. Week 9 is light, with no T2.' },
+  uhf5: { t3: '3 per workout is standard, and 1 to 3 is fine. Rest about a minute between sets.', t2: 'The opposite of the T1: a lower-body lift on upper-body days, and the other way round. Keep it that way if you swap.', on: 'Every weight is set for you and climbs to your 2-rep max in week 5.' },
+  lp: { t3: '1 per workout to start, already filled in with back work. Add 1 or 2 more once the sessions feel easy.', t2: 'The same four lifts as T1, lighter and for more reps: 3 × 10, then 3 × 8, then 3 × 6.', on: 'Type a weight the first time. Get every rep and it goes up next time. Miss, and the sets change at the same weight.' },
 };
 function t3Count(w) { const list = w.exercises.filter(e => isGz(e) && e.gz.tier === 'T3'); return { slots: list.length, done: list.filter(e => e.liftId).length }; }
-function t3CountText(w, key) { const t = t3Count(w), n = GUIDE_GZ[key].t3n; return t.done >= n ? `${t.done} picked` : `${t.done} of ${n} picked`; }
+function t3CountText(w) { const t = t3Count(w); return `${t.done} of ${t.slots} picked`; }
 function gzKeyOf(w) { const ex = w.exercises.find(isGz); return ex ? ex.gz.p : null; }
 function guideRowsGz(key) {
   const G = GUIDE_GZ[key];

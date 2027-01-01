@@ -382,6 +382,7 @@ before starting any of these.
 - **HOW THIS WORKS, similar-lift swaps, and leader / anchor descriptions (2027-01-01).** A closed dropdown on each 5/3/1 and GZCL
   program and workout says what it involves and what goes where. T1, T2 and 5/3/1 main lifts have a swap list. 5/3/1
   accessory slots only take their own muscles. Logged sets keep the lift they were done on (`app-program-guide.js`).
+  The GZCL programs use P-Zero's editor layout, with add / remove per tier, order and supersets.
 - **GZCL programs (2027-01-01).** GZCL PROGRAMS in BUILDER > PROGRAMS makes Jacked & Tan 2.0, The Rippler, UHF (5 or 9 weeks) and
   GZCLP with its own 5x3 / 6x2 / 10x1 progression. Main and second lifts filled in, accessories yours to pick. Separate from
   P-Zero and 5/3/1, with its own maxes (`app-gzcl.js`, `app-gzcl-programs.js`).
