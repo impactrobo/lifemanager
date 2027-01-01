@@ -427,6 +427,8 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
 .superset-member:last-child .tier-block { margin-bottom: 0; }
 .pair-tag { align-self: center; font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); }
 .set-kind { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-dim); margin: 4px 0 2px 34px; }
+.giant-feel { margin: 10px 0; }
+.giant-feel .rp-sore { grid-template-columns: repeat(3, 1fr); }
 .set-closed { opacity: 0.4; }
 .set-closed input { text-align: center; }
 .myo-stop { font-size: 12px; font-weight: 700; color: var(--bad); margin: 4px 0 8px; }

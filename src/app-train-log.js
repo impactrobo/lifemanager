@@ -565,7 +565,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         </div>`, tally, tallyGoal)}
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
-      <div class="tier-body">
+      <div class="tier-body${ex.setType === 'giant' ? ' done-keep' : ''}">
         ${ex.ladderId ? renderLadderPanel(workout, log, ex, entry) : ''}
         ${renderCuesRow('ex:' + workout.id + ':' + ex.id)}
         ${needsSeed && !isBand && !isBW && !isRing && !isHold && !isNeg
@@ -583,6 +583,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         ${isBand && UI.bandEditorFor === entryKey ? renderBandEditor() : ''}
         ${setsHtml}
         ${lastTotalLine(last, isHold ? 'sec' : '')}
+        ${dl.on || rp.light ? '' : renderGiantFeel(workout, ex, entry, tallyGoal)}
         ${renderSetExtrasFooter(workout.id, entryKey, entry, { tempo: isHold ? '' : ex.tempo, perSetTempo: !isHold, negSec: isNeg ? negativeTargetSec(ex) : null })}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
           ${myoEnd >= 0 ? '' : `<button class="btn btn-ghost btn-sm" onclick="addRpSet('${workout.id}','${entryKey}')">+ ADD SET</button>`}
@@ -590,7 +591,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           ${nextRepeatableSetIndex(entry) >= 0 && myoEnd < 0 ? `<button class="btn btn-ghost btn-sm" onclick="repeatLastRpSet('${workout.id}','${entryKey}')">${icon('repeat')} REPEAT LAST SET</button>` : ''}
         </div>
         ${entry.applied ? `
-        <div class="suggestion-box applied">
+        <div class="suggestion-box applied done-keep">
           <div>
             <div class="sugtext">Weight change queued for next workout</div>
             <div class="sugval">${displayedDelta >= 0 ? '+' : ''}${fmt(lbToDisplay(displayedDelta),1)} ${weightUnitLabel()}</div>
@@ -599,7 +600,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         </div>
         <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Locked in for next time — tap SET! to undo if you made a mistake.</div>`
         : sugg.eligible && !isBand && !isBW && !isRing ? `
-        <div class="suggestion-box">
+        <div class="suggestion-box done-keep">
           <div><div class="sugtext">${sugg.note}</div></div>
           <div style="display:flex; align-items:center; gap:8px;">
             <input type="number" step="0.5" placeholder="lb" value="" id="rpsugg_${workout.id}_${entryKey}" style="width:64px;">

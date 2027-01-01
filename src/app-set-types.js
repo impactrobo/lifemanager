@@ -1,8 +1,9 @@
 // ================= RP SET TYPES: GIANT SETS, MYOREPS, PRE-EXHAUST =================
 //
 // From RP's book and its training guides. On an RP-style exercise:
-//   setType 'giant'   one weight, as many sets as it takes to reach `goalReps`. Reaching it in `sets` sets or fewer
-//                     is the cue to add weight, like a P-Zero T3. Never given extra sets by an RP program.
+//   setType 'giant'   one weight, as many sets as it takes to reach `goalReps`. entry.feel is how it went, asked once you get
+//                     there: 'easier' is the cue to add weight. `sets` is only a guess at how many it takes, for planned
+//                     volume. Never given extra sets by an RP program.
 //   setType 'myorep'  set 1 in repMin-repMax, then mini-sets of 5-10 after a few breaths. `sets` counts them all.
 //                     A set under 5 reps ends the exercise: no more sets.
 // Drop sets were a label only and are now myoreps (user's call): same effect, and the weight can be typed per set.
@@ -12,10 +13,10 @@
 // muscle is half, so the pair is 1.5. entry.volX holds it from the day you logged, so later edits don't move old weeks.
 const GIANT_REPS = 50, GIANT_X = 2 / 3, PRE_EX_X = 0.5, MYO_MINI = [5, 10];
 const SET_TYPE_NOTE = {
-  giant: 'One weight, normal rest, as many sets as it takes to reach the total. Slow and controlled, 10 or more a set. Do it in your goal sets or fewer and it’s time to add weight. Each set counts as ⅔ of a set.',
+  giant: 'One weight, normal rest, as many sets as it takes to reach the total. Slow and controlled, 10 or more a set. Afterwards, say how it felt: if it was easier than expected, it’s time to add weight. Each set counts as ⅔ of a set.',
   myorep: 'One set close to failure, then a few breaths between sets of 5–10, however many reps you get. Under 5 and you’re done. Best on isolation lifts near the end, about once a workout.',
 };
-// A P-Zero T3 is 60 reps in 4 sets, so 15 a set: a new rep total starts with that many goal sets.
+// A P-Zero T3 is 60 reps in 4 sets, so 15 a set: our guess at the sets a rep total takes.
 const GIANT_PER_SET = 15;
 function giantSetsFor(goal) { return Math.min(8, Math.max(1, Math.round(goal / GIANT_PER_SET))); }
 // These types hang off the first set, so a weight typed there today carries to the rest.
@@ -66,10 +67,22 @@ function targetLineRp(ex, t, rir, goal, flags) {
   return `<div class="target-line">Target: ${body}${tempo}${flags}</div>${stop < 0 ? '' : `<div class="myo-stop" role="status">Under 5 reps on set ${stop + 1}. Stop here${stop === 0 ? ' and go lighter next time' : ''}.</div>`}`;
 }
 function giantSuggestion(entry, ex, goal) {
-  const reps = totalRepsOf(entry), n = countLoggedSets(entry), harder = ex.resType === 'ring' ? 'move the rings a notch harder' : ex.resType === 'weight' || !ex.resType ? 'add weight' : 'try a harder version';
-  if (reps < goal) return { eligible: false, missed: false, note: n ? `${goal - reps} reps to go.` : `Log sets until you reach ${goal} reps.` };
-  return n <= ex.sets ? { eligible: true, missed: false, note: `${reps} reps in ${n} set${n === 1 ? '' : 's'}. Time to ${harder}.` }
-    : { eligible: false, missed: false, note: `${reps} reps in ${n} sets. Keep this weight and aim for fewer: ${harder} once it takes ${ex.sets} or fewer.` };
+  const left = goal - totalRepsOf(entry), harder = ex.resType === 'ring' ? 'move the rings a notch harder' : ex.resType === 'weight' || !ex.resType ? 'add weight' : 'try a harder version';
+  const hold = { eligible: false, missed: false };
+  if (left > 0) return Object.assign(hold, { note: countLoggedSets(entry) ? `${left} reps to go.` : `Log sets until you reach ${goal} reps.` });
+  return entry.feel === 'easier' ? { eligible: true, missed: false, note: `Easier than expected. Time to ${harder}.` }
+    : Object.assign(hold, { note: entry.feel ? 'Keep this weight next time.' : `If it was easier than expected, ${harder} next time.` });
+}
+function renderGiantFeel(workout, ex, entry, goal) {
+  if (ex.setType !== 'giant' || totalRepsOf(entry) < goal) return '';
+  return `<div class="giant-feel done-keep"><div class="subtle-label">HOW DID IT GO?</div><div class="rp-sore" role="group" aria-label="How did it go?">${RP_PERF.filter(o => o.key !== 'missed').map(o =>
+    `<button aria-pressed="${entry.feel === o.key}" onclick="setGiantFeel('${workout.id}','${ex.id}','${o.key}')">${o.label}</button>`).join('')}</div></div>`;
+}
+function setGiantFeel(workoutId, exId, key) {
+  const entry = getRpLog(trainCycle(), workoutId).entries[exId];
+  entry.feel = entry.feel === key ? '' : key;
+  if (entry.applied && entry.feel !== 'easier') return undoRpSuggestion(workoutId, exId);   // takes the queued weight back too
+  saveState(); render();
 }
 // The next mini-set is only a few breaths away, so no rest timer until the last one.
 function restsAfter(ex, entry, i) {

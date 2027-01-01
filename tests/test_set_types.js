@@ -31,16 +31,29 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   const week = () => page.evaluate(() => computeVolumeForWeek('2026-06-15').find(v => v.muscle === 'Biceps').sets);
 
   // ---- Giant sets ----
-  eq(await page.evaluate(() => [30, 50, 60, 100].map(giantSetsFor)), [2, 3, 4, 7], 'goal sets follow the total, 15 a set like a T3');
+  eq(await page.evaluate(() => [30, 50, 60, 100].map(giantSetsFor)), [2, 3, 4, 7], 'estimated sets follow the total, 15 a set like a T3');
   await make('giant', { sets: 3 }, true);
   eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 50 total reps, slow and controlled, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
   await reps(0, 18); await reps(1, 14); await reps(2, 10);
   eq([await weights().then(w => w.length), await text('.ex-fold-sum'), await week(), await page.getByText('8 reps to go.').count()], [4, '42 / 50', 2, 1], 'another row until it gets there; 3 sets count as 2');
   await shot('st-giant');
+  const feel = n => page.getByRole('group', { name: 'How did it go?' }).getByRole('button', { name: n }).click().then(() => settle(page));
+  const apply = () => page.getByRole('button', { name: 'APPLY' }).count();
+  eq(await page.locator('.giant-feel').count(), 0, 'not asked before the total');
   await reps(3, 8);
-  eq([await weights().then(w => w.length), await page.locator('.tier-block.is-done').count(), await page.getByText('Keep this weight and aim for fewer').count()], [4, 1, 1], 'done, but not in 3 sets');
+  eq([await weights().then(w => w.length), await page.locator('.tier-block.is-done').count(), await page.locator('.giant-feel').count(), await apply()], [4, 1, 1, 0], 'done: asks how it went, suggests nothing yet');
+  eq(await page.locator('.giant-feel button').allInnerTexts(), ['Easier', 'As planned', 'Harder'], 'three answers');
+  await feel('As planned');
+  eq([await apply(), await page.getByText('Keep this weight next time.').count()], [0, 1], 'as planned holds');
+  await feel('Easier');
+  eq([await text('.suggestion-box .sugtext'), await apply()], ['Easier than expected. Time to add weight.', 1], 'easier prompts more weight');
+  await shot('st-giant-easy');
+  await page.getByRole('button', { name: 'APPLY' }).click(); await settle(page);
+  const next = () => page.evaluate(() => X.adjustments.length);
+  eq(await next(), 1, 'queued for next time');
+  await feel('Harder');
+  eq([await next(), await page.evaluate(() => getRpLog(trainCycle(), W.id).entries[X.id].feel)], [0, 'harder'], 'changing your mind takes it back');
   await run(() => { getRpLog(trainCycle(), W.id).entries[X.id].sets = [20, 17, 13].map(reps => ({ weight: 100, reps, rir: 1 })); render(); });
-  eq([await text('.suggestion-box .sugtext'), await page.getByRole('button', { name: 'APPLY' }).count()], ['50 reps in 3 sets. Time to add weight.', 1], 'weight goes up');
   await run(() => { updateRpExField(W.id, X.id, 'setType', 'straight'); });
   eq(await week(), 2, 'changing the type later leaves logged weeks alone');
 

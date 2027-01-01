@@ -1275,7 +1275,7 @@ function renderRpExerciseCard(w, ex) {
           </select>
         </div>
         <div>
-          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">${ex.setType === 'giant' ? 'GOAL SETS' : 'SETS'}</div>
+          <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">${ex.setType === 'giant' ? 'EST. SETS' : 'SETS'}</div>
           <input type="number" min="1" max="8" step="1" value="${ex.sets}" onchange="updateRpExField('${w.id}','${ex.id}','sets',this.value)">
         </div>
         ${ex.setType === 'hold' ? `

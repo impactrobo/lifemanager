@@ -78,12 +78,12 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 ## RP set types (2027-01-01, `src/app-set-types.js`)
 - Sources: RP's hypertrophy book, plus its glute, drop set and intensity technique articles on rpstrength.com.
 - Weekly count, from RP: myoreps 1 each, giant sets 2/3, a pre-exhaust pair 1.5. Fixed on the day you log it.
-- Giant set: RP gives no rule for adding weight. Ours is the goal reached in the chosen number of sets or fewer (user's call:
-  progress like a T3). An RP program never adds sets to one, and it isn't rated.
+- Giant set: RP gives no rule for adding weight. Ours (user's call): once the total is reached it asks how it went, and "Easier"
+  prompts more weight. The number of sets doesn't decide it. An RP program never adds sets to one, and it doesn't move the muscle's rating.
 - Myoreps follow the program's RIR but never above 2, and can be used in any block. Rest timer waits for the last mini-set.
 - A myorep set under 5 reps closes the exercise (user's call).
 - No cap on sets per exercise: RP's book gives none, only that about 8 of one lift may be too many, and about 15 a muscle a session.
-- A new giant set total starts with 15 reps a set as its goal sets, from P-Zero's T3 (60 in 4). Yours to change. To be revisited.
+- A giant set's sets are an estimate for planned volume: 15 reps a set, from P-Zero's T3 (60 in 4). Yours to change.
 - For all of these, a weight typed on set 1 carries to the sets after it.
 - PRE-EX is an isolation lift followed by a compound that uses the same muscle, judged from the exercise names.
 - Left out: down sets (user's call: too loosely defined, and a lot of adjusting mid-workout), pyramid up (not RP), occlusion (too niche), myorep match (built, then dropped by the user: "3 sets" could mean 5 or more, and RP gives no count for it), drop sets as their own type.
