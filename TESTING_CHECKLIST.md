@@ -1207,3 +1207,6 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Log a real 5/3/1 session on the phone: one tap on a set's circle logs it as written, and the keyboard
       doesn't cover the row you're typing in
 - [ ] With auto-start on, the rest timer starts after a main set, an extra set and an accessory set
+
+## Last time at this weight (2027-01-01)
+- [ ] On the phone, the grey number in a reps box is readable and doesn't run into the reps you type (RP rows are the narrowest)

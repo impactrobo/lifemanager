@@ -318,6 +318,8 @@ function syncRows531(entry, s) {
   x.forEach(r => { if (isLogged531(r)) return; if (s.extra && s.extra.liftId) r.liftId = s.extra.liftId; else delete r.liftId; });
   entry.sets = fit('m', s.main.length).concat(ofKind531(entry, 'j'), x);
 }
+// A set taken for as many reps as you have: the PR set, a Pyramid's last set, or the test at 100%.
+function isMax531(s, t) { return !!t && (!!t.plus || (s.week.kind === 'test' && t.pct === 100)); }
 // What a row shows before you type: {lb, show, reps}.
 function rowTarget531(entry, s, idx) {
   const row = entry.sets[idx], n = entry.sets.slice(0, idx).filter(x => x.k === row.k).length;
@@ -459,12 +461,13 @@ function add531Extra(workoutId, exId, by) {
   saveState(); render();
 }
 // What beats your best: the reps at today's weight that top your best estimated max.
-function prLine531(s) {
+// The estimate skips sets over 10 reps, so once there's a real count at this weight, that speaks instead.
+function prLine531(s, log) {
   const t = s.main.find(x => x.plus);
   if (!t || t.lb === null || !t.lb) return '';
   const best = bestSet531(s.liftId, s.date), cap = s.block.cap;
   const capTxt = cap ? ` Stop at ${cap}.` : ' Leave 1–2 reps in the tank.';
-  if (!best) return `<div class="note-531">PR set: as many good reps as you have.${capTxt}</div>`;
+  if (!best || lastAmrapAt(s.liftId, t.lb, log)) return `<div class="note-531">PR set: as many good reps as you have.${capTxt}</div>`;
   let r = t.reps;
   while (r < 30 && est531(t.lb, r) <= est531(best.weightLb, best.reps)) r++;
   const beat = cap && r > cap ? `your best is ${fmtWeight(best.weightLb)} × ${best.reps}` : `${r} reps beats your best (${fmtWeight(best.weightLb)} × ${best.reps})`;
@@ -481,12 +484,13 @@ function renderSetRow531(workout, ex, entry, s, idx) {
   const mark = logged ? `<div class="hit-mark ${ok ? 'hit' : 'miss'}">${ok ? '&#10003;' : '&#10007;'}</div>`
     : t.plus || row.k === 'j' ? '<div class="hit-mark">&middot;</div>'
     : `<button class="hit-mark" aria-label="Log ${name} as written" onclick="hit531Set(${call},${t.reps})">&middot;</button>`;
+  const last = row.k !== 'j' && isMax531(s, t) ? lastAmrapAt(row.liftId || ex.liftId, wt, STATE.logs[logKey(trainCycle(), workout.id)] || {}) : null;
   return `<div class="set-row">
     <div class="setnum">${row.k === 'j' ? 'J' + n : n}</div>
     <input type="number" inputmode="decimal" step="0.5" placeholder="wt" aria-label="Weight, ${name}" ${/* Off the training max, so fixed. Jokers go by feel. */ row.k !== 'j' && t.lb !== null ? 'readonly' : ''} value="${wt === null || wt === undefined || wt === '' ? '' : fmt(lbToDisplay(wt), 1)}" onchange="update531Set(${call},'weight',this.value)">
     <input type="number" inputmode="numeric" min="0" step="1" placeholder="${t.show}" aria-label="Reps, ${name}" value="${logged ? row.reps : ''}"
       ${t.plus ? 'style="border-color:var(--accent);"' : ''} onchange="update531Set(${call},'reps',this.value)">
-    ${mark}</div>`;
+    ${mark}${last ? lastRepsMark(last.reps) : ''}</div>${lastAmrapLine(last, wt)}`;
 }
 function muscleTag531(ex) {
   return ex.muscle ? ` <span style="background:${muscleColor(ex.muscle)}; color:#1a1a1a; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; margin-left:4px;">${escapeHtml(ex.muscle)}</span>` : '';
@@ -527,7 +531,7 @@ function render531Block(workout, cycle, log, ex) {
         ${missed && !(suggest531(workout, ex, cycle) || {}).deltaLb ? `<div class="note-531 miss-note-531">Required reps missed in ${missed} session${missed === 1 ? '' : 's'}. You can lower the training max once this cycle is done.</div>` : ''}
         ${prev && !hasReps531(entry) ? renderTmBox531(workout, ex, prev.cycle, true) : ''}
         ${s.tm === null ? (ex.liftId ? renderTmEditor531(ex.liftId) : `<div class="note-531">Pick a lift for this in Builder.</div>`) : ''}
-        ${prLine531(s)}
+        ${prLine531(s, log)}
         <div class="sets-531">MAIN SETS <span>${s.main.map(t => t.pct).join(' / ')}%</span></div>
         ${html('m')}
         ${html('j')}
@@ -598,6 +602,7 @@ function renderAssistMove531(workout, cycle, log, ex) {
   const entry = log.entries[ex.id] || (log.entries[ex.id] = { sets: [{ weight: '', reps: '', rir: '' }], applied: false });
   const sub = asSub531(ex), res = sub.resType, hold = sub.hold, ids = `'${workout.id}','${ex.id}'`;
   const running = HOLD_TIMER && !HOLD_TIMER.sub && HOLD_TIMER.workoutId === workout.id && HOLD_TIMER.entryKey === ex.id ? HOLD_TIMER.idx : -1;
+  const last = ex.liftId ? lastSameLoad(workout.id, ex.id, log, entry.sets.map((r, i) => r.weight !== '' && r.weight !== undefined ? r.weight : subLastLoad(sub, log, i)), res) : null;
   const rows = entry.sets.map((r, i) => {
     const own = r.weight !== '' && r.weight !== undefined ? r.weight : '', wt = own !== '' ? own : subLastLoad(sub, log, i);
     const on = `updateAssist531(${ids},${i},'weight',this.value)`;
@@ -608,12 +613,13 @@ function renderAssistMove531(workout, cycle, log, ex) {
     return `<div class="set-row"><div class="setnum">${i + 1}</div>${wInput}
       <input type="number" inputmode="numeric" min="0" step="1" placeholder="${hold ? 'sec' : 'reps'}" aria-label="${hold ? 'Seconds' : 'Reps'}, set ${i + 1}" value="${isLogged531(r) ? r.reps : ''}" onchange="updateAssist531(${ids},${i},'reps',this.value)">
       ${hold ? `<button class="btn btn-ghost btn-sm hold-btn${running === i ? ' running' : ''}" aria-label="${running === i ? 'Stop' : 'Start'} hold timer, set ${i + 1}" onclick="${running === i ? 'stopHoldTimerEarly()' : `startHoldTimer(${ids},${i})`}">${running === i ? '&#9632;' : '&#9654;'}</button>`
-      : `<div class="hit-mark ${isLogged531(r) ? 'hit' : ''}">${isLogged531(r) ? '&#10003;' : '&middot;'}</div>`}</div>`;
+      : `<div class="hit-mark ${isLogged531(r) ? 'hit' : ''}">${isLogged531(r) ? '&#10003;' : '&middot;'}</div>`}${last ? lastRepsMark(last.reps[i]) : ''}</div>`;
   }).join('');
   return `<div class="assist-move-531">
     <div class="row" style="margin-bottom:4px;"><b>${escapeHtml(ex.name || 'No movement picked')}</b>${exSubButton(workout.id, ex.id, entry)}</div>
-    ${ex.liftId ? `<div class="target-line">${subLastLine(sub, log)}</div>` : ''}
+    ${ex.liftId && !last ? `<div class="target-line">${subLastLine(sub, log)}</div>` : ''}
     ${rows}
+    ${lastTotalLine(last, hold ? 'sec' : '')}
     <div class="btns-531">
       <button class="btn btn-ghost btn-sm" onclick="addAssistSet531(${ids},false)">+ SET</button>
       ${hasReps531(entry) && !hold ? `<button class="btn btn-ghost btn-sm" onclick="addAssistSet531(${ids},true)">${icon('repeat')} SAME AGAIN</button>` : ''}

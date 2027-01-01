@@ -741,6 +741,78 @@ function liftSetHistory(liftId, since) {
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// ---- "Last time at this weight": the grey numbers on the log screen ----
+// Two lookups, both the most recent earlier session, never a record, and never a deload:
+//   lastSameLoad  straight sets (T3, RP, 5/3/1 accessories): same exercise in the SAME workout, so a new
+//                 plan starts blank. Compared set by set, plus a total.
+//   lastAmrapAt   AMRAP and PR sets: follows the lift across workouts, since that's what shows you
+//                 beating an old block after starting a new one lighter.
+function sameLoad(a, b, resType) {
+  const blank = v => v === '' || v === undefined || v === null;
+  if (resType === 'bodyweight') return String(blank(a) ? '' : a).trim() === String(blank(b) ? '' : b).trim();
+  if (blank(a) || blank(b)) return false;
+  if (resType === 'band') return String(a) === String(b);
+  return Math.abs(Number(a) - Number(b)) < 0.1;   // a kg entry round-trips through lb
+}
+const repsLogged = s => s.reps !== '' && s.reps !== undefined && s.reps !== null;
+function isEarlierLog(log, thisLog) { return !!(log && log !== thisLog && log.date && !logIsDeload(log) && log.date < (thisLog.date || todayStr())); }
+// loads: what each row is showing. Null when this weight hasn't been done here before.
+function lastSameLoad(workoutId, entryKey, log, loads, resType) {
+  /** @type {any} */
+  let best = null;
+  logsForWorkout(workoutId).forEach(({ log: l }) => {
+    const sets = (l.entries && l.entries[entryKey] && l.entries[entryKey].sets) || [];
+    if (!isEarlierLog(l, log) || (best && l.date <= best.date)) return;
+    if (sets.some(s => repsLogged(s) && sameLoad(s.weight, loads[0], resType))) best = { date: l.date, sets };
+  });
+  if (!best) return null;
+  const at = (sets, load) => sets.filter((s, i) => repsLogged(s) && sameLoad(load(s, i), loads[0], resType)).reduce((n, s) => n + (Number(s.reps) || 0), 0);
+  return {
+    date: best.date, load: loads[0], resType, total: at(best.sets, s => s.weight),
+    today: at(log.entries[entryKey].sets, (s, i) => loads[i]),
+    reps: loads.map((w, i) => { const s = best.sets[i]; return s && repsLogged(s) && sameLoad(s.weight, w, resType) ? s.reps : ''; }),
+  };
+}
+function lastAmrapAt(liftId, weightLb, log) {
+  if (!liftId || !(Number(weightLb) > 0)) return null;
+  let best = null;
+  Object.keys(STATE.logs).forEach(k => {
+    const l = STATE.logs[k];
+    if (!isEarlierLog(l, log) || (best && l.date <= best.date)) return;
+    const sep = k.indexOf('_'), w = getWorkout(k.slice(sep + 1));
+    if (!w) return;
+    Object.keys(l.entries || {}).forEach(key => {
+      const entry = l.entries[key], sets = entry.sets || [], ex = (w.exercises || []).find(e => e.id === key);
+      const hit = (s) => { if (s && repsLogged(s) && sameLoad(s.weight, weightLb, 'weight')) best = { date: l.date, reps: s.reps }; };
+      if (is531Main(ex)) {
+        if (!sets.some(s => (s.liftId || ex.liftId) === liftId)) return;
+        const ses = session531(w, ex, Number(k.slice(0, sep)));
+        sets.forEach((s, i) => { if ((s.liftId || ex.liftId) === liftId && isMax531(ses, rowTarget531(entry, ses, i))) hit(s); });
+      } else if (TIER_SCHEMES[key] && liftIdForLogEntry(w, key) === liftId) {
+        const st = TIER_SCHEMES[key].stages[entry.stage || 0];
+        if (st && st.amrapLast) hit(sets[st.sets - 1]);
+      }
+    });
+  });
+  return best;
+}
+// Sits inside the reps box, at its right edge. Goes last in the row.
+function lastRepsMark(reps) {
+  return reps === '' || reps === undefined || reps === null ? ''
+    : `<span class="last-reps" role="img" aria-label="Last time at this weight: ${escapeHtml(String(reps))}">${escapeHtml(String(reps))}</span>`;
+}
+// Under an AMRAP or PR set, where there's no total line to say what the number is.
+function lastAmrapLine(last, weightLb) {
+  return last ? `<div class="last-total">Last time at ${fmtWeight(Number(weightLb))} ${weightUnitLabel()}: <b>${last.reps}</b> reps</div>` : '';
+}
+function lastTotalLine(last, unit) {
+  if (!last) return '';
+  const blank = last.load === '' || last.load === undefined || last.load === null;
+  const at = last.resType === 'weight' ? `${fmtWeight(last.load)} ${weightUnitLabel()}` : last.resType === 'ring' ? `notch ${escapeHtml(String(last.load))}`
+    : last.resType === 'bodyweight' ? 'bodyweight' + (blank ? '' : ' ' + escapeHtml(String(last.load))) : escapeHtml(String(last.load));
+  return `<div class="last-total">Last time at ${at}: <b>${last.total}</b> ${unit || 'reps'} total${last.today ? ` &middot; today ${last.today}` : ''}</div>`;
+}
+
 // The best set for a lift, by two different definitions of "best" -- because "I want 225 on the bar"
 // and "I want to own 225 for five" are different ambitions, and one number can't answer both.
 //

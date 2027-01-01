@@ -383,6 +383,10 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Last time at this weight (2027-01-01).** Small grey numbers in the reps boxes: T3, RP and 5/3/1 accessory sets
+  compare with the last session of the same workout at that weight, set by set, plus a total; AMRAP and PR sets with the
+  last one on that lift at that weight in any workout. Nothing stored (`lastSameLoad`, `lastAmrapAt`). Covered by
+  `test_last_at_weight.js`.
 - **5/3/1 weights are fixed for the cycle (2027-01-01).** Main and extra set weights are read-only (Jokers aren't), and
   the training max can't change mid-cycle. After each cycle's third week you can change it by any amount, + or -; a
   failed test week still offers a lower one. Each session that misses required reps adds a red ! to the lift until the
