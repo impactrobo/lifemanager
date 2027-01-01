@@ -4067,3 +4067,21 @@ textarea.tmpl-input { line-height: 1.5; }
 .ex-sub-hold-row { display: flex; gap: 10px; margin-bottom: 8px; }
 .ex-sub-hold-row .field { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
 .ex-sub-list { max-height: 280px; overflow-y: auto; }
+
+/* ---- 5/3/1 (app-531.js) ---- */
+.sets-531 { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); margin: 12px 0 8px; }
+.sets-531 span { font-weight: 500; letter-spacing: 0; color: var(--text-faint); margin-left: 4px; }
+.note-531 { font-size: 11px; line-height: 1.5; color: var(--text-dim); margin: 0 0 8px; }
+.btns-531 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.btns-531 span { font-size: 11px; color: var(--text-faint); }
+.grid-531 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+.grid-531.g3 { grid-template-columns: repeat(3, 1fr); }
+.grid-531 .field { min-width: 0; }
+.grid-531 select, .grid-531 input { width: 100%; min-width: 0; }
+.tm-531, .plan-block-531 { border-top: 1px solid var(--border-soft); padding-top: 10px; margin: 10px 0; }
+.panel > .tm-531:first-of-type { margin-top: 0; }
+.assist-move-531 + .assist-move-531 { border-top: 1px solid var(--border-soft); padding-top: 10px; margin-top: 10px; }
+.assist-target-531 { font-size: 11px; color: var(--text-dim); text-align: right; flex: none; }
+.assist-target-531 input { width: 84px; text-align: center; display: block; margin-top: 2px; }
+.tm-box-531 { margin-bottom: 10px; }
+.tm-box-531-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }

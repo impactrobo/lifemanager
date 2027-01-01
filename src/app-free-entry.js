@@ -13,7 +13,7 @@
 // counters, because here any one can be removed. The counters are held at their maximum.
 //
 // ---- Adding a style ----
-// FREE_EX_STYLES is the picker. 5/3/1 is meant to become one more entry here.
+// FREE_EX_STYLES is the picker. 5/3/1 main lifts live in exercises[] too (app-531.js).
 function isFreeEntry(w) { return !!w && w.type === 'weights' && w.style === 'Free Entry' && Array.isArray(w.exercises); }
 function blankFreeEntryTiers() {
   return Object.assign(blankGzclShape(), { t1Revealed: 1, t2Revealed: 3, t3Revealed: 6 });
@@ -45,9 +45,11 @@ const FREE_EX_STYLES = [
   { key: 't2', label: 'T2', note: 'GZCL support lift, off your training max', slots: FREE_T2_KEYS },
   { key: 't3', label: 'T3', note: 'GZCL accessory, rep total', slots: FREE_T3_KEYS },
   { key: 'rp', label: 'RP', note: 'Sets, rep range and reps in reserve' },
+  { key: '531', label: '5/3/1', note: 'Main lift in 3-week cycles, its own training max' },
   { key: 'ladder', label: 'LADDER', note: 'A bodyweight skill, one step at a time' },
 ];
 function freeStyleFull(w, style) {
+  if (style.key === '531' && mains531(w).length >= MAX_531_MAINS) return true;
   return style.slots ? !freeNextSlot(w, style.slots) : w.exercises.length >= maxRpExercises(w);
 }
 function openFreeAdd(workoutId) { UI.freeAddFor = workoutId; UI.ladderAddFor = null; render(); }
@@ -58,6 +60,7 @@ function addFreeExercise(workoutId, styleKey) {
   if (!isFreeEntry(w) || !style || freeStyleFull(w, style)) return;
   UI.freeAddFor = null;
   if (styleKey === 'ladder') { openLadderAdd(workoutId); return; }   // it needs to know which one
+  if (styleKey === '531') { add531Main(workoutId); return; }
   if (styleKey === 'rp') { addRpEx(workoutId); return; }
   freeSlot(w, freeNextSlot(w, style.slots)).added = true;
   saveState(); render();
@@ -90,7 +93,7 @@ function moveFreeExercise(workoutId, key, dir) {
 function exCardButtons(w, key) {
   const free = isFreeEntry(w);
   if (free) reconcileExerciseOrder(w);
-  const list = free ? w.exerciseOrder : w.exercises.map(e => [e.id]);
+  const list = free ? w.exerciseOrder : (is531Workout(w) ? mains531(w) : w.exercises).map(e => [e.id]);
   const i = list.findIndex(line => line.includes(key));
   const move = free ? 'moveFreeExercise' : 'moveRpEx';
   const remove = free ? 'removeFreeExercise' : 'removeRpEx';
@@ -130,7 +133,7 @@ function renderFreeEntryEditor(w) {
         ${FREE_EX_STYLES.map(s => {
           const full = freeStyleFull(w, s);
           return `<button class="btn btn-block" ${full ? 'disabled style="opacity:.4;"' : ''} onclick="addFreeExercise('${w.id}','${s.key}')">
-            <b>${s.label}</b> <span style="font-size:11px; font-weight:500;">&middot; ${full ? (s.slots ? `${s.slots.length} of ${s.slots.length} used` : 'no room for more') : s.note}</span></button>`;
+            <b>${s.label}</b> <span style="font-size:11px; font-weight:500;">&middot; ${full ? (s.key === '531' && mains531(w).length >= MAX_531_MAINS ? `${MAX_531_MAINS} of ${MAX_531_MAINS} used` : s.slots ? `${s.slots.length} of ${s.slots.length} used` : 'no room for more') : s.note}</span></button>`;
         }).join('')}
       </div>
       <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="closeFreeAdd()">CANCEL</button>
@@ -138,7 +141,7 @@ function renderFreeEntryEditor(w) {
   } else add = `<button class="btn btn-ghost btn-sm" onclick="openFreeAdd('${w.id}')">+ ADD EXERCISE</button>`;
   return `
     ${renderWorkoutNamePanel(w, 'updateWorkoutField')}
-    ${cards || `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet. Mix T1, T2, T3, RP and ladder exercises in any order.</div></div>`}
+    ${cards || `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet. Mix T1, T2, T3, RP, 5/3/1 and ladder exercises in any order.</div></div>`}
     <div style="display:flex; gap:8px; margin-bottom:12px;">${add}</div>
     ${inOrder.length > 1 ? renderSupersetsSection(w) : ''}`;
 }

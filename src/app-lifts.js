@@ -727,10 +727,11 @@ function liftSetHistory(liftId, since) {
       });
     });
     Object.keys(log.entries || {}).forEach(entryKey => {
-      if (liftIdForLogEntry(workout, entryKey) !== liftId) return;
+      const entryLift = liftIdForLogEntry(workout, entryKey);
       // A ring-height exercise logs a strap notch in the weight column -- not a load.
       if (entryLoadIsRingHeight(workout, entryKey)) return;
       (log.entries[entryKey].sets || []).forEach(s => {
+        if ((s.liftId || entryLift) !== liftId) return;   // a 5/3/1 extra set can name its own lift
         const weightLb = Number(s.weight), reps = Number(s.reps);
         if (!isFinite(weightLb) || !isFinite(reps) || weightLb <= 0 || reps <= 0) return;
         out.push({ date: log.date, weightLb, reps, workoutId, workoutName: workout.name });

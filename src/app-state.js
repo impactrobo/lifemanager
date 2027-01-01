@@ -65,6 +65,7 @@ function loadState() {
       // `categories` is deliberately absent from defaultState now, but a SAVED one still rides in
       // through `parsed` so migrateCategoriesToLiftMaxes() can read it once and delete it.
       liftMaxes: parsed.liftMaxes || base.liftMaxes,
+      tm531: parsed.tm531 || base.tm531,
       liftNicknames: parsed.liftNicknames || base.liftNicknames,
       workouts: parsed.workouts || base.workouts,
       mesoWorkouts: parsed.mesoWorkouts || [],
@@ -840,6 +841,7 @@ function getWorkout(id) { return STATE.workouts.find(w => w.id === id); }
 //  - P-Zero (GZCL): t1/t2a/t2b/t2c/t3 tiers (see blankGzclShape()) -- unchanged from before
 //  - Hypertrophy / Mobility / Warmup: a flat `exercises[]` list (blankRpExercise())
 //  - Free Entry: BOTH of the above, so any style of exercise can share a workout (app-free-entry.js)
+//  - 5/3/1: a flat `exercises[]` of main lifts (scheme: '531') and accessories (app-531.js)
 //  - Cardio Time/Dist/Cal: targetMinutes/targetDistance/targetDistanceUnit/targetCalories
 //  - Cardio Interval: rounds/workSeconds/restSeconds
 // `programTag`/`programSlotIdx` (cardio only) mark a workout as one auto-generated C25K/
@@ -877,6 +879,7 @@ function createWorkout(type, style) {
   } else if (type === 'weights' || type === 'mobility' || type === 'warmup') {
     w.exercises = [];
     if (isFreeEntry(w)) Object.assign(w, blankFreeEntryTiers());
+    if (is531Workout(w)) { w.assistTargets = {}; w.exercises.push(blank531Main(w)); }
   } else if (type === 'cardio') {
     w.nameCustomized = false;
     if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90, warmupSeconds: null, cooldownSeconds: null, exercisesText: '' });
@@ -1263,7 +1266,11 @@ function computeVolumeForWeek(weekStart) {
       });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {
-          if (ex.muscle) counts[ex.muscle] += countLoggedSets(log.entries[ex.id]);
+          const entry = log.entries[ex.id];
+          // A 5/3/1 extra set can be done with another lift, and counts for that lift's muscle.
+          const other = ((entry && entry.sets) || []).filter(s => s.liftId && s.reps !== '' && s.reps !== undefined);
+          other.forEach(s => { const l = liftById(s.liftId); if (l && l.muscle) counts[l.muscle]++; });
+          if (ex.muscle) counts[ex.muscle] += countLoggedSets(entry) - other.length;
         });
       }
       if (!w.t1) return;   // Free Entry has both halves and counts both

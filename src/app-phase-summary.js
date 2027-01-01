@@ -50,7 +50,7 @@ function summaryEntryDef(w, entryKey, entry) {
 const EPLEY = (w, r) => w * (1 + r / 30);
 // One session's numbers for one exercise, or null if nothing was logged.
 function summarySessionValue(def, entry) {
-  const sets = ((entry && entry.sets) || []).map(s => ({ w: Number(s && s.weight) || 0, r: Number(s && s.reps) || 0 })).filter(s => s.r > 0);
+  const sets = ((entry && entry.sets) || []).filter(s => !(s && s.liftId)).map(s => ({ w: Number(s && s.weight) || 0, r: Number(s && s.reps) || 0 })).filter(s => s.r > 0);
   if (!sets.length) return null;
   if (def.kind === 'weights' && sets.some(s => s.w > 0)) {
     const top = sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a));

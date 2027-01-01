@@ -74,6 +74,7 @@ function enabledTierKeys(workout) {
 function rpWorkoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log || workout.exercises.length === 0) return 'empty';
+  if (is531Workout(workout)) return completion531(log, workout);
   const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
   if (filled.length === workout.exercises.length) return 'done';
@@ -464,6 +465,7 @@ function computeRpSuggestion(entry, ex, isDeload) {
   return { eligible: false, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — right on track. Hold this ${thing} and rep range.` };
 }
 function renderRpExerciseBlock(workout, cycle, log, ex) {
+  if (is531Main(ex)) return render531Block(workout, cycle, log, ex);
   const entryKey = ex.id;
   const subbed = exSubIntercept(workout, cycle, log, entryKey);
   if (subbed !== null) return subbed;
@@ -628,7 +630,8 @@ function renderRpWorkoutLog(workoutId) {
 
   const volLine = renderWeekVolumeLine(workout, log);
 
-  let blocks = workout.exercises.map(ex => renderRpExerciseBlock(workout, cycle, log, ex)).join('');
+  let blocks = is531Workout(workout) ? render531LogBlocks(workout, cycle, log)
+    : workout.exercises.map(ex => renderRpExerciseBlock(workout, cycle, log, ex)).join('');
   if (!blocks) {
     blocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No exercises assigned to this slot yet.<br>Go to Builder &rarr; Workouts &rarr; Workout to configure it.</div>`;
   }
@@ -829,6 +832,7 @@ function setAllExBlocks(workoutId, collapsed) {
 }
 // Every log-entry key a workout can produce, whatever its shape.
 function entryKeysOfWorkout(workout) {
+  if (is531Workout(workout)) return blockKeys531(workout);
   if (isFreeEntry(workout) && workout.t1) reconcileExerciseOrder(workout);
   if (Array.isArray(workout.exerciseOrder) && workout.exerciseOrder.length) {
     return workout.exerciseOrder.reduce((a, line) => a.concat(line), []);
@@ -1348,6 +1352,7 @@ function isExerciseComplete(workout, cycle, log, key) {
     return totalReps >= stageTarget;
   }
   const ex = (workout.exercises || []).find(e => e.id === key);
+  if (is531Main(ex)) return progress531(log.entries[key], session531(workout, ex, cycle)).complete;
   if (ex) {
     const dl = workoutDeloadState(cycle, workout.id);
     return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(ex.sets, dl.style.setsPct) : ex.sets);

@@ -798,7 +798,7 @@ function renderWorkoutDeloadControl(cycle, workoutId) {
         <span><span class="deload-flag">DELOAD</span> ${dl.source === 'week' ? 'trailing week of this block' : 'set on this workout'}</span>
         <button class="btn btn-sm" onclick="setWorkoutDeload(${cycle},'${workoutId}',false)">FULL VOLUME</button>
       </div>
-      <div class="deload-levers">
+      ${is531Workout(getWorkout(workoutId)) ? '<div class="phase-cal-note">Main lifts do their light week, accessories drop to 25–50 reps, and your plan picks up where it left off.</div></div>' : `<div class="deload-levers">
         ${DELOAD_LEVERS.map(l => `
           <label class="field"><span class="lbl">${l.label} %</span>
             <input type="number" min="${DELOAD_PCT_MIN}" max="${DELOAD_PCT_MAX}" step="5" value="${st[l.key]}"
@@ -813,7 +813,7 @@ function renderWorkoutDeloadControl(cycle, workoutId) {
           : 'Accessories dropped this week. In P-Zero that means all T3; other workout shapes carry no tier, so nothing is removed automatically.'}
         This session won’t count toward progression.
       </div>
-    </div>`;
+    </div>`}`;
 }
 
 // ---- Calories ----

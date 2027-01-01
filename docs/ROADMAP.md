@@ -383,10 +383,18 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **5/3/1 (2027-01-01).** A strength template (`app-531.js`), and a main-lift style in Free Entry. Up to two main
+  lifts per workout, each on a plan: leader/anchor (2+1 default, 2+2, 3+2; light week and training-max test built
+  in) or classic 6 weeks + light. Each block picks 5s Pro or a PR set (optional rep cap) and its extra sets (Boring
+  But Big/Strong, First/Second Set Last, Widowmaker, Pyramid, heavier 5x5/5x3/5x1, Rule of 50), which can be done
+  with another lift. Jokers after the main sets. Accessories are push / pull / single-leg-core rep totals. The
+  training max is its own (85% of the estimated max by default) and only moves when you tap RAISE or LOWER. A phase
+  deload does the light week and the plan resumes after it. Not built: 5x5/3/1, Advanced 5/3/1, Spinal Tap,
+  rest-pause and paused First Set Last. Covered by `test_531.js`.
 - **Free Entry mixes styles (2027-01-01).** One Free Entry workout can hold T1/T2/T3, RP and ladder exercises, in any
   order and supersetted across styles; + ADD EXERCISE asks for the style first. Each exercise keeps its own style's
   log, progression and history. The GZCL and RP templates stay single-style, and the RP one no longer offers ladders
-  (mobility and warm-up still do). `FREE_EX_STYLES` in `app-free-entry.js` is where 5/3/1 would be added. Also: a
+  (mobility and warm-up still do). Styles are listed in `FREE_EX_STYLES` in `app-free-entry.js`. Also: a
   deload with accessories off no longer leaves a workout unfinished. Covered by `test_free_entry.js`.
 - **Egg sizes, and foods that start as one piece (2026-12-22).** Eggs come in small / medium / large / jumbo. A food
   with an easy unit goes in as one of it (1 medium banana, 1 slice) instead of 100 g, and changing the unit converts the

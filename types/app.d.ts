@@ -795,6 +795,9 @@ interface AppState {
    *  SCHEME, not per tier: T2a/T2b/T2c all read `t2` and differ by their own TIER_SCHEMES intensity
    *  and rep ladder. See app-lifts.js "LIFT MAXES". */
   liftMaxes: Record<string, { t1?: LiftMax; t2?: LiftMax }>;
+  /** 5/3/1 training maxes by liftId (app-531.js): a best set, the % of its estimated max to train
+   *  from, and dated increases. */
+  tm531: Record<string, { weightLb: number; reps: number; pct: number; adjustments: { id: string; fromDate: string; deltaLb: number }[] }>;
   /** Cues per lift (app-cues.js); replaced liftNotes. Sparse: no key = no cues. */
   liftCues?: Record<string, { text: string; source?: string }[]>;
   /** Skill-ladder progress (app-ladders.js). Sparse: no key until a ladder is touched. */

@@ -71,6 +71,9 @@ STATE = {
     },                                      // differ by their own TIER_SCHEMES intensity + rep ladder.
   },                                        // Base TM = testWeightLb * conv, DERIVED -- no cached tmLb.
                                             // Upper/lower/core is derived from the lift's muscle (MUSCLE_LU).
+  tm531: {                                  // 5/3/1 training maxes, SPARSE by liftId, separate from liftMaxes
+    [liftId]: { weightLb, reps, pct, adjustments: [ { id, fromDate, deltaLb } ] },   // (app-531.js)
+  },                                        // TM = estimated 1RM of the best set x pct + adjustments, derived.
   workouts: [ /* 12 slots, GZCL/P-Zero-style */
     {
       id: 'w1'..'w12', name: 'Workout 1'...,
@@ -85,6 +88,13 @@ STATE = {
   // Free Entry workouts (2027-01-01, app-free-entry.js) carry BOTH shapes: the slots above plus exercises[].
   // exerciseOrder then also lists exercise ids, and a slot has `added: true` once it's on the builder
   // (the *Revealed counters stay at their maximum). migrateFreeEntryWorkouts() upgrades older ones.
+  // 5/3/1 (2027-01-01, app-531.js): style '5/3/1', a flat exercises[] plus assistTargets: { push?, pull?, core? }
+  // (rep totals; no key = automatic). A main lift (here or in Free Entry) adds to the RP exercise shape
+  //   scheme: '531', plan531: { type, order: '531'|'351', light: 'heavy'|'easy', jump: null | {cycle, pos},
+  //     blocks: { leader, anchor, classic: { main: '5spro'|'pr', cap, extra: { key, sets, reps, load, pct, liftId } } } }
+  // and an accessory adds assist: 'push'|'pull'|'core'. A main lift's log entry stamps pos531 (which week it
+  // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a
+  // liftId when an extra was done with another lift. Also xMore, tmAdjId, tmDeltaLb, tmSkip.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.
