@@ -383,6 +383,8 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **STATS on a training block (2027-01-01).** A dropdown at the bottom of the block (and under its plan editor): starting
+  sets a week per muscle across all its strength workouts, days per week, and HIIT vs LISS minutes. `app-block-stats.js`.
 - **RP programs, part 2 (2027-01-01).** Set a program's type to RP and it builds over 4 to 10 weeks: RIR steps down, and a
   CHECK-IN before each workout (soreness per muscle) plus a rating after it decide each muscle's sets. Cut, Maintain and Bulk
   shift the landmarks, and running a template with another goal shifts its starting sets for that run. PUSH A WEEK twice,

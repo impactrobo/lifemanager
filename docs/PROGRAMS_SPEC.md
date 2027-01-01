@@ -42,7 +42,7 @@ that run only. The user builds their own: **no pre-built RP templates for now** 
 - **Builder tips, never blocks:** a live line per muscle (sets, days, when it would reach the limit); too low, too
   high, too much in one day, fewer days than `freq`. No "missing muscle" flag.
 
-## Part 3: PLAN screen
+## Part 3: PLAN screen (on hold, user's call 2027-01-01)
 Replaces the PHASES tab: one timeline with a row for diet, each program and special weeks. Existing training blocks
 become a running program. Keep a backup; remove the old screens only once the new ones match day for day.
 
