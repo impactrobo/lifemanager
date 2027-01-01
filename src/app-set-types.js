@@ -107,14 +107,14 @@ function pairTag(w, line) {
   return list.length < 2 || list.length < line.length ? '' : list.some((b, j) => list.slice(0, j).some(a => preExhausts(a, b))) ? 'PRE-EX' : 'SUPER';
 }
 // What one set of this counts for in a week.
-function setVolX(w, ex) {
+function setVolX(w, ex, date) {
   if (ex.setType === 'giant') return GIANT_X;
-  const line = (w.exerciseOrder || []).find(l => l.includes(ex.id)) || [], list = rpExsOf(w, line), j = list.indexOf(ex);
+  const line = (date ? rpOrder(w, date) : w.exerciseOrder || []).find(l => l.includes(ex.id)) || [], list = rpExsOf(w, line), j = list.indexOf(ex);
   return j > 0 && list.slice(0, j).some(a => a.muscle === ex.muscle && preExhausts(a, ex)) ? PRE_EX_X : 1;
 }
-function stampVolX(w, ex, entry) {
+function stampVolX(w, ex, entry, date) {
   if (!ex || is531Main(ex) || isGz(ex)) return;
-  const x = setVolX(w, ex);
+  const x = setVolX(w, ex, date);
   if (x !== 1) entry.volX = x; else delete entry.volX;
 }
 function tidySets(n) { return Math.round(n * 10) / 10; }

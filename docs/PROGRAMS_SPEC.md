@@ -42,6 +42,31 @@ that run only. The user builds their own: **no pre-built RP templates for now** 
 - **Builder tips, never blocks:** a live line per muscle (sets, days, when it would reach the limit); too low, too
   high, too much in one day, fewer days than `freq`. No "missing muscle" flag.
 
+### RP blocks (2027-01-01, `src/app-rp-blocks.js`)
+The RP version of leaders and anchors, checked against RP's own spreadsheets (general rules only; no template is
+copied). Hypertrophy 1, Hypertrophy 2 (identical), Metabolite, then Resensitization or Active rest, and round again.
+Each block is one run; the next is filled in and any other can be picked.
+
+| | Weeks (with deload) | Reps | RIR | Weight a week | Sets | Rest |
+|---|---|---|---|---|---|---|
+| Hypertrophy | 4 to 10, usually 8 | as saved | the table above | +2% | check-in, up to +2 | yours |
+| Metabolite | 4 to 6, usually 5 | about 1.5x, 12 to 30 | 3,3,2,1 | +2.5% | check-in, up to +1 | 60 s |
+| Resensitization | 3 to 6, usually 4 | 5 to 10 | 3,3,2 | +5% | two thirds, fixed | yours |
+| Active rest | 1 or 2, no deload | 5 to 10 | easy | none, half weight | 2 per muscle, once a week | yours |
+
+- **Nothing edits the saved workout.** Exercises set to 8 reps or fewer, and any without a loadable weight, keep their reps.
+- **Metabolite** = lighter, more reps, short rest and one superset a workout (isolation then compound, same muscle
+  preferred). Its second lift starts 20% lighter. A pre-exhaust pair gets one more round each, as it counts as 1.5 sets.
+- **Starting weight** comes from an estimated max (weight, reps, RIR of the better of your last two ordinary sessions)
+  turned back into the block's reps and week 1 RIR. Shown in CHECK YOUR WEIGHTS, yours to change.
+- **Weekly increase** is a % of week 1's weight, rounded last, so small steps add up. A typed weight takes over; a
+  confirmed bigger change replaces the increase instead of adding to it; a week you couldn't match, or an off day,
+  holds. Only trained weeks count. Deloads use week 1's weight. Not for giant sets, holds or negatives.
+- **Active rest is a deload all the way through**, so it stays out of progression and other lifting programs deload
+  with it. The first session of the week with a muscle has its one exercise; emptied days leave the calendar.
+- **Recovery blocks are described as a break from high volume**, not as bringing extra growth: the evidence for
+  "resensitizing" is weak.
+
 ## Part 3: PLAN screen (on hold, user's call 2027-01-01)
 Replaces the PHASES tab: one timeline with a row for diet, each program and special weeks. Existing training blocks
 become a running program. Keep a backup; remove the old screens only once the new ones match day for day.

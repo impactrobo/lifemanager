@@ -795,6 +795,8 @@ function deloadDropsEntry(isT3, style) {
 function renderWorkoutDeloadControl(cycle, workoutId) {
   const dl = workoutDeloadState(cycle, workoutId);
   const st = dl.style;
+  const easy = rpRestBar(cycle, getWorkout(workoutId));
+  if (easy) return easy;
   if (!dl.on) {
     return `
       <div class="deload-bar">

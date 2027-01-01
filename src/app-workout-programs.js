@@ -122,7 +122,7 @@ function updateWorkoutProgram(id, field, value) {
   const p = workoutProgramById(id);
   if (!p) return;
   if (field === 'name') p.name = String(value || '').trim() || p.name;
-  else if (field === 'weeks' && p.rp) p.weeks = rpClampWeeks(value);
+  else if (field === 'weeks' && p.rp) p.weeks = rpClampWeeks(value, 'b1');
   else if (field === 'weeks') { const n = Math.round(Number(value)); p.weeks = n > 0 ? Math.min(WP_WEEKS_MAX, n) : null; }
   saveState(); render();
 }
@@ -240,7 +240,7 @@ function renderWorkoutProgramsBuilder() {
       <div class="field-row">
         <label class="field" style="flex:2;"><span class="lbl">Program name</span>
           <input type="text" value="${escapeHtml(p.name)}" onchange="updateWorkoutProgram('${p.id}','name',this.value)"></label>
-        <label class="field" style="flex:1;"><span class="lbl">Weeks</span>
+        <label class="field" style="flex:1;"><span class="lbl">${p.rp ? 'Weeks per block' : 'Weeks'}</span>
           ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
       </div>
       ${guideProgram(p)}

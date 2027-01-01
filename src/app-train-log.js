@@ -428,7 +428,7 @@ function lastRingNotch(workoutId, exId, targetCycle, idx) {
   return '';
 }
 function rpExEffectiveWeightLb(workoutId, ex, cycle) {
-  return loadWithChangesLb(workoutId, ex.id, ex.adjustments, cycle);
+  return rpAutoWeightLb(getWorkout(workoutId), ex, cycle, loadWithChangesLb(workoutId, ex.id, ex.adjustments, cycle));
 }
 function computeRpSuggestion(entry, ex, isDeload) {
   if (ex && ex.setType === 'giant' && !isDeload) return giantSuggestion(entry, ex, giantGoal(ex));
@@ -449,8 +449,10 @@ function computeRpSuggestion(entry, ex, isDeload) {
   const target = Number(ex.targetRIR) || 0;
   const diff = avgRIR - target;
   const avgRIRStr = fmt(avgRIR, 1);
+  // In an RP program the weight already goes up each week, so this is only about going further than that.
+  if (ex.auto && diff < 1.5) return { eligible: false, missed: diff <= -1, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target}${diff <= -1 ? '. Harder than planned, so type in a lighter weight next time if it keeps happening.' : ', right on track. The weight goes up by itself through the program.'}` };
   if (diff >= 1.5) {
-    return { eligible: true, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — sets felt easy. Consider ${harder} next time.` };
+    return { eligible: true, missed: false, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — sets felt easy. Consider ${ex.auto ? 'adding more than the planned increase' : harder} next time.` };
   }
   if (diff <= -1) {
     return { eligible: false, missed: true, avgRIR, note: `Averaged ${avgRIRStr} RIR vs a target of ${target} — that ran hotter than planned. Hold this ${thing}, or trim a set next time if it keeps happening.` };
@@ -472,8 +474,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   // In an RP program the sets and RIR move week to week; anywhere else rp is just the workout's own numbers.
   const rp = rpTargets(workout, cycle, log, ex);
   const tSets = dl.on ? deloadScaleCount(rp.sets, dl.style.setsPct) : rp.sets;
-  const tRepMin = dl.on ? deloadScaleCount(ex.repMin, dl.style.repsPct) : rp.repMin;
-  const tRepMax = dl.on ? deloadScaleCount(ex.repMax, dl.style.repsPct) : rp.repMax;
+  const tRepMin = dl.on ? deloadScaleCount(rp.fullMin, dl.style.repsPct) : rp.repMin;
+  const tRepMax = dl.on ? deloadScaleCount(rp.fullMax, dl.style.repsPct) : rp.repMax;
   // Rows only ever GROW to match the target, so cutting it mid-session never deletes a set you
   // already did -- an honest record of a session that started full and got cut short.
   while (entry.sets.length < tSets) entry.sets.push({ weight: '', reps: '', rir: '' });
@@ -551,7 +553,7 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
   }).join('');
 
   const sugg = rp.light ? { eligible: false, missed: false, note: 'Light session: no weight change from this one.' }
-    : computeRpSuggestion(entry, Object.assign({}, ex, { targetRIR: rp.rir }), dl.on);
+    : computeRpSuggestion(entry, Object.assign({}, ex, { targetRIR: rp.rir, auto: rpAutoOn(rp.run, ex) }), dl.on);
   const displayedDelta = entry.applied ? entry.appliedDeltaLb : null;
 
   return `
@@ -576,7 +578,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
           ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span> &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
           : SET_TYPE_NOTE[ex.setType] ? targetLineRp(ex, { sets: tSets, lo: tRepMin, hi: tRepMax, done: entry.sets }, rp.rir, tallyGoal, dl.on ? ' <span class="deload-flag">DELOAD</span>' : rp.light ? ' <span class="deload-flag">LIGHT</span>' : '')
           : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(rp.rir,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
-              dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${rp.sets}&times;${ex.repMin}-${ex.repMax}</span>` : rp.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`}
+              dl.on && rp.run && rpBlockKey(rp.run) === 'rest' ? '' : dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${rp.sets}&times;${rp.fullMin}-${rp.fullMax}</span>` : rp.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`}
+        ${dl.on || rp.light || !rpAutoOn(rp.run, ex) ? '' : renderRpAuto(workout, ex, cycle, baseLb)}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : isRing ? 'NOTCH' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
@@ -641,7 +644,8 @@ function renderRpWorkoutLog(workoutId) {
 
   let blocks = is531Workout(workout) ? render531LogBlocks(workout, cycle, log)
     : isGzWorkout(workout) ? renderGzLogBlocks(workout, cycle, log)
-    : (reconcileExerciseOrder(workout), renderListLines(workout, cycle, log, workout.exerciseOrder));
+    : (reconcileExerciseOrder(workout), renderListLines(workout, cycle, log, rpOrder(workout, log.date || todayStr())));
+  if (!blocks && workout.exercises.length && rpRestBar(cycle, workout)) blocks = '<div class="empty-state">Nothing to do here this week. Rest up.</div>';
   if (!blocks) {
     blocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No exercises assigned to this slot yet.<br>Go to Builder &rarr; Workouts &rarr; Workout to configure it.</div>`;
   }
@@ -706,9 +710,9 @@ function updateRpSet(workoutId, exId, idx, field, value) {
     }
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
-  stampVolX(workout, ex, entry);
+  stampVolX(workout, ex, entry, log.date || todayStr());
   saveState();
-  if (justFilledReps && restTimerSettings().autoStart && restsAfter(ex, entry, idx) && supersetRoundComplete(workout, log, exId, idx)) startRestTimer();
+  if (justFilledReps && restTimerSettings().autoStart && restsAfter(ex, entry, idx) && supersetRoundComplete(workout, log, exId, idx)) startRestTimer(rpRestSeconds(workout, log, ex));
   render();
 }
 function repeatLastRpSet(workoutId, exId) {
@@ -720,9 +724,9 @@ function repeatLastRpSet(workoutId, exId) {
   entry.sets[nextIdx].weight = src.weight;
   entry.sets[nextIdx].reps = src.reps;
   entry.sets[nextIdx].rir = src.rir;
-  stampVolX(w, ex, entry);
+  stampVolX(w, ex, entry, log.date || todayStr());
   saveState();
-  if (restTimerSettings().autoStart && restsAfter(ex, entry, nextIdx) && supersetRoundComplete(w, log, exId, nextIdx)) startRestTimer();
+  if (restTimerSettings().autoStart && restsAfter(ex, entry, nextIdx) && supersetRoundComplete(w, log, exId, nextIdx)) startRestTimer(rpRestSeconds(w, log, ex));
   render();
 }
 function addRpSet(workoutId, exId) {
@@ -1476,7 +1480,7 @@ function isSupersetComplete(workout, cycle, log, keys) {
 // isn't paired with anything.
 function supersetLineFor(workout, entryKey) {
   if (!workout || !Array.isArray(workout.exerciseOrder)) return [entryKey];
-  const line = workout.exerciseOrder.find(l => l.includes(entryKey));
+  const line = rpOrderNow(workout).find(l => l.includes(entryKey));
   // Accessories done between main sets go by their gaps, not by any superset left from another cycle.
   const acc = line && is531Workout(workout) && !is531Main(getRpExercise(workout, entryKey));
   return !line || (acc && between531(workout, trainCycle())) ? [entryKey] : line;

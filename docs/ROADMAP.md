@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **RP blocks and automatic weight increases (2027-01-01).** Hypertrophy twice, then Metabolite, then Resensitization or
+  Active rest, each its own run with the next one filled in. Weights go up by themselves each week
+  (`app-rp-blocks.js`, rules in PROGRAMS_SPEC.md).
 - **RP set types (2027-01-01).** Giant set (reach a rep total,
   then say how it went: Easier prompts more weight) and a real Myorep layout that closes after a set under 5. Drop Set was only a label and is now Myorep. Supersets are tagged SUPER or PRE-EX;
   the old pre-fatigue note was wrong and is gone (`app-set-types.js`).
