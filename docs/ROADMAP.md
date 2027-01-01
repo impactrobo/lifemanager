@@ -383,6 +383,9 @@ Newest first. Keep this reasonably current so a fresh session can see what alrea
 without re-reading the whole diff history. Roughly grouped: this project spent early Sept 2026
 on an architecture split + a large wave of Maximalist aesthetics.
 
+- **Tap to log T1/T2 sets (2027-01-01).** Tapping a set's circle logs its target reps, as in 5/3/1; AMRAP sets are
+  still typed. Logging reps on a T1/T2 set now also saves the suggested weight it was showing, so the set counts for
+  PRs, goals and charts (it used to save reps only). Sets logged before this are unchanged. Covered by `test_tap_to_log.js`.
 - **5/3/1 (2027-01-01).** A strength template (`app-531.js`), and a main-lift style in Free Entry. Up to two main
   lifts per workout, each on a plan: leader/anchor (2+1 default, 2+2, 3+2; light week and training-max test built
   in) or classic 6 weeks + light. Each block picks 5s Pro or a PR set (optional rep cap) and its extra sets (Boring

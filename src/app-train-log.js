@@ -953,10 +953,36 @@ function renderWorkoutLog(workoutId) {
 }
 function todayOrDate(log) { return log.date || 'not dated'; }
 
+// What a T1/T2 slot asks for today. The log screen shows it and updateSet() saves it, so a set
+// logged by its reps alone records the weight that was on screen.
+// Display-time only: the stage scheme and the training max are never edited, so turning the
+// deload off restores these exactly. Both counts floor at 1 -- see deloadScaleCount().
+function tierTarget(workout, cycle, log, tierKey, liftId) {
+  const { stage, needsReset } = computeStageState(workout.id, tierKey, cycle);
+  const stageDef = TIER_SCHEMES[tierKey].stages[stage];
+  // As of this SESSION's date. A training max is dated -- the LIFT is shared across workouts that
+  // each count their own sessions, so the session ordinal says nothing about which queued
+  // increases had come due by the time you trained.
+  const baseTargetLb = targetWeightLb(tierKey, liftId, log.date || todayStr());
+  const dl = workoutDeloadState(cycle, workout.id);
+  return {
+    stage, needsReset, stageDef, baseTargetLb, dl,
+    tSets: dl.on ? deloadScaleCount(stageDef.sets, dl.style.setsPct) : stageDef.sets,
+    tReps: dl.on ? deloadScaleCount(stageDef.reps, dl.style.repsPct) : stageDef.reps,
+    targetLb: dl.on ? deloadScaleWeightLb(baseTargetLb, dl.style.weightPct) : baseTargetLb,
+  };
+}
+// The weight a blank T1/T2 set is showing, or '' when it has nothing to suggest: no training max, or
+// a reset, where you enter the weight yourself.
+function shownTierWeightLb(workout, log, entryKey) {
+  if (!workout || !TIER_SCHEMES[entryKey]) return '';
+  const t = tierTarget(workout, trainCycle(), log, entryKey, liftIdForLogEntry(workout, entryKey));
+  return !t.needsReset && t.targetLb > 0 ? t.targetLb : '';
+}
 function renderTierBlock(workout, cycle, log, tierKey, liftId) {
   const scheme = TIER_SCHEMES[tierKey];
   const entryKey = tierKey;
-  const { stage: stageIdx, needsReset } = computeStageState(workout.id, entryKey, cycle);
+  const { stage: stageIdx, needsReset, stageDef, baseTargetLb, dl, tSets, tReps, targetLb } = tierTarget(workout, cycle, log, tierKey, liftId);
 
   if (!log.entries[entryKey]) {
     log.entries[entryKey] = { sets: [], applied: false, appliedDeltaLb: null };
@@ -964,17 +990,6 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
   const entry = log.entries[entryKey];
   entry.stage = stageIdx; // stashed for reference/display only — computeStageState is authoritative
   if (entry.applied === undefined) entry.applied = false;
-  const stageDef = scheme.stages[stageIdx];
-  // As of this SESSION's date. A training max is dated -- the LIFT is shared across workouts that
-  // each count their own sessions, so the session ordinal says nothing about which queued
-  // increases had come due by the time you trained.
-  const baseTargetLb = targetWeightLb(tierKey, liftId, log.date || todayStr());
-  // Display-time only: the stage scheme and the training max are never edited, so turning the
-  // deload off restores these exactly. Both counts floor at 1 -- see deloadScaleCount().
-  const dl = workoutDeloadState(cycle, workout.id);
-  const tSets = dl.on ? deloadScaleCount(stageDef.sets, dl.style.setsPct) : stageDef.sets;
-  const tReps = dl.on ? deloadScaleCount(stageDef.reps, dl.style.repsPct) : stageDef.reps;
-  const targetLb = dl.on ? deloadScaleWeightLb(baseTargetLb, dl.style.weightPct) : baseTargetLb;
 
   // ensure sets array length matches the target
   while (entry.sets.length < tSets) entry.sets.push({ weight: '', reps: '' });
@@ -1013,6 +1028,9 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
       wVal = s.weight !== '' && s.weight !== undefined ? lbToDisplay(s.weight) : lbToDisplay(targetLb);
     }
     const repsVal = s.reps !== '' && s.reps !== undefined ? s.reps : '';
+    // Tap the circle to log the set as written. Not an AMRAP (the real count matters), and not a reset
+    // set until you've entered its weight.
+    const canTap = repsVal === '' && !isAmrap && !(needsReset && wVal === '');
     let hitClass = '', hitMark = '&middot;';
     if (s.reps !== '' && s.reps !== undefined) {
       const r = Number(s.reps);
@@ -1030,7 +1048,8 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
         <input type="number" inputmode="numeric" min="0" step="1" placeholder="${targetReps}${isAmrap ? '+' : ''}" value="${repsVal}"
           ${isAmrap ? 'style="border-color:var(--accent);"' : ''}
           onchange="updateSet('${workout.id}','${entryKey}',${i},'reps',this.value)">
-        <div class="hit-mark ${hitClass}">${hitMark}</div>
+        ${canTap ? `<button class="hit-mark" aria-label="Log set ${i + 1} as written" onclick="updateSet('${workout.id}','${entryKey}',${i},'reps',${targetReps})">${hitMark}</button>`
+          : `<div class="hit-mark ${hitClass}">${hitMark}</div>`}
       </div>
     </div>`;
   }).join('');
@@ -1404,7 +1423,7 @@ function repeatLastSet(workoutId, entryKey) {
   const nextIdx = nextRepeatableSetIndex(entry);
   if (nextIdx === -1) return;
   const src = entry.sets[nextIdx - 1];
-  entry.sets[nextIdx].weight = src.weight;
+  entry.sets[nextIdx].weight = src.weight === '' || src.weight === undefined ? shownTierWeightLb(getWorkout(workoutId), log, entryKey) : src.weight;
   entry.sets[nextIdx].reps = src.reps;
   saveState();
   if (restTimerSettings().autoStart && supersetRoundComplete(getWorkout(workoutId), log, entryKey, nextIdx)) startRestTimer();
@@ -1432,6 +1451,8 @@ function updateSet(workoutId, entryKey, idx, field, value) {
     if (isRing && justFilledReps && (w0 === '' || w0 === undefined)) {
       const n = t3EffectiveRingNotch(workout, Number(entryKey.slice(3)), entryKey, trainCycle());
       if (n !== null && n !== '') entry.sets[idx].weight = n;
+    } else if (justFilledReps && (w0 === '' || w0 === undefined)) {
+      entry.sets[idx].weight = shownTierWeightLb(workout, log, entryKey);   // '' for a weighted T3
     }
   }
   saveState();
