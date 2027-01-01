@@ -82,6 +82,9 @@ STATE = {
       exerciseOrder: null | [[key], [key,key], ...],  // drag-ordered; superset groups are inner arrays
     }, ...
   ],
+  // Free Entry workouts (2027-01-01, app-free-entry.js) carry BOTH shapes: the slots above plus exercises[].
+  // exerciseOrder then also lists exercise ids, and a slot has `added: true` once it's on the builder
+  // (the *Revealed counters stay at their maximum). migrateFreeEntryWorkouts() upgrades older ones.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.

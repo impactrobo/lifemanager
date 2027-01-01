@@ -698,6 +698,7 @@ function migrateState() {
       if (tier.muscle === undefined) tier.muscle = cat.muscle !== undefined ? cat.muscle : null;
     });
   });
+  migrateFreeEntryWorkouts();
   // Normalize T3 slots from older saved states that predate targetReps/muscle/adjustments —
   // GZCL-shaped (P-Zero) workouts only, identified by having a `t1` field at all.
   STATE.workouts.forEach(w => {
@@ -837,7 +838,8 @@ function getWorkout(id) { return STATE.workouts.find(w => w.id === id); }
 // picks the section; `style` (weights: P-Zero (GZCL) / Hypertrophy (RP Strength) / Free Entry;
 // cardio: Time/Dist/Cal / Interval) is chosen per-workout at creation and fixes its shape:
 //  - P-Zero (GZCL): t1/t2a/t2b/t2c/t3 tiers (see blankGzclShape()) -- unchanged from before
-//  - Hypertrophy / Free Entry / Mobility / Warmup: a flat `exercises[]` list (blankRpExercise())
+//  - Hypertrophy / Mobility / Warmup: a flat `exercises[]` list (blankRpExercise())
+//  - Free Entry: BOTH of the above, so any style of exercise can share a workout (app-free-entry.js)
 //  - Cardio Time/Dist/Cal: targetMinutes/targetDistance/targetDistanceUnit/targetCalories
 //  - Cardio Interval: rounds/workSeconds/restSeconds
 // `programTag`/`programSlotIdx` (cardio only) mark a workout as one auto-generated C25K/
@@ -874,6 +876,7 @@ function createWorkout(type, style) {
     Object.assign(w, blankGzclShape());
   } else if (type === 'weights' || type === 'mobility' || type === 'warmup') {
     w.exercises = [];
+    if (isFreeEntry(w)) Object.assign(w, blankFreeEntryTiers());
   } else if (type === 'cardio') {
     w.nameCustomized = false;
     if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90, warmupSeconds: null, cooldownSeconds: null, exercisesText: '' });
@@ -1262,8 +1265,8 @@ function computeVolumeForWeek(weekStart) {
         w.exercises.forEach(ex => {
           if (ex.muscle) counts[ex.muscle] += countLoggedSets(log.entries[ex.id]);
         });
-        return;
       }
+      if (!w.t1) return;   // Free Entry has both halves and counts both
       // P-Zero (GZCL). The muscle comes off the LIFT now -- it used to be stored on the category's
       // tier record and kept in sync across all four by hand, which is a copy that can disagree
       // with the movement it describes.

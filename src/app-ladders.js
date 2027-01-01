@@ -357,7 +357,7 @@ function stepOptionsHtml(ladder, currentId) {
 }
 // A ladder slot in the builder: nothing to fill in by hand -- the step decides -- so just where you
 // are, the step picker, cues, and the way to its targets.
-function renderLadderBuilderCard(w, ex, i) {
+function renderLadderBuilderCard(w, ex) {
   const ladder = ladderById(ex.ladderId);
   if (!ladder) return '';
   const step = currentLadderStep(ladder.id);
@@ -369,11 +369,7 @@ function renderLadderBuilderCard(w, ex, i) {
           <div style="font-weight:700; margin-top:2px;">${escapeHtml(ex.name)}</div>
           <div class="ladder-dim" style="font-size:12px;">${escapeHtml(prescLabel(ladder.id, step))}${step.kind === 'hold' ? ' hold' : ''}</div>
         </div>
-        <div style="display:flex; gap:4px; margin-left:6px;">
-          <button class="icon-btn" ${i === 0 ? 'disabled style="opacity:.3"' : ''} onclick="moveRpEx('${w.id}','${ex.id}',-1)">${icon('up')}</button>
-          <button class="icon-btn" ${i === w.exercises.length - 1 ? 'disabled style="opacity:.3"' : ''} onclick="moveRpEx('${w.id}','${ex.id}',1)">${icon('down')}</button>
-          <button class="icon-btn" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button>
-        </div>
+        ${exCardButtons(w, ex.id)}
       </div>
       <label class="field" style="margin-bottom:6px;">
         <span class="lbl">CURRENT STEP (moves this ladder everywhere)</span>
@@ -439,7 +435,7 @@ function renderLaddersScreen() {
   return `
     <div class="panel">
       <div class="subtle-label" style="margin-bottom:4px;">SKILL LADDERS</div>
-      <div class="ladder-dim" style="font-size:12px; line-height:1.45;">Progress by variation, then reps, seconds or setup. Put a ladder in any workout from the Workout builder (+ ADD LADDER); moving a step here moves it in every workout. † = standard coaching cue.</div>
+      <div class="ladder-dim" style="font-size:12px; line-height:1.45;">Progress by variation, then reps, seconds or setup. Put a ladder in a Free Entry, mobility or warm-up workout from the Workout builder; moving a step here moves it in every workout. † = standard coaching cue.</div>
     </div>
     ${groups.map(g => `
       <div class="subtle-label" style="margin:14px 0 6px;">${escapeHtml(g.toUpperCase())}</div>

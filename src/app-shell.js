@@ -142,6 +142,7 @@ function defaultTransientUi() {
     bathroomSheet: null,         // the date whose stool/urine readings the bathroom sheet is showing
     builderStylePickerOpen: false,
     builderPresetPickerOpen: false,
+    freeAddFor: null,               // workout id whose Free Entry style picker is open (app-free-entry.js)
     ladderAddFor: null,             // workout id whose + ADD LADDER chooser is open (app-ladders.js) // the ADD FROM A PRESET list in the workout builder (app-workout-presets.js)
     autofillPickerOpen: false,
     cloudSyncModalOpen: false,
