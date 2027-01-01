@@ -1204,17 +1204,29 @@ function computeStageState(workoutId, entryKey, targetCycle) {
 // ---- T3 accessories: no TM, just "whatever weight you last logged" carried forward ----
 // Finds the most recent PRIOR cycle where this T3 slot actually has a logged weight.
 // Returns null if it's never been logged before (i.e. needs the seed/reset UI).
-function t3HistoryBaseWeightLb(workoutId, entryKey, targetCycle) {
+// The newest load logged for an exercise before this session, and which session it came from.
+// progressionLogFor() skips deloads: a deload weight would otherwise be the first one this walk
+// finds, silently becoming the next cycle's base and staying there.
+function lastLoggedLoad(workoutId, entryKey, targetCycle) {
   for (let c = targetCycle - 1; c >= 1; c--) {
-    // A deload weight would otherwise be the first one this walk finds, silently becoming the next
-    // cycle's base and staying there.
     const log = progressionLogFor(c, workoutId);
     const entry = log && log.entries[entryKey];
-    if (entry && entry.sets && entry.sets[0] && entry.sets[0].weight !== '' && entry.sets[0].weight !== undefined) {
-      return entry.sets[0].weight;
-    }
+    const s = entry && (entry.sets || []).find(x => x && x.weight !== '' && x.weight !== undefined && x.weight !== null);
+    if (s) return { weight: s.weight, cycle: c };
   }
   return null;
+}
+// That load plus the changes you confirmed SINCE it. An older change is already in the load, so
+// counting it again would raise the weight twice for one confirmation.
+function loadWithChangesLb(workoutId, entryKey, adjustments, cycle) {
+  const last = lastLoggedLoad(workoutId, entryKey, cycle);
+  if (!last) return null;
+  return (Array.isArray(adjustments) ? adjustments : [])
+    .reduce((t, a) => a.deltaLb != null && a.fromCycle <= cycle && a.fromCycle > last.cycle ? t + a.deltaLb : t, last.weight);
+}
+function t3HistoryBaseWeightLb(workoutId, entryKey, targetCycle) {
+  const last = lastLoggedLoad(workoutId, entryKey, targetCycle);
+  return last ? last.weight : null;
 }
 // Ring-height T3 (slot.resType 'ring'): the notch to show this session. Last logged notch, unless an
 // APPLY queued a new one after that session -- an adjustment holds an absolute `notch`, not a delta,
@@ -1235,12 +1247,7 @@ function t3EffectiveRingNotch(workout, t3idx, entryKey, cycle) {
   return queued ? queued.notch : base;
 }
 function t3EffectiveWeightLb(workout, t3idx, entryKey, cycle) {
-  const base = t3HistoryBaseWeightLb(workout.id, entryKey, cycle);
-  if (base === null) return null; // needs seed
-  const adjustments = Array.isArray(workout.t3[t3idx].adjustments) ? workout.t3[t3idx].adjustments : [];
-  let total = base;
-  adjustments.forEach(a => { if (a.fromCycle <= cycle && a.deltaLb != null) total += a.deltaLb; });
-  return total;
+  return loadWithChangesLb(workout.id, entryKey, workout.t3[t3idx].adjustments, cycle);   // null = needs seed
 }
 
 // ---- Set volume by muscle group, for a given week (cycle) ----

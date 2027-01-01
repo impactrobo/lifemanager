@@ -386,6 +386,10 @@ on an architecture split + a large wave of Maximalist aesthetics.
 - **Tap to log T1/T2 sets (2027-01-01).** Tapping a set's circle logs its target reps, as in 5/3/1; AMRAP sets are
   still typed. Logging reps on a T1/T2 set now also saves the suggested weight it was showing, so the set counts for
   PRs, goals and charts (it used to save reps only). Sets logged before this are unchanged. Covered by `test_tap_to_log.js`.
+- **T3 and RP weights carry over once (2027-01-01).** Fixed: retyping a raised weight made the next session add the same
+  increase again. Only changes confirmed since the last logged weight count now (`loadWithChangesLb`), and logging reps
+  saves the weight. T3 set weights are read-only after the first session or a reset; the bottom of the block takes any
+  + or - change once a set is logged. RP set weights stay editable. Ring heights are unchanged. Covered by `test_carry_over.js`.
 - **5/3/1 (2027-01-01).** A strength template (`app-531.js`), and a main-lift style in Free Entry. Up to two main
   lifts per workout, each on a plan: leader/anchor (2+1 default, 2+2, 3+2; light week and training-max test built
   in) or classic 6 weeks + light. Each block picks 5s Pro or a PR set (optional rep cap) and its extra sets (Boring

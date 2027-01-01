@@ -724,9 +724,18 @@ function stampDeloadOnLog(log, workoutId) {
 // decision to the whole week is what makes it wrong. Progression follows for free: log.deload is the
 // only thing progressionLogFor() reads.
 function setWorkoutDeload(cycle, workoutId, on) {
-  const log = getLog(cycle, workoutId);
+  const log = getLog(cycle, workoutId), w = getWorkout(workoutId), keys = Object.keys(log.entries || {});
+  const shown = () => keys.map(k => w && w.type !== 'cardio' ? shownWeightLb(w, log, k, cycle) : '');
+  const was = shown();
   log.deload = !!on;
-  if (!on) delete log.deloadStyle;
+  if (!on) {
+    delete log.deloadStyle;
+    // Not a deload after all: sets saved at the deload's suggested weight move to the full one, or the
+    // light weight would become what next session builds on.
+    shown().forEach((lb, i) => {
+      if (lb !== '' && was[i] !== '') (log.entries[keys[i]].sets || []).forEach(s => { if (s.weight === was[i]) s.weight = lb; });
+    });
+  }
   saveState();
   showToast(on ? 'Logged as a deload — it won’t count toward progression' : 'Back to full volume');
   render();

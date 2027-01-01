@@ -408,15 +408,7 @@ function updateCardioLogNotes(cardioId, val) {
 // adjustments. Progression is driven by RIR (how many reps were left in the tank)
 // against the exercise's target RIR, rather than an AMRAP-set rep count.
 function rpExHistoryBaseWeightLb(workoutId, exId, targetCycle) {
-  for (let c = targetCycle - 1; c >= 1; c--) {
-    // Same trap as t3HistoryBaseWeightLb: a deload weight would become the base and stay there.
-    const log = progressionLogFor(c, workoutId);
-    const entry = log && log.entries[exId];
-    if (entry && entry.sets && entry.sets[0] && entry.sets[0].weight !== '' && entry.sets[0].weight !== undefined) {
-      return entry.sets[0].weight;
-    }
-  }
-  return null;
+  return t3HistoryBaseWeightLb(workoutId, exId, targetCycle);
 }
 // Ring height ('ring' resistance): the notch this set used last session -- the same set number if it
 // was logged, else that session's first set. Pre-fills the NOTCH box and is saved with the reps.
@@ -431,12 +423,7 @@ function lastRingNotch(workoutId, exId, targetCycle, idx) {
   return '';
 }
 function rpExEffectiveWeightLb(workoutId, ex, cycle) {
-  const base = rpExHistoryBaseWeightLb(workoutId, ex.id, cycle);
-  if (base === null) return null;
-  const adjustments = Array.isArray(ex.adjustments) ? ex.adjustments : [];
-  let total = base;
-  adjustments.forEach(a => { if (a.fromCycle <= cycle) total += a.deltaLb; });
-  return total;
+  return loadWithChangesLb(workoutId, ex.id, ex.adjustments, cycle);
 }
 function computeRpSuggestion(entry, ex, isDeload) {
   // Timed schemes progress by seconds, reps or a harder variation -- not by load, so no weight call.
@@ -689,6 +676,8 @@ function updateRpSet(workoutId, exId, idx, field, value) {
     if (isRing && justFilledReps && (w0 === '' || w0 === undefined)) {
       const last = lastRingNotch(workoutId, exId, trainCycle(), idx);
       if (last !== '') entry.sets[idx].weight = last;
+    } else if (justFilledReps && (w0 === '' || w0 === undefined)) {
+      entry.sets[idx].weight = shownWeightLb(workout, log, exId, trainCycle());   // save the load it was showing
     }
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
@@ -975,9 +964,27 @@ function tierTarget(workout, cycle, log, tierKey, liftId) {
 // The weight a blank T1/T2 set is showing, or '' when it has nothing to suggest: no training max, or
 // a reset, where you enter the weight yourself.
 function shownTierWeightLb(workout, log, entryKey) {
-  if (!workout || !TIER_SCHEMES[entryKey]) return '';
   const t = tierTarget(workout, trainCycle(), log, entryKey, liftIdForLogEntry(workout, entryKey));
   return !t.needsReset && t.targetLb > 0 ? t.targetLb : '';
+}
+// The same for any exercise that logs a load: T1/T2, T3 and RP. '' = the box is blank, or holds
+// something that isn't a load (ring notch, band, bodyweight). 5/3/1 main lifts do their own.
+function shownWeightLb(workout, log, entryKey, cycle) {
+  if (!workout) return '';
+  if (TIER_SCHEMES[entryKey]) return shownTierWeightLb(workout, log, entryKey);
+  let lb = null;
+  if (entryKey.indexOf('t3_') === 0) {
+    const idx = Number(entryKey.slice(3)), slot = (workout.t3 || [])[idx];
+    if (!slot || slot.resType === 'ring' || computeT3StageState(workout.id, entryKey, cycle).needsReset) return '';
+    lb = t3EffectiveWeightLb(workout, idx, entryKey, cycle);
+  } else {
+    const ex = (workout.exercises || []).find(e => e.id === entryKey);
+    if (!ex || is531Main(ex) || (ex.resType || 'weight') !== 'weight') return '';
+    lb = rpExEffectiveWeightLb(workout.id, ex, cycle);
+  }
+  if (lb === null) return '';
+  const dl = workoutDeloadState(cycle, workout.id);
+  return dl.on ? deloadScaleWeightLb(lb, dl.style.weightPct) : lb;
 }
 function renderTierBlock(workout, cycle, log, tierKey, liftId) {
   const scheme = TIER_SCHEMES[tierKey];
@@ -1243,6 +1250,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
           ${isRing ? `aria-label="Ring height (notch) for set ${i + 1}"` : ''} value="${wVal === '' ? '' : isRing ? escapeHtml(String(wVal)) : fmt(wVal,1)}"
           ${isSeedAnchor ? 'style="border-color:var(--reset-border); background:var(--reset-bg); font-weight:700;"' : ''}
           ${isSeedMirror ? 'readonly style="opacity:.65;"' : ''}
+          ${/* Straight sets: the weight is set. It changes at the bottom of the block. */ !needsSeed && !isRing ? 'readonly' : ''}
           onchange="updateSet('${workout.id}','${entryKey}',${i},'weight',this.value)">
         <input type="number" inputmode="numeric" min="0" step="1" placeholder="reps" value="${s.reps !== '' && s.reps !== undefined ? s.reps : ''}"
           ${isMyo ? 'style="border-color:var(--myo);"' : ''}
@@ -1275,7 +1283,7 @@ function renderT3Block(workout, cycle, log, idx, name) {
           <div class="sugtext">Hit ${stageTarget}+ reps without needing myoreps — ${isRing ? 'move the rings a notch harder?' : 'increase?'}</div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <input type="number" step="${isRing ? 1 : 0.5}" placeholder="${isRing ? 'notch' : 'lb'}" value="" id="t3sugg_${workout.id}_${entryKey}" style="width:64px;"${isRing ? ' aria-label="New notch"' : ''}>
+          <input type="number" step="${isRing ? 1 : 0.5}" placeholder="${isRing ? 'notch' : '+ ' + weightUnitLabel()}" value="" id="t3sugg_${workout.id}_${entryKey}" style="width:64px;"${isRing ? ' aria-label="New notch"' : ''}>
           <button class="btn btn-good btn-sm" onclick="applyT3Suggestion('${workout.id}','${entryKey}',${idx})">APPLY</button>
         </div>
       </div>
@@ -1284,6 +1292,17 @@ function renderT3Block(workout, cycle, log, idx, name) {
     suggestionHtml = `<div style="font-size:11px; color:var(--myo); margin-top:6px; font-weight:600;">Myorep set used — next workout moves to ${t3StageIdx === T3_STAGE_TARGETS.length - 1 ? (isRing ? 'a ring-height reset' : 'a weight reset') : 'Stage ' + (t3StageIdx + 2)}.</div>`;
   } else {
     suggestionHtml = `<div style="font-size:11px; color:var(--text-faint); margin-top:6px;">Target: ${stageTarget} total reps across your straight sets (1-4) to unlock a ${isRing ? 'ring-height' : 'weight-increase'} prompt.</div>`;
+  }
+  // The set weights are fixed, so this is the way to change them when the prompt above isn't offered.
+  if (!isRing && !entry.applied && !t3sugg.eligible && countLoggedSets(entry) > 0) {
+    suggestionHtml += `
+      <div class="suggestion-box">
+        <div><div class="sugtext">Change the weight next time?</div></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input type="number" step="0.5" placeholder="+/- ${weightUnitLabel()}" aria-label="Weight change for next time" value="" id="t3sugg_${workout.id}_${entryKey}" style="width:74px;">
+          <button class="btn btn-sm" onclick="applyT3Suggestion('${workout.id}','${entryKey}',${idx})">APPLY</button>
+        </div>
+      </div>`;
   }
 
   return `
@@ -1423,7 +1442,7 @@ function repeatLastSet(workoutId, entryKey) {
   const nextIdx = nextRepeatableSetIndex(entry);
   if (nextIdx === -1) return;
   const src = entry.sets[nextIdx - 1];
-  entry.sets[nextIdx].weight = src.weight === '' || src.weight === undefined ? shownTierWeightLb(getWorkout(workoutId), log, entryKey) : src.weight;
+  entry.sets[nextIdx].weight = src.weight === '' || src.weight === undefined ? shownWeightLb(getWorkout(workoutId), log, entryKey, trainCycle()) : src.weight;
   entry.sets[nextIdx].reps = src.reps;
   saveState();
   if (restTimerSettings().autoStart && supersetRoundComplete(getWorkout(workoutId), log, entryKey, nextIdx)) startRestTimer();
@@ -1452,7 +1471,7 @@ function updateSet(workoutId, entryKey, idx, field, value) {
       const n = t3EffectiveRingNotch(workout, Number(entryKey.slice(3)), entryKey, trainCycle());
       if (n !== null && n !== '') entry.sets[idx].weight = n;
     } else if (justFilledReps && (w0 === '' || w0 === undefined)) {
-      entry.sets[idx].weight = shownTierWeightLb(workout, log, entryKey);   // '' for a weighted T3
+      entry.sets[idx].weight = shownWeightLb(workout, log, entryKey, trainCycle());
     }
   }
   saveState();
@@ -1528,12 +1547,13 @@ function applyT3Suggestion(workoutId, entryKey, t3idx) {
     return;
   }
   const deltaLb = displayToLb(input.value || 0);
+  if (!deltaLb) { showToast('Enter how much to change it by'); return; }
   t3def.adjustments.push({ id: adjId, fromCycle: trainCycle() + 1, deltaLb });
   entry.applied = true;
   entry.appliedDeltaLb = deltaLb;
   entry.appliedAdjustmentId = adjId;
   saveState();
-  showToast(`Queued: ${t3def.name} +${fmt(lbToDisplay(deltaLb),1)} ${weightUnitLabel()} starting next workout`);
+  showToast(`Queued: ${t3def.name} ${deltaLb > 0 ? '+' : ''}${fmt(lbToDisplay(deltaLb),1)} ${weightUnitLabel()} starting next workout`);
   render();
 }
 function undoT3Suggestion(workoutId, entryKey, t3idx) {

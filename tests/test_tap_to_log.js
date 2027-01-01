@@ -3,7 +3,7 @@
 //   2. Typing reps alone saves the weight too, so the set reaches PR history. A typed weight wins.
 //   3. A deload logs its reduced target.
 //   4. A reset set can't be tapped until its weight is entered, and no suggestion is saved into it.
-//   5. With no training max nothing is invented; a weighted T3 is left as it was.
+//   5. With no training max nothing is invented; a first-time T3 waits for its weight.
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');
 const path = require('path');
@@ -43,7 +43,7 @@ const eq = (got, want, why) => {
   await page.evaluate((id) => { updateSet(id, 't1', 1, 'reps', 3); updateSet(id, 't1', 2, 'weight', '150'); updateSet(id, 't1', 2, 'reps', 4); updateSet(id, 't1', 0, 'reps', 5); updateSet(id, 't3_0', 0, 'reps', 12); }, wid);
   eq((await sets()).slice(0, 3), [[160, 5], [160, 3], [150, 4]], 'typed sets, and a correction');
   eq(await page.evaluate(() => liftSetHistory('bb-bench').length), 3, 'they all count as history');
-  eq((await sets('t3_0'))[0], ['', 12], 'a weighted T3 is unchanged');
+  eq((await sets('t3_0'))[0], ['', 12], 'a first-time T3 waits for its weight');
 
   // ---- 3. Deload ----
   await reopen("const l = getLog(1, id); l.date = todayStr(); l.deload = true; l.deloadStyle = { weightPct: 50, repsPct: 50, setsPct: 100 };");
