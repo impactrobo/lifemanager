@@ -4072,6 +4072,7 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-tip span { color: var(--text-dim); }
 /* The tempo reminder on top of a P-Zero workout */
 .cat-note { font-size: 13px; color: var(--text); border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 8px 0 10px; }
+.rec-531 { color: var(--accent); font-size: 11px; letter-spacing: 0.04em; }
 /* A 5/3/1 cycle that shares another one's accessories */
 .assist-same { font-size: 12px; margin: 0 0 10px; }
 .assist-same span { color: var(--text-faint); font-size: 11px; }

@@ -877,7 +877,7 @@ function createWorkout(type, style) {
   } else if (type === 'weights' || type === 'mobility' || type === 'warmup') {
     w.exercises = [];
     if (isFreeEntry(w)) Object.assign(w, blankFreeEntryTiers());
-    if (is531Workout(w)) { w.assistTargets = {}; w.exercises.push(blank531Main(w)); }
+    if (is531Workout(w)) { w.assistTargets = {}; w.assistOwn = ['A1']; w.exercises.push(blank531Main(w)); }
   } else if (type === 'cardio') {
     w.nameCustomized = false;
     if (style === 'Interval') Object.assign(w, { rounds: 8, workSeconds: 30, restSeconds: 90, warmupSeconds: null, cooldownSeconds: null, exercisesText: '' });

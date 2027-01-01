@@ -2,7 +2,7 @@
 //   1. CREATE: four workouts with the leader and anchor picked, TMs and accessories asked for.
 //   2. 3 days a week: a 28-day loop on fixed weekdays, its length, and where the light week lands.
 //   4. Cycles: 1-3 leaders, 1-2 anchors, and 3 leaders locks the anchors to 2. Every anchor's own weeks.
-//   5. Accessories per cycle: all use Leader 1's until changed, and logged sessions keep what was done.
+//   5. Accessories per cycle: leaders share Leader 1's, anchors start empty and share Anchor 1's, and logged sessions keep what was done.
 //   3. Accessory buckets: 0-50 where the book drops them; sets x reps schemes in the builder and the log.
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');
@@ -33,7 +33,7 @@ const eq = (got, want, why) => {
   const plan = 'la-2-1 5spro bbb pr fsl';
   eq(await info(), ['Boring But Big', 11, 7, ['Squat|bb-back-squat', 'Bench|bb-bench', 'Deadlift|bb-deadlift', 'Press|bb-overhead-press'].map(x => 'Boring But Big: ' + x + '|' + plan)], 'BBB, 4 days');
   eq(await page.evaluate(() => P.days.map(d => d.length)), [1, 1, 0, 1, 1, 0, 0], 'Mon Tue Thu Fri');
-  eq([await page.getByText('Needs a training max').count(), await page.getByText('No accessories yet').count()], [1, 1], 'says what is missing');
+  eq([await page.getByText('Needs a training max').count(), await page.getByText('No leader accessories yet').count(), await page.getByText('No anchor accessories yet').count()], [1, 1, 1], 'says what is missing');
 
   // ---- 2 ----
   await click('5/3/1 TEMPLATES');
@@ -78,6 +78,12 @@ const eq = (got, want, why) => {
   await pick('3'); locks.push(await cyc()); await shot(5);
   await pick('1'); locks.push(await cyc());
   eq(locks, [['1', false], ['2', true], ['1', false]], '3 leaders locks 2 anchors');
+  // recommended anchors follow the leader
+  const rec = async k => { await field('Leader').selectOption(k); await settle(page); return [await page.locator('optgroup').first().locator('option').count(), await page.locator('optgroup[label=Others] option').allInnerTexts(), await page.locator('.rec-531').count()]; };
+  eq([await rec('fsl'), await rec('5x5')], [[6, ['5s Pro + First Set Last (easier)', '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', '5x5/3/1: up to 100%'], 1], [9, [], 1]], 'recommended anchors');
+  await rec('ssl'); await field('Anchor').selectOption('5x5a'); await settle(page);
+  eq([await page.locator('.rec-531').count(), await page.getByText('pair this with Second Set Last').count()], [0, 1], 'others still allowed'); await shot(8);
+  eq(await page.evaluate(() => Object.keys(TEMPLATES_531).filter(k => !(PAIRS_531[k] || []).includes('pr-fsl') || PAIRS_531[k].some(a => !ANCHORS_531[a]))), [], 'every leader has a valid list');
   await pick('3');
   await field('Leader').selectOption('5x5'); await settle(page);
   await field('Anchor').selectOption('5x5b'); await settle(page);
@@ -100,27 +106,29 @@ const eq = (got, want, why) => {
   const tab = async n => { await page.getByRole('tab', { name: n }).click(); await settle(page); };
   eq(await page.getByRole('tab').filter({ hasText: /Leader|Anchor/ }).allInnerTexts(), ['Leader 1', 'Leader 2', 'Anchor'], 'a tab per cycle');
   await tab('Anchor');
-  eq([await page.getByText('Same as Leader 1.').count(), await page.getByText('Pushdown 4×10–15').count(), await page.getByText('50–100 reps').count()], [1, 1, 3], 'Anchor starts as Leader 1, at its own rep range');
-  await page.getByText('Same as Leader 1.').scrollIntoViewIfNeeded(); await shot(6);
-  await click('CHANGE FOR ANCHOR');
+  eq([await page.getByText('Same as Leader 1.').count(), await page.getByLabel('Sets for Pushdown').count(), await page.locator('.assist-target-531 input').evaluateAll(a => a.map(x => x.placeholder))], [0, 0, ['50–100', '50–100', '50–100']], 'Anchor starts empty, at its own rep range');
+  await page.getByText('COPY FROM LEADER 1').scrollIntoViewIfNeeded(); await shot(6);
+  await tab('Leader 2'); eq(await page.getByText('Same as Leader 1.').count(), 1, 'Leader 2 shares'); await tab('Anchor');
+  await click('COPY FROM LEADER 1');
   await page.getByLabel('Sets for Pushdown').fill('6'); await page.getByLabel('Sets for Pushdown').blur(); await settle(page);
-  await page.getByText('Only for Anchor.').scrollIntoViewIfNeeded(); await shot(7);
+  eq(await page.getByText('USE LEADER 1').count(), 0, 'an anchor never goes back to sharing'); await shot(7);
   eq(await page.evaluate(() => {
     const sets = s => assistOf531(B, 'push', s).map(e => e.sets), ex = mains531(B)[0], out = [sets('L1'), sets('L2'), sets('A1'), sets('A2')];
     // 1 is the logged leader session; jump the next to the anchor
     ex.plan531.jump = { cycle: 2, pos: 7 };
     out.push(assistAt531(B, 'push', 2).map(e => e.sets), startingSets(B).filter(x => x.muscle === 'Triceps').map(x => x.sets));
     const logged = STATE.logs[logKey(1, B.id)];
+    const old = copyWorkout(B); delete old.assistOwn; out.push(assistOf531(old, 'push', 'A1').map(e => e.sets)); STATE.workouts.splice(STATE.workouts.indexOf(old), 1);   // made before anchors were separate
     const dup = copyWorkout(B); out.push(assistOf531(dup, 'push', 'A1').map(e => e.sets)); STATE.workouts.splice(STATE.workouts.indexOf(dup), 1);
     // Leader 1 logged, then given a different position: the session still shows what was done
     ex.plan531.jump = null; logged.date = '2026-06-10'; ex.plan531.jump = { cycle: 1, pos: 7 };
     out.push(assistAt531(B, 'push', 1).map(e => e.id === X.id)); ex.plan531.jump = null;
-    const id = assistOf531(B, 'push', 'A1')[0].id; STATE.logs[logKey(9, B.id)] = { date: '2026-06-12', entries: { [id]: { sets: [{ weight: 50, reps: 10 }] } } };
-    shareAssist531(B.id, 'A1');
-    out.push(sets('A1'), B.exercises.find(e => e.id === id).slot, assistAt531(B, 'push', 9).map(e => e.id === id)); return out;
-  }), [[4], [4], [6], [6], [6], [4], [6], [true], [4], 'off', [true]], 'own list, and history kept');
+    ownAssist531(B.id, 'L2'); const id = assistOf531(B, 'push', 'L2')[0].id; STATE.logs[logKey(9, B.id)] = { date: '2026-06-12', entries: { [id]: { sets: [{ weight: 50, reps: 10 }] } } };
+    shareAssist531(B.id, 'L2');
+    out.push(sets('L2'), B.exercises.find(e => e.id === id).slot, assistAt531(B, 'push', 9).map(e => e.id === id)); return out;
+  }), [[4], [4], [6], [6], [6], [4], [4], [6], [true], [4], 'off', [true]], 'own list, and history kept');
   await page.reload(); await settle(page);
-  eq(await page.evaluate(() => { const w = STATE.workouts.find(x => x.name === 'Boring But Big: Squat'); return [assistOf531(w, 'push', 'A1').map(e => e.sets), plan531(mains531(w)[0].plan531).blocks.anchor.jokers]; }), [[4], false], 'survives a reload');
+  eq(await page.evaluate(() => { const w = STATE.workouts.find(x => x.name === 'Boring But Big: Squat'); return [assistOf531(w, 'push', 'A2').map(e => e.sets), plan531(mains531(w)[0].plan531).blocks.anchor.jokers]; }), [[6], false], 'survives a reload');
 
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('test_531_templates.js: PASS');

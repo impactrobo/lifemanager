@@ -94,7 +94,7 @@ STATE = {
   // (rep totals; no key = automatic). A main lift (here or in Free Entry) adds to the RP exercise shape
   //   scheme: '531', plan531: { type, order: '531'|'351', light: 'heavy'|'easy', jump: null | {cycle, pos},
   //     blocks: { leader, anchor, classic: { main: '5spro'|'pr'|'5x5'|'5x5a'|'5x5b'|'beyond', cap, order: null|'531'|'351', jokers, extra: { key, sets, reps, load, pct, liftId } } } }
-  // and an accessory adds assist: 'push'|'pull'|'core'. Those with no slot are Leader 1's and serve every cycle; w.assistOwn
+  // and an accessory adds assist: 'push'|'pull'|'core'. Those with no slot are Leader 1's and serve Leaders 2-3 (and the anchor, if w.assistOwn lacks A1: older workouts). w.assistOwn
   // lists the cycles (L2, L3, A1, A2) with their own, whose movements carry that slot and whose totals are 'A1:push'.
   // slot 'off' = a dropped list kept because it was logged. A main lift's log entry stamps pos531 (which week it
   // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a

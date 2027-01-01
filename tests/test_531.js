@@ -161,7 +161,7 @@ const eq = (got, want, why) => {
 
   // ---- 7. Accessories ----
   eq(await page.evaluate((id) => {
-    const out = {}, w = getWorkout(id), ex = mains531(w)[0]; STATE.logs = {};
+    const out = {}, w = getWorkout(id), ex = mains531(w)[0]; STATE.logs = {}; delete w.assistOwn;   // made before anchors had their own list, so its anchor uses the leader's
     ['push', 'push', 'core'].forEach(c => add531Assist(id, c));
     const [a, b, c] = w.exercises.filter(e => e.assist);
     a.name = 'Dip'; a.liftId = allLifts().find(l => /Dip/.test(l.name)).id; b.name = 'Push-Up'; b.resType = 'bodyweight'; c.name = 'Plank'; c.setType = 'hold';

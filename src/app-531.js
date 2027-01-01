@@ -671,8 +671,9 @@ function renderLeadInBlock531(workout, log) {
 
 // ---- Accessories: a rep total per category, split however you like ----
 function assistKey531(cat) { return 'assist_' + cat; }
-// Leader 1's accessories have no slot, and every other cycle uses them until it's given its own list:
-// then w.assistOwn names the cycle and its movements carry slot. Anchor 2 follows Anchor 1 first.
+// Leader 1's accessories have no slot and Leaders 2-3 use them; Anchor 1's are its own, and Anchor 2 uses those.
+// w.assistOwn names the cycles with their own list, whose movements carry slot. New workouts start with A1 in it.
+// One made before anchors were separate has no A1 there, so its anchor keeps using Leader 1's until changed.
 // slot 'off' is a list that was dropped after being logged, kept so its history still has names.
 function assistSrc531(w, slot) {
   const own = (w && w.assistOwn) || [];
@@ -927,10 +928,13 @@ function setAssistTab531(workoutId, slot) { VIEW.assistTab531[workoutId] = slot;
 function ownAssist531(workoutId, slot) {
   const w = getWorkout(workoutId), src = assistSrc531(w, slot);
   if (src === slot) return;
-  const from = w.exercises.filter(e => e.assist && (e.slot || 'L1') === src);
-  w.exercises.push(...from.map(e => Object.assign(JSON.parse(JSON.stringify(e)), { id: uid(), slot })));
   Object.keys(ASSIST_531).forEach(c => { const n = (w.assistTargets || {})[assistTotalKey531(src, c)]; if (n) w.assistTargets[assistTotalKey531(slot, c)] = n; });
   w.assistOwn = (w.assistOwn || []).concat(slot);
+  copyAssist531(workoutId, slot, src);
+}
+function copyAssist531(workoutId, slot, src) {
+  const w = getWorkout(workoutId);
+  w.exercises.push(...w.exercises.filter(e => e.assist && (e.slot || 'L1') === src).map(e => Object.assign(JSON.parse(JSON.stringify(e)), { id: uid(), slot })));
   saveState(); render();
 }
 function shareAssist531(workoutId, slot) {
@@ -944,9 +948,11 @@ function shareAssist531(workoutId, slot) {
 function assistLine531(ex) { return escapeHtml(ex.name || 'No movement picked') + (ex.planned ? ` ${ex.sets}&times;${ex.setType === 'hold' ? holdTargetSec(ex) + 's' : ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '–' + ex.repMax}` : ''); }
 function renderAssistEditor531(w) {
   const slots = slots531(w), at = slots.includes(VIEW.assistTab531[w.id]) ? VIEW.assistTab531[w.id] : slots[0], src = assistSrc531(w, at), name = s => slotName531(s, slots);
+  // An anchor's list is its own for good: only Leaders 2-3 and Anchor 2 can go back to sharing.
+  const shares = s => s !== 'L1' && s !== 'A1';
   const own = s => s === 'L1' || (w.assistOwn || []).includes(s), cats = Object.keys(ASSIST_531);
   const tabs = slots.length < 2 ? '' : subNav(slots.map(s =>
-    `<button role="tab" aria-selected="${s === at}" class="${s === at ? 'active' : ''}" onclick="setAssistTab531('${w.id}','${s}')">${name(s)}${s !== 'L1' && own(s) ? ' *' : ''}</button>`).join(''));
+    `<button role="tab" aria-selected="${s === at}" class="${s === at ? 'active' : ''}" onclick="setAssistTab531('${w.id}','${s}')">${name(s)}${shares(s) && own(s) ? ' *' : ''}</button>`).join(''));
   // Every cycle's rep range comes from its own extra work, whether or not it has its own movements.
   const keys = mains531(w).map(ex => { const p = plan531(ex.plan531), x = weeks531(p).find(k => k.slot === at && k.block); return x ? p.blocks[x.block].extra.key : 'none'; });
   const range = c => assistRange531(w, c, at, keys, false);
@@ -955,7 +961,9 @@ function renderAssistEditor531(w) {
       ${cats.map(c => { const t = range(c), moves = assistOf531(w, c, at); return `<div class="assist-same"><b>${ASSIST_531[c].label}</b> <span>${t.lo === t.hi ? t.lo : t.lo + '–' + t.hi} reps</span><div>${moves.map(assistLine531).join(', ') || 'None yet'}</div></div>`; }).join('')}
       <button class="btn btn-sm" onclick="ownAssist531('${w.id}','${at}')">CHANGE FOR ${name(at).toUpperCase()}</button></div>`;
   const back = at === 'A2' && own('A1') ? 'A1' : 'L1';
-  return `${tabs}${at === 'L1' ? (slots.length > 1 ? '<div class="note-531" style="margin:0 0 8px;">Every other cycle uses these unless you change it.</div>' : '')
+  const more = slots.filter(s => s[0] === at[0] && s !== at).map(name), empty = !cats.some(c => assistOf531(w, c, at).length);
+  return `${tabs}${!shares(at) ? (more.length ? `<div class="note-531" style="margin:0 0 8px;">${more.join(' and ')} use${more.length === 1 ? 's' : ''} these too, unless you change ${more.length === 1 ? 'it' : 'them'}.</div>` : '')
+        + (at === 'A1' && empty && cats.some(c => assistOf531(w, c, 'L1').length) ? `<button class="btn btn-sm" style="margin-bottom:10px;" onclick="copyAssist531('${w.id}','A1','L1')">COPY FROM LEADER 1</button>` : '')
       : `<div class="row" style="margin-bottom:8px;"><span class="note-531" style="margin:0;">Only for ${name(at)}.</span><button class="btn btn-ghost btn-sm" onclick="shareAssist531('${w.id}','${at}')">USE ${name(back).toUpperCase()}\u2019S</button></div>`}
     ${cats.map(c => renderAssistCard531(w, c, at, range(c), keys)).join('')}`;
 }

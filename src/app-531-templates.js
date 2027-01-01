@@ -24,6 +24,10 @@ const ANCHORS_531 = {
   '5x5a':      { label: '5x5/3/1: 5 x 3, 5 x 5, 5 x 2', main: '5x5a', extra: 'none' },
   '5x5b':      { label: '5x5/3/1: up to 100%', main: '5x5b', extra: 'none' },
 };
+// The anchors the book lists after each leader: the same seven nearly everywhere. First Set Last leaves out the
+// one that would repeat it, and the 5x5/3/1 anchors only go with the 5x5/3/1 leader.
+const ANY_531 = ['pr-fsl', '5s-fsl', 'pr-jok-fsl', '5s-jok-fsl', 'pr-widow', 'pr-none', 'beyond-fsl'];
+const PAIRS_531 = { bbb: ANY_531, bbs: ANY_531, ssl: ANY_531, fsl: ANY_531.filter(k => k !== '5s-fsl'), '5x5': ['5x5a', '5x5b'].concat(ANY_531) };
 const LIFTS_531 = [['bb-back-squat', 'Squat'], ['bb-bench', 'Bench'], ['bb-deadlift', 'Deadlift'], ['bb-overhead-press', 'Press']];
 const DAYS_531 = {
   4: { loop: 7, on: [0, 1, 3, 4] },
@@ -53,7 +57,7 @@ function createTemplate531() {
   const p = addWorkoutProgram(name, days);
   p.weeks = program531Weeks(p);
   saveState(); render();
-  showToast(`Made ${name}. Add accessories to Leader 1 and every cycle gets them`);
+  showToast(`Made ${name}. Next, add accessories for the leader and the anchor`);
   return p;
 }
 // How many calendar days one week of the 5/3/1 plan takes in a program: 7, or 9 1/3 at 3 days a week.
@@ -70,11 +74,15 @@ function renderTemplates531() {
   if (!t) return '';
   const sel = (lbl, f, list) => `<label class="field"><span class="lbl">${lbl}</span><select onchange="setTemplate531('${f}',this.value)">${options531(list, t[f])}</select></label>`;
   const names = o => Object.keys(o).map(k => [k, o[k].label]);
+  const good = PAIRS_531[t.key], rest = Object.keys(ANCHORS_531).filter(k => !good.includes(k));
   return `<div class="panel run-form" style="margin-top:12px;">
       <b>New from a 5/3/1 template</b>
       <div style="margin-top:8px;">${sel('Leader', 'key', names(TEMPLATES_531))}</div>
       <div class="phase-cal-note" style="margin-bottom:8px;">${TEMPLATES_531[t.key].note}</div>
-      ${sel('Anchor', 'anchor', names(ANCHORS_531))}
+      <label class="field"><span class="lbl">Anchor</span><select onchange="setTemplate531('anchor',this.value)">
+        <optgroup label="Recommended after ${TEMPLATES_531[t.key].label}">${options531(good.map(k => [k, '\u2605 ' + ANCHORS_531[k].label]), t.anchor)}</optgroup>
+        ${rest.length ? `<optgroup label="Others">${options531(rest.map(k => [k, ANCHORS_531[k].label]), t.anchor)}</optgroup>` : ''}</select></label>
+      <div class="phase-cal-note" style="margin-bottom:8px;">${good.includes(t.anchor) ? '<b class="rec-531">\u2605 RECOMMENDED</b>' : `The book doesn\u2019t pair this with ${TEMPLATES_531[t.key].label}, but you can.`}</div>
       <div class="grid-531 g3">${sel('Leader cycles', 'leaders', [['1', '1'], ['2', '2'], ['3', '3']])}
         <label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531([['1', '1'], ['2', '2']], templateAnchors531(t))}</select></label>
         ${sel('Days a week', 'days', [['4', '4'], ['3', '3']])}</div>
@@ -119,6 +127,7 @@ function assistTargetLine531(ex, entry, sets) {
 // What a 5/3/1 program still needs before it's ready: a training max per main lift, and accessories.
 function renderNeeds531(p) {
   const list = wpWorkouts(p).filter(is531Workout), names = a => a.map(w => `<button class="link-btn" onclick="editWorkout('${w.id}')">${escapeHtml(w.name.replace(/^.*: /, ''))}</button>`).join(', ');
-  const noMax = list.filter(w => mains531(w).some(ex => !ex.liftId || !tm531Lb(ex.liftId, shiftDate(todayStr(), 1)))), bare = list.filter(w => !w.exercises.some(ex => ex.assist));
-  return noMax.length || bare.length ? `<div class="phase-cal-note" style="margin-bottom:8px;">${noMax.length ? `Needs a training max: ${names(noMax)}.` : ''}${noMax.length && bare.length ? '<br>' : ''}${bare.length ? `No accessories yet: ${names(bare)}.` : ''}</div>` : '';
+  const noMax = list.filter(w => mains531(w).some(ex => !ex.liftId || !tm531Lb(ex.liftId, shiftDate(todayStr(), 1)))), bareIn = s => list.filter(w => slots531(w).includes(s) && !Object.keys(ASSIST_531).some(c => assistOf531(w, c, s).length)), bare = bareIn('L1'), bareA = bareIn('A1');
+  const lines = [[noMax, 'Needs a training max'], [bare, 'No leader accessories yet'], [bareA, 'No anchor accessories yet']].filter(x => x[0].length);
+  return lines.length ? `<div class="phase-cal-note" style="margin-bottom:8px;">${lines.map(([a, l]) => `${l}: ${names(a)}.`).join('<br>')}</div>` : '';
 }
