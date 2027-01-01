@@ -75,6 +75,7 @@ function rpWorkoutCompletion(cycle, workout) {
   const log = STATE.logs[logKey(cycle, workout.id)];
   if (!log || workout.exercises.length === 0) return 'empty';
   if (is531Workout(workout)) return completion531(log, workout, cycle);
+  if (isGzWorkout(workout)) return completionGz(log, workout, cycle);
   const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
   if (filled.length === workout.exercises.length) return 'done';
@@ -457,6 +458,7 @@ function computeRpSuggestion(entry, ex, isDeload) {
 }
 function renderRpExerciseBlock(workout, cycle, log, ex) {
   if (is531Main(ex)) return render531Block(workout, cycle, log, ex);
+  if (isGz(ex)) return renderGzBlock(workout, cycle, log, ex);
   const entryKey = ex.id;
   const subbed = exSubIntercept(workout, cycle, log, entryKey);
   if (subbed !== null) return subbed;
@@ -631,7 +633,8 @@ function renderRpWorkoutLog(workoutId) {
   const volLine = renderWeekVolumeLine(workout, log);
 
   let blocks = is531Workout(workout) ? render531LogBlocks(workout, cycle, log)
-    : workout.exercises.map(ex => renderRpExerciseBlock(workout, cycle, log, ex)).join('');
+    : isGzWorkout(workout) ? renderGzLogBlocks(workout, cycle, log)
+    : (reconcileExerciseOrder(workout), renderListLines(workout, cycle, log, workout.exerciseOrder));
   if (!blocks) {
     blocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No exercises assigned to this slot yet.<br>Go to Builder &rarr; Workouts &rarr; Workout to configure it.</div>`;
   }
@@ -697,7 +700,6 @@ function updateRpSet(workoutId, exId, idx, field, value) {
   }
   else entry.sets[idx].rir = value === '' ? '' : Number(value);
   saveState();
-  // Only Free Entry can superset an RP exercise; anywhere else its line is just itself.
   if (justFilledReps && restTimerSettings().autoStart && supersetRoundComplete(workout, log, exId, idx)) startRestTimer();
   render();
 }
@@ -838,7 +840,8 @@ function setAllExBlocks(workoutId, collapsed) {
 // Every log-entry key a workout can produce, whatever its shape.
 function entryKeysOfWorkout(workout) {
   if (is531Workout(workout)) return blockKeys531(workout);
-  if (isFreeEntry(workout) && workout.t1) reconcileExerciseOrder(workout);
+  if (isGzWorkout(workout)) return gzExercises(workout, trainCycle()).map(e => e.id);
+  if ((isFreeEntry(workout) && workout.t1) || isListWorkout(workout)) reconcileExerciseOrder(workout);
   if (Array.isArray(workout.exerciseOrder) && workout.exerciseOrder.length) {
     return workout.exerciseOrder.reduce((a, line) => a.concat(line), []);
   }
@@ -898,12 +901,13 @@ function exBlockClass(workoutId, entryKey, entry, targetSets) {
 }
 
 function renderSupersetGroup(workout, cycle, log, keys, supersetNumber) {
-  const showPrimary = hasMixedTiers(keys);
+  const showPrimary = hasMixedTiers(keys, workout);
   const complete = isSupersetComplete(workout, cycle, log, keys);
   const members = keys.map((k, i) => `<div class="superset-member">${showPrimary && i === 0 ? '<div class="superset-primary-tag">PRIMARY</div>' : ''}${renderSingleExerciseBlock(workout, cycle, log, k)}</div>`).join('');
   return `
     <div class="superset-group ${complete ? 'superset-complete' : ''}">
       <div class="superset-label">SUPERSET ${supersetNumber}${complete ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>
+      ${prefatigueNote(workout, keys)}
       ${members}
     </div>`;
 }
@@ -1011,7 +1015,7 @@ function shownWeightLb(workout, log, entryKey, cycle) {
     lb = t3EffectiveWeightLb(workout, idx, entryKey, cycle);
   } else {
     const ex = (workout.exercises || []).find(e => e.id === entryKey);
-    if (!ex || is531Main(ex) || (ex.resType || 'weight') !== 'weight') return '';
+    if (!ex || is531Main(ex) || isGz(ex) || (ex.resType || 'weight') !== 'weight') return '';
     lb = rpExEffectiveWeightLb(workout.id, ex, cycle);
   }
   if (lb === null) return '';
@@ -1443,6 +1447,8 @@ function isExerciseComplete(workout, cycle, log, key) {
   }
   const ex = (workout.exercises || []).find(e => e.id === key);
   if (is531Main(ex)) return progress531(log.entries[key], session531(workout, ex, cycle)).complete;
+  if (isGz(ex)) return countLoggedSets(log.entries[key]) >= gzSetCount(workout, ex, cycle);
+  if (ex && ex.assist) return countLoggedSets(log.entries[key]) >= (ex.setType === 'timed' ? 1 : assistSets531(workout, ex, cycle));
   if (ex) {
     const dl = workoutDeloadState(cycle, workout.id);
     return countLoggedSets(log.entries[key]) >= (dl.on ? deloadScaleCount(rpTargets(workout, cycle, log, ex).sets, dl.style.setsPct) : rpTargets(workout, cycle, log, ex).sets);
@@ -1461,14 +1467,16 @@ function isSupersetComplete(workout, cycle, log, keys) {
 function supersetLineFor(workout, entryKey) {
   if (!workout || !Array.isArray(workout.exerciseOrder)) return [entryKey];
   const line = workout.exerciseOrder.find(l => l.includes(entryKey));
-  return line || [entryKey];
+  // Accessories done between main sets go by their gaps, not by any superset left from another cycle.
+  const acc = line && is531Workout(workout) && !is531Main(getRpExercise(workout, entryKey));
+  return !line || (acc && between531(workout, trainCycle())) ? [entryKey] : line;
 }
 // True once every member of entryKey's superset line has logged reps for round `idx`. A member
 // with no set left at that index (it's already through all of its own sets) doesn't block the
 // rest of the group from still triggering rest on their own later rounds.
 function supersetRoundComplete(workout, log, entryKey, idx) {
   return supersetLineFor(workout, entryKey).every(k => {
-    const entry = log.entries[k];
+    const entry = exSubOf(log, exSubEntryKey(workout, k)) || log.entries[k];
     if (!entry || !entry.sets[idx]) return true;
     return entry.sets[idx].reps !== '' && entry.sets[idx].reps !== undefined;
   });

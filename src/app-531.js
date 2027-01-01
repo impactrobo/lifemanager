@@ -124,9 +124,9 @@ const PLANS_531 = {
   classic: { label: 'Classic: 6 weeks, then a light week' },
 };
 const ASSIST_531 = {
-  push: { label: 'PUSH', hint: 'dips, push-ups, presses, triceps' },
-  pull: { label: 'PULL', hint: 'rows, chin-ups, face pulls, curls' },
-  core: { label: 'SINGLE-LEG / CORE', hint: 'lunges, split squats, ab wheel, back raises' },
+  push: { label: 'PUSH', hint: 'chest, triceps, front and side delts', muscles: ['Chest', 'Triceps', 'F Delts', 'S Delts'] },
+  pull: { label: 'PULL', hint: 'back, biceps, rear and side delts, traps, forearms', muscles: ['Back', 'Biceps', 'R Delts', 'S Delts', 'Traps', 'Forearms'] },
+  core: { label: 'SINGLE-LEG / CORE', hint: 'quads, hams, glutes, calves, abs', muscles: ['Quads', 'Hams', 'Glutes', 'Calves', 'Abs'] },
 };
 // A timed set (plank) has no reps to add, so each one counts as this many toward the total.
 const HOLD_REPS_531 = 10;
@@ -155,7 +155,7 @@ function plan531(raw) {
       cap: Number(b.cap) > 0 ? Number(b.cap) : null,
       order: ORDERS_531[b.order] ? b.order : null,   // null = the plan's
       jokers: b.jokers !== false,
-      between: b.between === 'turns' || b.between === 'list' ? b.between : '',   // accessories between main sets (app-531-pairs.js)
+      between: ['turns', 'list', 'each'].includes(b.between) ? b.between : '',   // accessories between main sets (app-531-pairs.js)
       hold: !!b.hold,                                                          // the training max stays put for this block
       extra: e && EXTRAS_531[e.key] ? Object.assign(extra531(e.key), e) : d.blocks[k].extra,
     };
@@ -290,6 +290,8 @@ function usesOf531(liftId) {
 function tmLock531(liftId) {
   const use = usesOf531(liftId).find(({ w, ex }) => {
     const c = nextCycle531(w.id, ex), last = last531(w.id, ex, c, false);
+    // Swapped in partway: the sessions so far were another lift's, so this one's max is still yours to enter.
+    if (last && ofKind531(last.entry, 'm').some(s => s.liftId && s.liftId !== liftId)) return false;
     return last && daysBetween(last.log.date, todayStr()) < 28 && weeks531(plan531(ex.plan531))[pos531(w.id, ex, c)].step > 0;
   });
   return use ? use.w : null;
@@ -305,7 +307,7 @@ function misses531(liftId) {
     if (!entry || !hasReps531(entry) || logIsDeload(log)) return;
     if ((entry.at531 || Date.parse(log.date)) < since) return;
     const s = session531(w, ex, cycle);
-    const short = ofKind531(entry, 'm').filter((x, i) => isLogged531(x) && s.main[i] && Number(x.reps) < s.main[i].reps).pop();
+    const short = ofKind531(entry, 'm').filter((x, i) => isLogged531(x) && (x.liftId || liftId) === liftId && s.main[i] && Number(x.reps) < s.main[i].reps).pop();
     if (short) out.push({ key: logKey(cycle, w.id), date: log.date, set: short });
   }));
   return out.sort((a, b) => b.date.localeCompare(a.date));
@@ -823,8 +825,8 @@ function renderAssistMove531(workout, cycle, log, ex) {
   </div>`;
 }
 function renderAssistBlock531(workout, cycle, log, cat) {
-  const moves = assistAt531(workout, cat, cycle);
-  if (!moves.length) return '';
+  const moves = assistAt531(workout, cat, cycle), paired = assistLines531(workout, cycle).flat(), alone = moves.filter(ex => !paired.includes(ex.id));
+  if (!alone.length) return '';   // the rest are in supersets, which show the same total
   const key = assistKey531(cat), t = assistTarget531(workout, cat, cycle), reps = assistReps531(workout, log, cat);
   const tally = { sets: Array.from({ length: reps }, () => ({ reps: 1 })) };
   // Nothing is owed on a 0-50 bucket, so what you planned is what fills it.
@@ -836,18 +838,20 @@ function renderAssistBlock531(workout, cycle, log, cat) {
           <div class="tmove">${timed ? 'Timed test' : t.lo === t.hi ? t.lo : t.lo ? t.lo + '–' + t.hi : 'up to ' + t.hi}${timed ? '' : ' total reps'}</div></div>`, tally, goal, { sub: true })}
       </div>
       ${exBlockCollapsed(workout.id, key) ? '' : `<div class="tier-body">
-        ${moves.map(ex => renderAssistMove531(workout, cycle, log, ex)).join('')}
+        ${alone.map(ex => renderAssistMove531(workout, cycle, log, ex)).join('')}
         ${moves.some(ex => ex.setType === 'hold') ? `<div class="note-531">Each timed hold counts as ${HOLD_REPS_531} reps.</div>` : ''}
       </div>`}
     </div>`;
 }
 function render531LogBlocks(workout, cycle, log) {
-  return renderLeadInBlock531(workout, log) + mains531(workout).map(ex => render531Block(workout, cycle, log, ex)).join('')
+  return renderLeadInBlock531(workout, log) + renderListLines(workout, cycle, log, mainLines531(workout))
+    + assistLines531(workout, cycle).map((line, i) => renderAssistLine531(workout, cycle, log, line, mainLines531(workout).filter(l => l.length > 1).length + i + 1)).join('')
     + (between531(workout, cycle) ? renderPairsBlock531(workout, cycle, log) : Object.keys(ASSIST_531).map(cat => renderAssistBlock531(workout, cycle, log, cat)).join(''));
 }
+function pairedKeys531(w) { return assistLines531(w, trainCycle()).flat(); }
 // The blocks on the log screen: any lead-ins, one per main lift, one per accessory category in use.
 function blockKeys531(w) {
-  return (leadIns531(w).length ? ['lead'] : []).concat(mains531(w).map(e => e.id), between531(w, trainCycle()) ? (pairMoves531(w, trainCycle()).length ? ['pairs'] : []) : Object.keys(ASSIST_531).filter(c => assistAt531(w, c, trainCycle()).length).map(assistKey531));
+  return (leadIns531(w).length ? ['lead'] : []).concat(mains531(w).map(e => e.id), between531(w, trainCycle()) ? (pairMoves531(w, trainCycle()).length ? ['pairs'] : []) : pairedKeys531(w).concat(Object.keys(ASSIST_531).filter(c => assistAt531(w, c, trainCycle()).some(e => !pairedKeys531(w).includes(e.id))).map(assistKey531)));
 }
 // Any one movement covers its category, so skipping the others doesn't leave the workout unfinished.
 // Lead-ins are optional, so they don't count either way.
@@ -936,6 +940,7 @@ function render531BlockFields(w, ex, plan, key, title) {
   const others = Object.keys(tm531All()).filter(id => id !== ex.liftId && tm531Of(id) && liftById(id));
   return `<div class="plan-block-531">
     <div class="sets-531">${title}</div>
+    ${BLOCK_ABOUT_531[key] ? `<div class="note-531">${BLOCK_ABOUT_531[key]}</div>` : ''}
     <div class="grid-531">
       ${sel('Main sets', 'main', Object.keys(MAIN_TYPES_531).map(k => [k, MAIN_TYPES_531[k].label]), b.main)}
       ${b.main === 'pr' ? sel('Rep cap', 'cap', [['', 'None']].concat([5, 6, 7, 8, 9, 10].map(n => [String(n), n + ' reps'])), b.cap) : ''}
@@ -943,7 +948,7 @@ function render531BlockFields(w, ex, plan, key, title) {
       ${M.order || key === 'classic' ? '' : sel('Week order', 'order', [['', 'Same as plan']].concat(Object.keys(ORDERS_531).map(k => [k, ORDERS_531[k].label])), b.order)}
       ${M.hard || E.heavy ? '' : sel('Jokers', 'jokers', [['on', 'Offer them'], ['off', 'Off']], b.jokers ? 'on' : 'off')}
     </div>
-    ${is531Workout(w) ? sel('Accessories', 'between', BETWEEN_531, b.between) : ''}
+    ${is531Workout(w) && !lockedLayout531(w) ? sel('Accessories', 'between', BETWEEN_531, b.between) : ''}
     ${x.key === 'none' || E.fixed ? '' : `<div class="grid-531${x.load === 'pct' ? '' : ' g3'}">
       ${E.total ? '' : num('Sets', 'sets', x.sets) + num('Reps', 'reps', x.reps)}
       ${sel('Weight', 'load', [['first', 'First-set'], ['second', 'Second-set'], ['pct', '% of max']], x.load)}
@@ -965,6 +970,7 @@ function render531Card(w, ex) {
         <div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, 'Search, e.g. squat')}</div>
         ${exCardButtons(w, ex.id)}
       </div>
+      ${renderSimilar(w, ex, true)}
       ${ex.liftId ? renderTmEditor531(ex.liftId) : ''}
       ${sel('Plan', 'type', names(PLANS_531), plan.type)}
       <div class="grid-531">${sel('Week order', 'order', names(ORDERS_531), plan.order)}${sel('Next up', 'jump', wks.map((x, i) => [i, `${i + 1}. ${x.label}`]), pos)}</div>
@@ -988,7 +994,9 @@ function ownAssist531(workoutId, slot) {
 }
 function copyAssist531(workoutId, slot, src) {
   const w = getWorkout(workoutId);
-  w.exercises.push(...w.exercises.filter(e => e.assist && (e.slot || 'L1') === src).map(e => Object.assign(JSON.parse(JSON.stringify(e)), { id: uid(), slot })));
+  const ids = {};
+  w.exercises.push(...w.exercises.filter(e => e.assist && (e.slot || 'L1') === src).map(e => Object.assign(JSON.parse(JSON.stringify(e)), { id: ids[e.id] = uid(), slot })));
+  (w.exerciseOrder || []).filter(line => line.length > 1 && line.every(k => ids[k])).forEach(line => w.exerciseOrder.push(line.map(k => ids[k])));   // supersets too
   saveState(); render();
 }
 function shareAssist531(workoutId, slot) {
@@ -1028,10 +1036,10 @@ function renderAssistCard531(w, cat, slot, t, days) {
   return `<div class="panel">
       <div class="row" style="margin-bottom:8px;"><div><div class="subtle-label" style="margin:0;">${A.label}</div><div class="note-531" style="margin:2px 0 0;">${A.hint}</div></div>
         <label class="assist-target-531">Total reps <input type="number" inputmode="numeric" min="0" step="5" placeholder="${t.auto ? t.lo + '–' + t.hi : 'auto'}" value="${Array.isArray(own) ? '' : own || ''}" onchange="setAssistTarget531('${w.id}','${cat}',this.value,'${slot}')"></label></div>
-      ${moves.map(ex => `<div class="row" style="margin-bottom:8px; gap:6px;">
+      ${moves.map(ex => `<div class="row" style="margin-bottom:8px; gap:6px; align-items:flex-start;">
         <div style="flex:1; min-width:0;">${renderExerciseSearch(`ex:${w.id}:${ex.id}`, ex.name, 'Search movements')}</div>
         <select style="width:auto; flex:none;" aria-label="Resistance" onchange="updateRpExField('${w.id}','${ex.id}','resType',this.value)">${options531(Object.keys(RP_RES_TYPES).map(k => [k, RP_RES_TYPES[k]]), ex.resType)}</select>
-        <button class="icon-btn" aria-label="Remove" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button></div>${renderAssistScheme531(w, ex)}${betweenIn531(w, slot) && mains531(w).length ? `<label class="run-check"><input type="checkbox" ${ex.solo ? 'checked' : ''} onchange="toggleSolo531('${w.id}','${ex.id}',this.checked)"> After lifting, not between sets</label>` : ''}`).join('')}
+        <button class="icon-btn" aria-label="Remove" style="color:var(--bad)" onclick="removeRpEx('${w.id}','${ex.id}')">${icon('close')}</button></div>${renderAssistScheme531(w, ex)}${betweenIn531(w, slot) && mains531(w).length && !lockedLayout531(w) ? `<label class="run-check"><input type="checkbox" ${ex.solo ? 'checked' : ''} onchange="toggleSolo531('${w.id}','${ex.id}',this.checked)"> After lifting, not between sets</label>` : ''}`).join('')}
       ${plan.hi ? `<div class="note-531">Planned: ${plan.lo === plan.hi ? plan.lo : plan.lo + '–' + plan.hi} reps.${plan.lo > t.hi ? ` More than the usual ${t.hi}, if you want it.` : ''}</div>` : ''}
       ${cat === 'core' && lead ? `<div class="note-531">${lead}</div>` : ''}
       ${full ? '<div class="note-531">This workout is full.</div>' : `<button class="btn btn-ghost btn-sm" onclick="add531Assist('${w.id}','${cat}','${slot}')">+ ADD MOVEMENT</button>
@@ -1042,11 +1050,13 @@ function render531Editor(w) {
   const mains = mains531(w);
   return `
     ${renderWorkoutNamePanel(w, 'updateRpWorkoutField')}
+    ${guideWorkout531(w)}
     ${renderLeadInEditor531(w)}
     ${mains.map(ex => render531Card(w, ex)).join('')}
-    ${mains.length < MAX_531_MAINS ? `<button class="btn btn-ghost btn-sm" style="margin-bottom:14px;" onclick="add531Main('${w.id}')">+ ADD MAIN LIFT</button>` : ''}
+    ${mains.length < MAX_531_MAINS && !lockedLayout531(w) ? `<button class="btn btn-ghost btn-sm" style="margin-bottom:14px;" onclick="add531Main('${w.id}')">+ ADD MAIN LIFT</button>` : ''}
     <div class="sets-531">ACCESSORIES <span>mix any movements to reach each total</span></div>
-    ${renderAssistEditor531(w)}`;
+    ${renderAssistEditor531(w)}
+    ${renderOrder531(w)}`;
 }
 // Builder -> Exercises: every 5/3/1 training max in one place, under the GZCL ones.
 function renderTm531List() {

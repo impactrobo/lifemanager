@@ -211,6 +211,9 @@ function runWeightRows(p, prev) {
         const tm = ex.liftId && tm531Lb(ex.liftId, tmNow);
         if (tm) add('531:' + ex.liftId, ex.liftId, liftLabel(ex.liftId), '5/3/1 training max', tm, tm531Lb(ex.liftId, shiftDate(prevEnd, 1)), lb =>
           ensureTm531(ex.liftId).adjustments.push({ id: uid(), fromDate: tmFrom, deltaLb: lb - tm, at: Date.now() }));
+      } else if (gzNeedsMax(ex)) {
+        const id = gzMaxLift(ex), r = gzBase(ex), rm = id && gzRepMax(id, r, tmNow);
+        if (rm) add('gz:' + id, id, liftLabel(id), `GZCL ${r}-rep max`, rm, gzRepMax(id, r, prevEnd), lb => setGzMax(id, tmNow, lb, r));
       } else if (!ex.assist /* 5/3/1 accessories just show the last weight used */ && (ex.resType || 'weight') === 'weight' && ex.setType !== 'hold') load(ex.id, ex.name || 'Exercise', ex);
     });
     if (!w.t1) return;
@@ -254,7 +257,7 @@ function openRunForm(programId) {
   VIEW.runForm = {
     programId, startDate: today, weeks: prev ? prev.weeks : wpDefaultWeeks(p),
     goal: p.rp ? p.rp.goal : null, comeback: !!(p.rp && p.rp.comeback),
-    deload: p.rp ? true : prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1),
+    deload: p.rp ? true : prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1 || isGzWorkout(w)),
     fresh: !!prev || !recent, canCarry: !prev && recent,
     // Starting the plan you're already on would list everything twice.
     replacesPhase: ids.some(id => inPhase.includes(id)), hasPhase: inPhase.length > 0,

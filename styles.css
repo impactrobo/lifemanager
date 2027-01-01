@@ -425,6 +425,7 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
 .superset-done-tag { color: var(--good); }
 .superset-member .tier-block { margin-bottom: 10px; }
 .superset-member:last-child .tier-block { margin-bottom: 0; }
+.prefatigue-note { font-size: 11px; line-height: 1.45; color: var(--text-dim); margin: 4px 0 8px; }
 .superset-primary-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 4px; }
 .order-line {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; min-height: 24px;
@@ -4161,6 +4162,28 @@ textarea.tmpl-input { line-height: 1.5; }
 .warm-531-rows div { display: grid; grid-template-columns: 1fr 2fr 1fr; padding: 5px 0; font-size: 14px; text-align: center; color: var(--text); }
 .warm-531-rows span { color: var(--text-dim); }
 .pair-warm-531 { padding: 0; }
+.week-gz > div { padding: 6px 0; }
+.guide { margin: 0 0 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 13px; }
+.guide summary { cursor: pointer; padding: 11px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+.guide > div { padding: 0 12px 10px; }
+.guide p { margin: 0 0 10px; line-height: 1.5; color: var(--text-dim); }
+.guide dl, .about-531 dl { margin: 0; }
+.guide dt, .about-531 dt { font-weight: 700; color: var(--text); }
+.guide dd, .about-531 dd { margin: 1px 0 10px; line-height: 1.5; color: var(--text-dim); }
+.about-531 { margin: 0 0 12px; padding-left: 10px; border-left: 2px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.about-531 > div { margin-bottom: 6px; }
+.about-531 dd { margin-bottom: 5px; }
+.about-531 b { color: var(--text); font-weight: 600; }
+.assist-new { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+.gz-slot + .gz-slot { border-top: 1px solid var(--border-soft); padding-top: 12px; margin-top: 12px; }
+.gz-slot + .btns-531 { margin-top: 12px; }
+.gz-tempo { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.gz-tempo span { font-size: 9px; color: var(--text-faint); white-space: nowrap; }
+.gz-tempo div { flex: 1; min-width: 0; }
+.gz-weeks { margin-top: 8px; font-size: 13px; }
+.gz-weeks summary { cursor: pointer; color: var(--text-dim); padding: 6px 0; }
+.gz-weeks > div { display: flex; gap: 10px; padding: 3px 0; color: var(--text-dim); }
+.gz-weeks b { flex: 0 0 18px; color: var(--text); }
 .week-531 { margin-bottom: 8px; font-size: 13px; }
 .week-531 > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .week-531 span { color: var(--text-dim); text-align: right; }

@@ -65,6 +65,10 @@ const LIFT_LIBRARY = [
   // ---- Quads ----
   { id: 'bb-back-squat', name: 'Barbell Back Squat', short: 'Back Squat', muscle: 'Quads' },
   { id: 'bb-front-squat', name: 'Barbell Front Squat', short: 'Front Squat', muscle: 'Quads' },
+  { id: 'bb-deficit-deadlift', name: 'Deficit Deadlift', short: 'Deficit DL', muscle: 'Back' },
+  { id: 'bb-pause-deadlift', name: 'Paused Deadlift', short: 'Pause DL', muscle: 'Back' },
+  { id: 'sling-shot-bench', name: 'Sling Shot Bench Press', short: 'Sling Shot', muscle: 'Chest' },
+  { id: 'legs-up-bench', name: 'Legs-Up Bench Press', short: 'Legs-Up Bench', muscle: 'Chest' },
   { id: 'bb-pause-squat', name: 'Paused Barbell Back Squat', short: 'Pause Squat', muscle: 'Quads' },
   { id: 'safety-bar-squat', name: 'Safety Bar Squat', short: 'SSB Squat', muscle: 'Quads' },
   { id: 'hack-squat', name: 'Hack Squat', short: 'Hack Squat', muscle: 'Quads' },
@@ -350,6 +354,7 @@ function assignLiftRef(ref, liftId) {
     // now; leaving a stale free-text name beside it is how you end up with two answers again.
     if (ex) {
       const prev = liftById(ex.liftId);
+      if (ex.liftId && ex.liftId !== liftId && (ex.gz || is531Main(ex))) { keepSetsAs(w.id, ex.id, ex.liftId); gzLiftChanged(ex); }
       ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle;
       // A lift that knows how it's loaded (rings, bodyweight moves) sets that too; others leave it
       // alone -- unless it was the PREVIOUS lift's default, so Push-Up -> Barbell Bench goes back to
@@ -511,7 +516,9 @@ function exerciseSearchMatches(q, token) {
   const query = String(q || '').trim();
   if (!query) return [];
   const words = liftNameWords(query);
+  const cat = assistCatOfToken(token);   // a 5/3/1 accessory slot only finds its own muscles
   const hits = allLifts().filter(l => {
+    if (cat && !inAssistCat(cat, l)) return false;
     const name = liftNameWords(l.name + ' ' + (l.short || ''));
     return words.every(w => name.some(n => n.startsWith(w)));
   });
@@ -547,11 +554,12 @@ function tierDefaultListHtml(token) {
 }
 function exerciseSearchResultsHtml(token, q) {
   const query = String(q || '').trim();
-  if (!query) return isTierToken(token) ? tierDefaultListHtml(token) : isSubToken(token) ? subDefaultListHtml(token) : '';
+  if (!query) return isTierToken(token) ? tierDefaultListHtml(token) : isSubToken(token) ? subDefaultListHtml(token) : assistCatOfToken(token) ? assistListHtml(token, assistCatOfToken(token)) : '';
+  const cat = assistCatOfToken(token);
   const hits = exerciseSearchMatches(query, token);
   const exact = liftByExactName(query);
   const rows = hits.map(l => exerciseSearchHitHtml(token, l)).join('');
-  const custom = exact ? '' : `
+  const custom = cat ? assistNewHtml(token, cat, query) : exact ? '' : `
     <button type="button" class="ex-search-hit ex-search-new" onmousedown="event.preventDefault()"
             onclick="createExerciseSearch(${jsArg(token)})">
       <span>+ Add &ldquo;${escapeHtml(query)}&rdquo; as a new exercise</span>
@@ -569,14 +577,15 @@ function onExerciseSearchKey(evt, token) {
   const v = /** @type {HTMLInputElement} */ (evt.target).value;
   const top = exerciseSearchMatches(v, token)[0];
   if (top) pickExerciseSearch(token, top.id);
-  else if (String(v || '').trim()) createExerciseSearch(token);
+  else if (String(v || '').trim() && !assistCatOfToken(token)) createExerciseSearch(token);
 }
 // Tapping into a T1/T2 field selects its text (so typing replaces it) and opens the with-a-max list.
 function onExerciseSearchFocus(token, input) {
-  if (!isTierToken(token)) return;
+  const cat = isSubToken(token) ? null : assistCatOfToken(token);
+  if (!isTierToken(token) && !cat) return;
   input.select();
   const box = document.getElementById(exSearchId(token) + '_r');
-  if (box) box.innerHTML = tierDefaultListHtml(token);
+  if (box) box.innerHTML = cat ? assistListHtml(token, cat) : tierDefaultListHtml(token);
 }
 // Leaving the field: an emptied field clears the slot; anything else is left exactly as it was and
 // the results close. Deferred a beat so a tap on a result, which blurs first on touch, still lands.
@@ -590,13 +599,14 @@ function onExerciseSearchBlur(token, input) {
   }, 150);
 }
 function pickExerciseSearch(token, liftId) { onPickLift(token, liftId); }
-function createExerciseSearch(token) {
+/** @param {string} token @param {string} [muscle] */
+function createExerciseSearch(token, muscle) {
   const input = /** @type {HTMLInputElement} */ (document.getElementById(exSearchId(token)));
   const name = input ? input.value.trim() : '';
   if (!name) return;
   const existing = liftByExactName(name);
   if (existing) { onPickLift(token, existing.id); return; }
-  const lift = addCustomLift(name, exerciseSlotMuscle(token), '');
+  const lift = addCustomLift(name, muscle || exerciseSlotMuscle(token), '');
   if (lift) { showToast(`Added \u201c${lift.name}\u201d to your exercises`); onPickLift(token, lift.id); }
 }
 // The slot a token points at, so a custom lift can take the muscle already chosen for it.
@@ -794,6 +804,8 @@ function lastAmrapAt(liftId, weightLb, log) {
         if (!sets.some(s => (s.liftId || ex.liftId) === liftId)) return;
         const ses = session531(w, ex, Number(k.slice(0, sep)));
         sets.forEach((s, i) => { if ((s.liftId || ex.liftId) === liftId && isMax531(ses, rowTarget531(entry, ses, i))) hit(s); });
+      } else if (isGz(ex)) {
+        sets.filter(s => s.max && (s.liftId || ex.liftId) === liftId).forEach(hit);
       } else if (TIER_SCHEMES[key] && liftIdForLogEntry(w, key) === liftId) {
         const st = TIER_SCHEMES[key].stages[entry.stage || 0];
         if (st && st.amrapLast) hit(sets[st.sets - 1]);

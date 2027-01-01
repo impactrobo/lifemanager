@@ -54,6 +54,34 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 - All cardio is optional. Sled and vest work is pre-picked and marked recommended because the book prescribes it; accessories
   aren't, except where a program names the exact movement (Krypteia, the timed tests, Kroc rows, WaLRUS).
 - Krypteia is two programs: part 1 is leader-only with the training max held, parts 2 and 3 are a normal 2 + 1.
-  The alternate version (both accessories after every set) isn't built.
+  Expert Mode is the repeat version: parts 2 and 3 with both accessories after every set.
 - Programs that alternate two workouts over three days use a 14-day loop, so their light week is one session of each.
 - Cardio that changes between leader and anchor is two entries with `when`, worked out from the calendar, not from what's logged.
+
+## GZCL programs (2027-01-01, `src/app-gzcl.js`, `src/app-gzcl-programs.js`)
+- Jacked & Tan 2.0, The Rippler, UHF (5 and 9 weeks) and GZCLP. Their own style ('GZCL'), button and maxes (`STATE.gzMax`):
+  nothing is listed under 5/3/1, and P-Zero is unchanged. T1 and T2 are filled in, T3 is the user's, all of it editable.
+- GZCLP is not P-Zero: 5x3+, 6x2+, 10x1+, then a 5-rep-max test. P-Zero always keeps 4 sets.
+- Sources: the author's posts on swoleateveryheight.blogspot.com; Liftosaur's published versions for the weeks he gives
+  no numbers for. Those are written as % of a 1-rep max, so most of The Rippler from week 5 and UHF's T2 and offsets are
+  converted to his 2-rep max (/ 0.95, rounded). Where they disagree:
+  - J&T weeks 7-10 T2B: his table (12/10/8/6) over his prose (15/12/10/6).
+  - UHF 9 week 9: no second lift, as the page's text says, though it lists a block deadlift on one day.
+- A lift whose variation changes partway (UHF deficit to regular deadlift) is two entries with `wk`.
+
+## Supersets (2027-01-01, `src/app-supersets.js`)
+- Every builder works the same way where it can (user's call): drag one exercise onto another under EXERCISE ORDER / SUPERSETS.
+- Krypteia programs and the WaLRUS circuit keep their layout: no superset, Between sets or main-lift changes. Movements can
+  still be swapped. A copy of a Krypteia workout isn't part of the program, so it can be changed.
+- RP sessions count the same with or without supersets. Fewer reps after you start pairing is the user's to read (user's call).
+- Pre-fatigue pairs are allowed, with a note: the same muscle twice, or a helper first (triceps before chest).
+
+## Guides and swaps (2027-01-01, `src/app-program-guide.js`)
+- The guide starts closed (user's call). It's worked out from the workout as it is now, not stored.
+- 5/3/1 accessory slots are locked by muscle. PUSH: chest, triceps, front and side delts. PULL: back, biceps, rear and side
+  delts, traps, forearms. SINGLE-LEG / CORE: quads, hams, glutes, calves, abs. Neck fits none of them. Movements added
+  earlier stay where they are.
+- GZCL T3 shows how many to pick and nothing else: no suggested exercises (user's call).
+- The GZCL programs' editor copies P-Zero's layout (user's call): a panel per tier, tempo, and EXERCISE ORDER / SUPERSETS.
+- GZCL tiers have P-Zero's add / remove buttons, within what the author suggests (`GZ_COUNTS`): one T2 and 1-3 T3s, or
+  2-3 T2s and at least 3 T3s in Jacked & Tan 2.0. 5/3/1 has no such limit: the books count reps, not movements.

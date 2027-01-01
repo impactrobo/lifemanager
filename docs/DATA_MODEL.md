@@ -74,6 +74,8 @@ STATE = {
   tm531: {                                  // 5/3/1 training maxes, SPARSE by liftId, separate from liftMaxes
     [liftId]: { weightLb, reps, pct, changedAt?, adjustments: [ { id, fromDate, deltaLb, at } ] },   // (app-531.js)
   },                                        // TM = estimated 1RM of the best set x pct + adjustments, derived.
+  gzMax: { [liftId]: [ { from, weightLb, reps } ] },   // GZCL program maxes, best set in force from a date (app-gzcl.js)
+                                            // exercises in a style 'GZCL' workout carry gz: { p, s, tier, wk?, of?, off?, note? }
   workouts: [ /* 12 slots, GZCL/P-Zero-style */
     {
       id: 'w1'..'w12', name: 'Workout 1'...,
@@ -82,7 +84,7 @@ STATE = {
       t1Revealed, t2Revealed,
       t3: [ { enabled, name, targetReps, muscle, adjustments: [] } ],  // 6 slots, accessory work
       t3Revealed,
-      exerciseOrder: null | [[key], [key,key], ...],  // drag-ordered; superset groups are inner arrays
+      exerciseOrder: null | [[key], [key,key], ...],  // drag-ordered; superset groups are inner arrays. Also on RP, mobility, warm-up and 5/3/1 workouts, by exercise id
     }, ...
   ],
   // Free Entry workouts (2027-01-01, app-free-entry.js) carry BOTH shapes: the slots above plus exercises[].
@@ -100,12 +102,15 @@ STATE = {
   // did) and plan531 (the plan it was done under); its sets carry k: 'm' main | 'j' joker | 'x' extra, and a
   // liftId when an extra was done with another lift. Also at531 (when its first
   // rep was logged; misses since the last training max change are counted from it), xMore, tmAdjId, tmDeltaLb, tmSkip.
-  // Between-set accessories (app-531-pairs.js): a plan531 block adds between: '' | 'turns' | 'list' and hold (training max stays put);
+  // Between-set accessories (app-531-pairs.js): a plan531 block adds between: '' | 'turns' | 'list' | 'each' and hold (training max stays put);
   // extra adds sets2 (sets from the second cycle on). An accessory adds solo (after lifting instead). Sets still log to the
   // movement's own entry; the log adds clock531: { from, to }. Workout: circuit (no main lift, done in rounds), hint, goalMin,
   // noAssist: ['L1'] (none on purpose), repTest: liftId. assistTargets values can be [lo, hi].
   // Timed tests (app-rep-tests.js): accessory setType 'timed', timeSec; its entry has timed (seconds) and startedAt.
   // Cardio made by a 5/3/1 template: cardioKey (so the same prescription is one shared workout) and hint.
+  // workoutPrograms[].tpl: the 5/3/1 template it was made from, for the intro in HOW THIS WORKS (app-program-guide.js).
+  // sets[].liftId on a GZCL or 5/3/1 entry: what the set was done on, when that isn't the exercise's lift now (a swap).
+  // workoutPrograms[].runPlan: 'C25K' | 'C2Triathlon' on the program createRunPlan() made, so it's only made once.
   mesoWorkouts: [],       // MESO1 program's own parallel workout-slot list (built lazily when MESO1 chosen)
   // Logs gain an optional `deload` boolean, STAMPED on first write and never recomputed from dates
   // -- it records what actually happened even if the phase's boundaries move afterwards.

@@ -66,6 +66,7 @@ function loadState() {
       // through `parsed` so migrateCategoriesToLiftMaxes() can read it once and delete it.
       liftMaxes: parsed.liftMaxes || base.liftMaxes,
       tm531: parsed.tm531 || base.tm531,
+      gzMax: parsed.gzMax || base.gzMax,
       liftNicknames: parsed.liftNicknames || base.liftNicknames,
       workouts: parsed.workouts || base.workouts,
       mesoWorkouts: parsed.mesoWorkouts || [],

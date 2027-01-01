@@ -797,6 +797,7 @@ interface AppState {
   liftMaxes: Record<string, { t1?: LiftMax; t2?: LiftMax }>;
   /** 5/3/1 training maxes by liftId (app-531.js): a best set, the % of its estimated max to train
    *  from, and dated increases. */
+  gzMax: Record<string, { from: string; weightLb: number; reps: number }[]>;
   tm531: Record<string, { weightLb: number; reps: number; pct: number; changedAt?: number; adjustments: { id: string; fromDate: string; deltaLb: number; at?: number }[] }>;
   /** Cues per lift (app-cues.js); replaced liftNotes. Sparse: no key = no cues. */
   liftCues?: Record<string, { text: string; source?: string }[]>;
@@ -834,7 +835,7 @@ interface AppState {
   /** A workoutProgram on the calendar (src/app-program-runs.js). */
   programRuns: { id: string; programId: string; startDate: string; weeks: number | null; deload: boolean; fresh: boolean; replacesPhase: boolean; orders: { from: string; order: number[] }[]; endedOn: string | null; closed: boolean; wids?: string[];
     /** RP programs only (src/app-rp-program.js). */ rp?: { goal: string; comeback: boolean; pushes: number; deloadFrom: string | null; start: Record<string, number> } | null }[];
-  workoutPrograms: { id: string; name: string; weeks: number | null; rp?: { goal: string; comeback: boolean } | null; days: { id: string; kind: string; refId: string; when?: string }[][]; createdAt?: number }[];
+  workoutPrograms: { id: string; name: string; weeks: number | null; rp?: { goal: string; comeback: boolean } | null; days: { id: string; kind: string; refId: string; when?: string }[][]; createdAt?: number; runPlan?: string; tpl?: string }[];
   skillSession: SkillSession | null;
   skillTargets: SkillTarget[];
   labs: LabPanel[];

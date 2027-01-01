@@ -595,6 +595,7 @@ function renderWorkoutBuilder() {
   else if (w.t1) editor = renderWeightWorkoutEditor(w);
   else if (w.type === 'cardio') editor = renderCardioWorkoutEditor(w);
   else if (is531Workout(w)) editor = render531Editor(w);
+  else if (isGzWorkout(w)) editor = renderGzEditor(w);
   else editor = renderRpWorkoutEditor(w); // Hypertrophy / Mobility / Warmup — all exercises[]-shaped
 
   return header + editor;
@@ -1312,6 +1313,7 @@ function renderRpExerciseCard(w, ex) {
     </div>`;
 }
 function renderRpWorkoutEditor(w) {
+  reconcileExerciseOrder(w);
   const exRows = w.exercises.map(ex => ex.ladderId ? renderLadderBuilderCard(w, ex) : renderRpExerciseCard(w, ex)).join('');
 
   return `
@@ -1320,7 +1322,8 @@ function renderRpWorkoutEditor(w) {
     <div style="display:flex; gap:8px;">
       ${w.exercises.length < maxRpExercises(w) ? `<button class="btn btn-ghost btn-sm" onclick="addRpEx('${w.id}')">+ ADD EXERCISE</button>${w.type === 'weights' ? '' : renderLadderAddRow(w)}` : ''}
     </div>
-    ${w.exercises.length === 0 ? `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet — add one above.</div></div>` : ''}`;
+    ${w.exercises.length === 0 ? `<div class="empty-state" style="padding:20px 10px;"><div style="font-size:12px;">No exercises yet — add one above.</div></div>` : ''}
+    ${w.exercises.length > 1 ? `<div style="margin-top:12px;">${renderSupersetsSection(w)}</div>` : ''}`;
 }
 function updateRpWorkoutField(id, field, val) {
   getRpWorkout(id)[field] = val;
@@ -1335,16 +1338,6 @@ function addRpEx(workoutId) {
 function removeRpEx(workoutId, exId) {
   const w = getRpWorkout(workoutId);
   w.exercises = w.exercises.filter(e => e.id !== exId);
-  saveState(); render();
-}
-function moveRpEx(workoutId, exId, dir) {
-  const w = getRpWorkout(workoutId);
-  const idx = w.exercises.findIndex(e => e.id === exId);
-  const swapIdx = idx + dir;
-  if (idx < 0 || swapIdx < 0 || swapIdx >= w.exercises.length) return;
-  const tmp = w.exercises[idx];
-  w.exercises[idx] = w.exercises[swapIdx];
-  w.exercises[swapIdx] = tmp;
   saveState(); render();
 }
 function updateRpExField(workoutId, exId, field, val) {
@@ -1367,6 +1360,8 @@ function renderTierLiftSearch(w, tk) {
 }
 
 function getLiveExercisesForWorkout(w) {
+  if (isGzWorkout(w)) return liveExercisesGz(w);
+  if (isListWorkout(w)) return w.exercises.map(ex => ({ key: ex.id, label: ex.name || 'Exercise' }));
   const list = [];
   if (w.t1Revealed >= 1 && w.t1.liftId) {
     list.push({ key: 't1', label: 'T1 — ' + liftLabel(w.t1.liftId, 'T1') });
@@ -1419,19 +1414,23 @@ function migrateExerciseOrder(w) {
 // Superset ordering rule: whichever exercise belongs to the lowest tier group present
 // (T1 < T2 < T3) must occupy the front of the line. Ties (e.g. two T2s, or an all-T3
 // group) are left exactly as the user arranged them — only the front slot is enforced.
-function exerciseTierPriority(key) {
+/** @param {string} key @param {any} [w] */
+function exerciseTierPriority(key, w) {
+  if (isGzWorkout(w)) return tierNumGz(w, key);
   if (key === 't1') return 1;
   if (key === 't2a' || key === 't2b' || key === 't2c') return 2;
   return 3; // t3_*, and Free Entry's RP and ladder exercises: all accessory work
 }
-function hasMixedTiers(line) {
-  return new Set(line.map(exerciseTierPriority)).size > 1;
+/** @param {string[]} line @param {any} [w] */
+function hasMixedTiers(line, w) {
+  return new Set(line.map(k => exerciseTierPriority(k, w))).size > 1;
 }
-function normalizeSupersetOrder(line) {
+/** @param {string[]} line @param {any} [w] */
+function normalizeSupersetOrder(line, w) {
   if (line.length < 2) return line;
-  const minPriority = Math.min(...line.map(exerciseTierPriority));
-  if (exerciseTierPriority(line[0]) === minPriority) return line; // front slot already valid
-  const idx = line.findIndex(k => exerciseTierPriority(k) === minPriority);
+  const minPriority = Math.min(...line.map(k => exerciseTierPriority(k, w)));
+  if (exerciseTierPriority(line[0], w) === minPriority) return line; // front slot already valid
+  const idx = line.findIndex(k => exerciseTierPriority(k, w) === minPriority);
   const newLine = line.slice();
   const [item] = newLine.splice(idx, 1);
   newLine.unshift(item);
@@ -1445,10 +1444,11 @@ function reconcileExerciseOrder(w) {
   w.exerciseOrder = w.exerciseOrder
     .map(line => line.filter(k => liveSet.has(k)))
     .filter(line => line.length > 0)
-    .map(line => normalizeSupersetOrder(line));
+    .map(line => normalizeSupersetOrder(line, w));
   const present = new Set();
   w.exerciseOrder.forEach(line => line.forEach(k => present.add(k)));
-  liveKeys.forEach(k => { if (!present.has(k)) w.exerciseOrder.push([k]); });
+  liveKeys.forEach(k => { if (!present.has(k)) w.exerciseOrder.splice(isGzWorkout(w) ? orderSpotGz(w, k) : w.exerciseOrder.length, 0, [k]); });
+  if (isListWorkout(w)) sortLinesList(w);
 }
 function resolveExerciseInfo(w, key) {
   if (key === 't1' || key === 't2a' || key === 't2b' || key === 't2c') {
@@ -1465,12 +1465,14 @@ function resolveExerciseInfo(w, key) {
     return { tierLabel: 'T3' + String.fromCharCode(97 + idx).toUpperCase(), name: t.name, color: muscleColor(t.muscle) };
   }
   const ex = (w.exercises || []).find(e => e.id === key);
+  if (isGz(ex)) return { tierLabel: tierLabelGz(w, ex), name: ex.name, color: muscleColor(ex.muscle) };
+  if (ex && isListWorkout(w)) return { tierLabel: ex.ladderId ? 'LADDER' : is531Main(ex) ? '5/3/1' : ex.assist ? ASSIST_531[ex.assist].label : ex.muscle || '', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
   if (ex) return { tierLabel: ex.ladderId ? 'LADDER' : is531Main(ex) ? '5/3/1' : 'RP', name: ex.name || 'Exercise', color: muscleColor(ex.muscle) };
   return { tierLabel: '', name: '', color: null };
 }
 function renderSupersetsSection(w) {
   reconcileExerciseOrder(w);
-  const lines = w.exerciseOrder;
+  const lines = shownLines(w), list = isListWorkout(w);
   if (lines.length === 0) {
     return `<div class="panel">
       <div class="subtle-label" style="font-size:13px; margin-bottom:8px;">EXERCISE ORDER / SUPERSETS</div>
@@ -1487,7 +1489,7 @@ function renderSupersetsSection(w) {
     <div class="panel">
       <div class="row" style="margin-bottom:4px;">
         <div class="subtle-label" style="margin-bottom:0;">EXERCISE ORDER / SUPERSETS</div>
-        <button class="btn btn-ghost btn-sm" onclick="resetExerciseOrder('${w.id}')">RESET ORDER</button>
+        ${list && !lines.some(l => l.length > 1) ? '' : `<button class="btn btn-ghost btn-sm" onclick="${list ? 'splitSupersets' : 'resetExerciseOrder'}('${w.id}')">${list ? 'SPLIT SUPERSETS' : 'RESET ORDER'}</button>`}
       </div>
       <div style="font-size:10px; color:var(--text-faint); margin-bottom:8px;">Press and drag to reorder. Drop an exercise onto another to superset them together (same line = run back to back, left to right).</div>
       ${rows}
@@ -1500,9 +1502,9 @@ function resetExerciseOrder(id) {
   saveState(); render();
 }
 function renderOrderLine(w, line) {
-  const showPrimary = line.length > 1 && hasMixedTiers(line);
+  const showPrimary = line.length > 1 && hasMixedTiers(line, w);
   const chips = line.map((key, i) => renderExerciseChip(w.id, key, resolveExerciseInfo(w, key), showPrimary && i === 0)).join('');
-  return `<div class="order-line">${chips}</div>`;
+  return `<div class="order-line">${chips}</div>${line.length > 1 ? prefatigueNote(w, line) : ''}`;
 }
 function renderExerciseChip(workoutId, key, info, isPrimary) {
   return `<div class="exercise-chip" data-exercise-key="${key}" onpointerdown="startChipDrag('${workoutId}','${key}',event,this)" style="border-left: 4px solid ${info.color || 'var(--border)'};">
@@ -1532,6 +1534,8 @@ function removeKeyFromExerciseOrder(w, key) {
 function commitMergeAfter(workoutId, targetKey, draggedKey) {
   const w = getWorkout(workoutId);
   if (!draggedKey || draggedKey === targetKey) { render(); return; }
+  const blocked = supersetBlocked(w, targetKey, draggedKey);
+  if (blocked) { showToast(blocked); render(); return; }
   removeKeyFromExerciseOrder(w, draggedKey);
   const li = w.exerciseOrder.findIndex(line => line.includes(targetKey));
   if (li !== -1) {
@@ -1540,6 +1544,7 @@ function commitMergeAfter(workoutId, targetKey, draggedKey) {
   } else {
     w.exerciseOrder.push([draggedKey]);
   }
+  reconcileExerciseOrder(w);
   saveState(); render();
 }
 // Drop into a between-lines gap: inserts the dragged exercise as its own new
@@ -1568,6 +1573,7 @@ function commitDropBefore(workoutId, anchorKey, draggedKey) {
 
   if (draggedLineWillVanish && draggedLineIndex < insertIndex) insertIndex--;
   w.exerciseOrder.splice(Math.max(0, Math.min(insertIndex, w.exerciseOrder.length)), 0, [draggedKey]);
+  reconcileExerciseOrder(w);
   saveState(); render();
 }
 

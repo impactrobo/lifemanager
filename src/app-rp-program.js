@@ -40,7 +40,7 @@ function rpGoal(key) { return RP_GOALS.find(g => g.key === key) || RP_GOALS[1]; 
 function rpGoalOptions(sel) { return RP_GOALS.map(g => `<option value="${g.key}" ${g.key === sel ? 'selected' : ''}>${g.label}</option>`).join(''); }
 function rpGoalFromDiet() { const b = currentNutritionBlock(todayStr()); return b && RP_GOALS.some(g => g.key === b.kind) ? b.kind : 'maintain'; }
 function rpClampWeeks(n) { return Math.max(RP_WEEKS_MIN, Math.min(RP_WEEKS_MAX, Math.round(Number(n)) || 8)); }
-function rpIsLift(w) { return !!w && w.type === 'weights' && Array.isArray(w.exercises) && !w.t1 && !is531Workout(w); }
+function rpIsLift(w) { return !!w && w.type === 'weights' && Array.isArray(w.exercises) && !w.t1 && !is531Workout(w) && !isGzWorkout(w); }
 // Your landmarks are the Maintain numbers; a Cut starts higher and tops out lower, a Bulk the reverse.
 function rpLandmark(muscle, goal) {
   const lm = (STATE.muscleLandmarks || {})[muscle], g = rpGoal(goal);

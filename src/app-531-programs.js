@@ -19,7 +19,11 @@ const KRYP_UPPER = { moves: [['core', 'db-squat', r10(6)], ['core', 'db-stiff-le
 const KRYP_LOWER = { moves: [['push', 'dip-chest', r10(6)], ['pull', 'chin-up', r10(5)], ['pull', 'cable-face-pull', { sets: 4, repMin: 25, repMax: 50, solo: true }]] };
 const KRYP_NOTE = 'Every main set is followed by 10 reps of its paired accessory, warm-ups included. Aim to finish each workout in 45 minutes. Use 85% or less for the training max.';
 const krypLift = (name, lift, on, kind, blocks) => ({ name, on, lifts: [[lift, blocks[0], blocks[1]]], L: kind, A: kind });
-const KRYP_2 = [['5spro', 'bbb', { load: 'first', between: 'turns' }], ['pr', 'fsl', { between: 'turns' }]];
+const kryp2 = (between) => [['5spro', 'bbb', { load: 'first', between }], ['pr', 'fsl', { between }]];
+// Expert Mode: the same accessories, 10 of BOTH after every set, so 11 sets each.
+const krypBoth = (spec) => ({ moves: spec.moves.map(([cat, id, o]) => [cat, id, o.solo ? o : r10(11)]) });
+// The book asks for 2-3 easy days alongside it, on a fan bike if you don't already run.
+const krypEasy = (on) => [{ role: 'easy', on, min: 30 }];
 const TIMED = (sec) => ({ setType: 'timed', timeSec: sec });
 const UPPER_LOWER = [[25, 50], [50, 100]].map(r => ({ totals: { push: r, pull: r, core: r } }));
 const KROC = { moves: [['pull', 'kroc-row', { sets: 1, repMin: 20, repMax: 50 }]], totals: { pull: [20, 50] } };
@@ -37,9 +41,11 @@ const WALRUS = { moves: [['push', 'push-up', r10(5)], ['pull', 'chin-up', { sets
 const PROGRAMS_531 = {
   kry1: { label: 'Krypteia, part 1', leaders: [2, 1, 3], anchors: [0], loop: 7, note: `Get stronger, bigger and leaner, 4 days a week. ${KRYP_NOTE} The training max stays the same for both cycles. If you can’t finish in 45 minutes, run part 1 again before part 2. Push the accessories in the second cycle. Skip part 1 if you’ve done Krypteia before.`,
     work: [krypLift('Press', P_531, [0], KRYP_UPPER, [['5spro', 'fsl', { between: 'turns', hold: true }]]), krypLift('Squat', S_531, [1], KRYP_LOWER, [['5spro', 'fsl', { between: 'turns', hold: true }]]),
-      krypLift('Bench', B_531, [3], KRYP_UPPER, [['5spro', 'fsl', { between: 'turns', hold: true }]]), krypLift('Deadlift', D_531, [4], KRYP_LOWER, [['5spro', 'fsl', { between: 'turns', hold: true }]])], cardio: [] },
+      krypLift('Bench', B_531, [3], KRYP_UPPER, [['5spro', 'fsl', { between: 'turns', hold: true }]]), krypLift('Deadlift', D_531, [4], KRYP_LOWER, [['5spro', 'fsl', { between: 'turns', hold: true }]])], cardio: krypEasy([2, 5]) },
   kry2: { label: 'Krypteia, parts 2 and 3', leaders: [2], anchors: [1], loop: 7, note: `After part 1, with the same training max: squat, bench and deadlift, 3 days a week. Two cycles of 5 x 10, then one with PR sets and 5 x 5. ${KRYP_NOTE}`,
-    work: [krypLift('Squat', S_531, [0], KRYP_LOWER, KRYP_2), krypLift('Bench', B_531, [2], KRYP_UPPER, KRYP_2), krypLift('Deadlift', D_531, [4], KRYP_LOWER, KRYP_2)], cardio: [] },
+    work: [krypLift('Squat', S_531, [0], KRYP_LOWER, kryp2('turns')), krypLift('Bench', B_531, [2], KRYP_UPPER, kryp2('turns')), krypLift('Deadlift', D_531, [4], KRYP_LOWER, kryp2('turns'))], cardio: krypEasy([1, 3, 5]) },
+  kry3: { label: 'Krypteia (Expert Mode)', leaders: [2], anchors: [1], loop: 7, note: 'The repeat version, for after you’ve run Krypteia once. Same lifts and days as parts 2 and 3, but you do 10 reps of both accessories after every main set, warm-ups included, and it still has to fit in 45 minutes. That doubles the accessory work, so start them lighter than last time. Only if you’re in great lifting shape and your form holds when tired. Eat plenty. Use 85% or less for the training max.',
+    work: [krypLift('Squat', S_531, [0], krypBoth(KRYP_LOWER), kryp2('each')), krypLift('Bench', B_531, [2], krypBoth(KRYP_UPPER), kryp2('each')), krypLift('Deadlift', D_531, [4], krypBoth(KRYP_LOWER), kryp2('each'))], cardio: krypEasy([1, 3, 5]) },
   sc: { label: 'Strength & Conditioning', leaders: [2], anchors: [1], loop: 14, note: 'For a fitness test: strength, push-ups, pull-ups and running. 3 lifting days, squat and bench taking turns with deadlift and press. Timed push-ups on bench days and pull-ups on press days, then both every day in the anchor. Use 85% for the training max. Only if you already run.',
     work: [
       { name: 'Squat + Bench', on: [0, 4, 9], lifts: [[S_531, ['5spro', 'ssl', { sets: 3 }], PR_531], [B_531, ['5spro', 'ssl'], ['pr', 'fsl', { sets: 3 }]]],
@@ -111,7 +117,7 @@ function createProgram531() {
   });
   P.cardio.forEach(c => { const way = cardioWay531(t, c.role); if (way !== LEAVE_OUT_531) put(makeCardio531(c.role, way, c), c.on, c.when); });
   VIEW.tpl531 = null;
-  const p = addWorkoutProgram(name, days);
+  const p = Object.assign(addWorkoutProgram(name, days), { tpl: t.key });
   p.weeks = program531Weeks(p);
   saveState(); render();
   showToast(`Made ${name}`);
@@ -124,6 +130,7 @@ function renderProgramForm531(t, sel) {
     ${P.versions ? sel('Version', 'version', Object.keys(P.versions).map(k => [k, P.versions[k].label])) : ''}
     ${P.leaders.length + P.anchors.length > 2 ? `<div class="grid-531">${sel('Leader cycles', 'leaders', nums(P.leaders))}
       ${P.anchors[0] ? `<label class="field"><span class="lbl">Anchor cycles</span><select ${t.leaders === 3 || P.anchors.length < 2 ? 'disabled' : ''} onchange="setTemplate531('anchors',this.value)">${options531(nums(P.anchors), a)}</select></label>` : ''}</div>` : ''}
+    ${describeProgram531(P, t, 'leader')}${a ? describeProgram531(P, t, 'anchor') : ''}
     <div class="sets-531">THE WEEK <span>if it starts on a Monday</span></div>
     <div class="week-531">${P.work.map(w => `<div><b>${w.name}</b><span>${[...new Set(w.on.map(d => d % 7))].sort().map(dayName).join(', ')}${w.when ? `, ${w.when === 'L' ? 'leader' : 'anchor'} weeks` : ''}</span></div>`).join('')}</div>
     ${P.loop === 14 ? '<div class="note-531">The two workouts take turns, so they swap days each week.</div>' : ''}

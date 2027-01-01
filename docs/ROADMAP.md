@@ -379,6 +379,21 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Supersets in every exercise-list workout (2027-01-01).** RP, mobility, warm-up and 5/3/1 get P-Zero's EXERCISE ORDER /
+  SUPERSETS. 5/3/1 pairs main lifts together and accessories together; an accessory after each main set is still
+  "Between sets". Krypteia programs and circuits are fixed. RP pairs that tire a muscle first get a pre-fatigue note (`app-supersets.js`).
+- **HOW THIS WORKS, similar-lift swaps, and leader / anchor descriptions (2027-01-01).** A closed dropdown on each 5/3/1 and GZCL
+  program and workout says what it involves and what goes where. T1, T2 and 5/3/1 main lifts have a swap list. 5/3/1
+  accessory slots only take their own muscles. Logged sets keep the lift they were done on (`app-program-guide.js`).
+  The GZCL programs use P-Zero's editor layout, with add / remove per tier, order and supersets.
+- **GZCL programs (2027-01-01).** GZCL PROGRAMS in BUILDER > PROGRAMS makes Jacked & Tan 2.0, The Rippler, UHF (5 or 9 weeks) and
+  GZCLP with its own 5x3 / 6x2 / 10x1 progression. Main and second lifts filled in, accessories yours to pick. Separate from
+  P-Zero and 5/3/1, with its own maxes (`app-gzcl.js`, `app-gzcl-programs.js`).
+- **Krypteia (Expert Mode), and C25K as a program (2027-01-01).** The repeat version of Krypteia does one set of both accessories
+  after every main set ("all of them every time" under Accessories on any 5/3/1 block). All Krypteia versions now come with the
+  book's easy days, optional. COUCH TO 5K and COUCH TO TRIATHLON in BUILDER > PROGRAMS lay the existing sessions out on a week,
+  so they start, run and repeat like any other program.
+
 - **Full 5/3/1 programs, cardio, and timed rep tests (2027-01-01).** BUILDER > PROGRAMS > 5/3/1 TEMPLATES now has Krypteia
   (part 1, parts 2 and 3), Strength & Conditioning, Bodybuild the Upper / Athlete the Lower, the Original 5/3/1 Challenge,
   Limited Time (five versions) and the Wendler Classic, plus a Prep and Fat Loss leader (`app-531-programs.js`).

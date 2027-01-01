@@ -51,7 +51,7 @@ function subOriginalInfo(workout, entryKey, cycle) {
     const ex = (workout.exercises || []).find(e => e.id === entryKey);
     if (ex) {
       name = ex.name || name; muscle = ex.muscle || muscle;
-      sets = rpTargets(workout, cycle, STATE.logs[logKey(cycle, workout.id)], ex).sets || 3;
+      sets = isGz(ex) ? gzSetCount(workout, ex, cycle) || 3 : rpTargets(workout, cycle, STATE.logs[logKey(cycle, workout.id)], ex).sets || 3;
       if (ex.setType === 'hold') holdSec = holdTargetSec(ex);
     }
   }
@@ -87,7 +87,7 @@ function subDefaultListHtml(token) {
   const info = w ? subOriginalInfo(w, entryKey, trainCycle()) : { muscle: null, liftId: null };
   if (!info.muscle) return `<div class="ex-search-list"><div class="ex-search-note">Type to search every exercise.</div></div>`;
   const same = allLifts().filter(l => l.muscle === info.muscle && l.id !== info.liftId).sort((a, b) => a.name.localeCompare(b.name));
-  return `<div class="ex-search-list ex-sub-list"><div class="ex-search-note">SAME MUSCLE \u00b7 ${escapeHtml(info.muscle.toUpperCase())} \u00b7 or type to search all</div>${same.map(l => exerciseSearchHitHtml(token, l)).join('')}</div>`;
+  return `<div class="ex-search-list ex-sub-list"><div class="ex-search-note">SAME MUSCLE \u00b7 ${escapeHtml(info.muscle.toUpperCase())} \u00b7 or type to search ${assistCatOfToken(token) ? ASSIST_531[assistCatOfToken(token)].label : 'all'}</div>${same.map(l => exerciseSearchHitHtml(token, l)).join('')}</div>`;
 }
 function renderSubPicker(workout, entryKey, cycle) {
   const info = subOriginalInfo(workout, entryKey, cycle);
