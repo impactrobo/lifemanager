@@ -820,6 +820,14 @@ function lastRepsMark(reps) {
   return reps === '' || reps === undefined || reps === null ? ''
     : `<span class="last-reps" role="img" aria-label="Last time at this weight: ${escapeHtml(String(reps))}">${escapeHtml(String(reps))}</span>`;
 }
+// A small grey arrow beside a target that moved since the last full session. `by` adds how much, already formatted.
+// Neutral on purpose: up isn't good and down isn't bad, it's only what's different today.
+function changeMark(now, was, by) {
+  if (now === null || now === undefined || was === null || was === undefined) return '';
+  const d = Number(now) - Number(was);
+  return !isFinite(d) || Math.abs(d) < 0.05 ? '' : `<span class="chg" role="img" aria-label="${d > 0 ? 'up' : 'down'}${by ? ' ' + by : ''} from last time">${d > 0 ? '\u2191' : '\u2193'}${by || ''}</span>`;
+}
+function weightMark(lb, wasLb) { return changeMark(lb, wasLb, wasLb === null || wasLb === undefined || lb === null ? '' : fmt(Math.abs(Number(lbToDisplay(lb)) - Number(lbToDisplay(wasLb))), 1)); }
 // Under an AMRAP or PR set, where there's no total line to say what the number is.
 function lastAmrapLine(last, weightLb) {
   return last ? `<div class="last-total">Last time at ${fmtWeight(Number(weightLb))} ${weightUnitLabel()}: <b>${last.reps}</b> reps</div>` : '';

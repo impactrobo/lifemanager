@@ -199,7 +199,8 @@ function rpPlaceSwap(workout, cycle, log, exId) {
 }
 function rpSubLine(workout, cycle, log, exId) {
   const ex = getRpExercise(workout, exId), t = rpTargets(workout, cycle, log, ex), dl = workoutDeloadState(cycle, workout.id), n = x => dl.on ? deloadScaleCount(x, dl.style.repsPct) : x;
-  return `<div class="target-line">Target: <span class="tv">${exSubOf(log, exId).target}&times;${n(t.repMin)}-${n(t.repMax)}</span> @ RIR ${fmt(t.rir, 1)}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : t.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`;
+  const sub = exSubOf(log, exId), was = rpLastTargets(workout, cycle, log, ex), load = sub.lb && (sub.resType || 'weight') === 'weight';
+  return `<div class="target-line">Target: ${load ? `<span class="tv">${fmtWeight(sub.lb)} ${weightUnitLabel()}</span>${weightMark(sub.lb, was.lb)} &middot; ` : ''}<span class="tv">${sub.target}${changeMark(sub.target, was.sets)}&times;${n(t.repMin)}-${n(t.repMax)}</span> @ RIR ${fmt(t.rir, 1)}${changeMark(t.rir, was.rir)}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : t.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`;
 }
 
 // ---- Weight goes up by itself ----
@@ -233,11 +234,6 @@ function rpAutoWeightLb(workout, ex, cycle, plain) {
   if (held || plain < was - 0.05 || rpWeek(run, date).hard <= week) return plain;
   return Math.max(plain, plan(n + 1));
 }
-function renderRpAuto(workout, ex, cycle, lb) {
-  const last = lastLoggedLoad(workout.id, ex.id, cycle), up = last && lb !== null ? lb - last.weight : 0;
-  return up > 0.05 ? `<div class="phase-cal-note rp-auto">Up ${fmt(lbToDisplay(up), 1)} ${weightUnitLabel()} from last time.</div>` : '';
-}
-
 // ---- Starting weights for a block ----
 // From what you last did: weight, reps and reps in reserve give an estimate of your max, and the block's reps and week 1
 // RIR turn that back into a weight. High-rep and metabolite sessions estimate badly, so a recent ordinary one is used first.

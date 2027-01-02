@@ -195,6 +195,19 @@ function weeks531(plan) {
   return out;
 }
 
+// Where this week falls in its cycle, drawn like GZCL's stages: 5 3 1, then D for the deload that follows the leaders or
+// T for the training max test that follows the anchors. Templates with their own weeks are numbered instead.
+function renderWeeks531(s) {
+  const wks = weeks531(s.plan), end = s.week.kind !== 'work';
+  let at = s.pos;
+  while (at > 0 && wks[at].kind !== 'work') at--;
+  const first = at - (wks[at].step || 0), own = MAIN_TYPES_531[s.plan.blocks[wks[at].block].main].sets;
+  const test = (wks.slice(at).find(x => x.kind !== 'work') || {}).kind === 'test', day = { A: '5', B: '3', C: '1' };
+  const marks = [0, 1, 2].map(i => [own ? String(i + 1) : day[wks[first + i].wk], !end && at === first + i]).concat([[test && s.week.kind !== 'light' ? 'T' : 'D', end]]);
+  const say = end ? s.week.label : s.week.label.split('\u00b7').pop().trim();
+  return `<div class="plate-row plate-row-531" role="img" aria-label="This week: ${say}">${marks.map(([t, on]) => `<div class="plate ${on ? 'active' : ''}">${t}</div>`).join('')}</div>`;
+}
+
 // ---- Training maxes ----
 function est531(weightLb, reps) {
   const w = Number(weightLb) || 0, r = Number(reps) || 0;
@@ -602,13 +615,14 @@ function render531Block(workout, cycle, log, ex) {
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, ex.id, `<div>
           <div class="tname">${escapeHtml(ex.name || 'No lift picked')} ${missMark531(misses, logKey(cycle, workout.id))}</div>
-          <div class="tmove">5/3/1${muscleTag531(ex)}</div></div>`, tally, p.total)}
+          <div class="tmove">5/3/1${muscleTag531(ex)}</div></div>
+          ${renderWeeks531(s)}`, tally, p.total)}
       </div>
       ${exBlockCollapsed(workout.id, ex.id) ? '' : `
       <div class="tier-body">
         ${ex.liftId ? renderCuesRow('lift:' + ex.liftId) : ''}
         <div class="target-line"><span class="tv">${s.week.label}</span>${deload ? ' <span class="deload-flag">DELOAD</span>' : ` &middot; week ${s.pos + 1} of ${s.count}`}${
-          s.tm !== null ? ` &middot; training max <span class="tv">${fmtWeight(s.tm)} ${unit}</span>` : ''}</div>
+          s.tm !== null ? ` &middot; training max <span class="tv">${fmtWeight(s.tm)} ${unit}</span>${prev ? weightMark(s.tm, tm531Lb(ex.liftId, prev.log.date)) : ''}` : ''}</div>
         ${s.week.held ? `<div class="note-531">${s.week.held} waits until after the deload.</div>` : ''}
         ${s.week.kind === 'test' ? `<div class="note-531">Aim for ${testReps531(ex.liftId)} good reps at 100%. Fewer means the training max is too heavy.</div>` : ''}
         ${missed && !(suggest531(workout, ex, cycle) || {}).deltaLb ? `<div class="note-531 miss-note-531">Required reps missed in ${missed} session${missed === 1 ? '' : 's'}. You can lower the training max once this cycle is done.</div>` : ''}

@@ -104,6 +104,23 @@ function rpTargets(workout, cycle, log, ex) {
   }
   return out;
 }
+// What the last full session of this exercise asked for and lifted, for the arrows. Deloads, light sessions and days it
+// was swapped for something else don't count. Empty on a deload or light session: those are meant to be different.
+function rpLastTargets(workout, cycle, log, ex) {
+  const none = { lb: null, sets: null, rir: null };
+  const lift = run => (rpOwn(run && run.rp, ex.id) || {}).swap || ex.liftId;
+  if (workoutDeloadState(cycle, workout.id).on || ((log.rp || {}).light || []).includes(ex.muscle)) return none;
+  const now = lift(rpRunFor(workout, log.date || todayStr()));
+  for (let c = cycle - 1; c >= 1; c--) {
+    const was = progressionLogFor(c, workout.id);
+    if (!was || ((was.rp || {}).light || []).includes(ex.muscle)) continue;
+    const run = rpRunFor(workout, was.date), entry = lift(run) === now ? rpEntryOf(run, was, ex) : null;
+    if (!entry || !countLoggedSets(entry)) continue;
+    const t = rpTargets(workout, c, was, ex);
+    return { lb: rpFirstLoad(entry) || null, sets: t.sets, rir: t.rir };
+  }
+  return none;
+}
 function rpMuscles(workout) { return [...new Set(workout.exercises.map(e => e.muscle).filter(Boolean))]; }
 
 // ---- How it went: filled in from your sets, yours to change ----

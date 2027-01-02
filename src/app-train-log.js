@@ -491,6 +491,8 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
     for (let i = 1; i < entry.sets.length; i++) entry.sets[i].weight = anchorW;
   }
 
+  const was = rpLastTargets(workout, cycle, log, ex), setsMark = changeMark(tSets, was.sets);
+  const load = !needsSeed && (ex.resType || 'weight') === 'weight' ? `<span class="tv">${fmtWeight(topLb)} ${weightUnitLabel()}</span>${weightMark(baseLb, was.lb)} &middot; ` : '';
   const mColor = muscleColor(ex.muscle);
   const setTypeInfo = RP_SET_TYPES[ex.setType] || RP_SET_TYPES.straight;
   const isBand = ex.resType === 'band';
@@ -574,13 +576,12 @@ function renderRpExerciseBlock(workout, cycle, log, ex) {
         ${needsSeed && !isBand && !isBW && !isRing && !isHold && !isNeg
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">First time logging this — enter your working weight for Set 1; the rest will match it.</div>`
           : isHold
-          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
+          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${holdTargetSec(ex)}s hold</span>${setsMark}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''} &middot; <span style="color:var(--text-faint);">&#9654; runs a 3-2-1, then counts down</span></div>`
           : isNeg
-          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span> &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
-          : SET_TYPE_NOTE[ex.setType] ? targetLineRp(ex, { sets: tSets, lo: tRepMin, hi: tRepMax, done: entry.sets }, rp.rir, tallyGoal, dl.on ? ' <span class="deload-flag">DELOAD</span>' : rp.light ? ' <span class="deload-flag">LIGHT</span>' : '')
-          : `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(rp.rir,1)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
+          ? `<div class="target-line">Target: <span class="tv">${tSets}&times;${tRepMin}-${tRepMax} negatives</span>${setsMark} &middot; ${negativeTargetSec(ex)}s down each${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>`
+          : SET_TYPE_NOTE[ex.setType] ? targetLineRp(ex, { sets: tSets, lo: tRepMin, hi: tRepMax, done: entry.sets }, rp.rir, tallyGoal, dl.on ? ' <span class="deload-flag">DELOAD</span>' : rp.light ? ' <span class="deload-flag">LIGHT</span>' : '', was, load)
+          : `<div class="target-line">Target: ${load}<span class="tv">${tSets}${setsMark}&times;${tRepMin}-${tRepMax}</span> @ RIR ${fmt(rp.rir,1)}${changeMark(rp.rir, was.rir)}${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${
               dl.on && rp.run && rpBlockKey(rp.run) === 'rest' ? '' : dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${rp.sets}&times;${rp.fullMin}-${rp.fullMax}</span>` : rp.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`}
-        ${dl.on || rp.light || !rpAutoOn(rp.run, ex) ? '' : renderRpAuto(workout, ex, cycle, baseLb)}
         <div class="set-row-rp" style="margin-bottom:8px; opacity:.6;">
           <div></div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isBand ? 'BAND' : isRing ? 'NOTCH' : 'WEIGHT'}${isBand ? ` <button class="link-btn" onclick="toggleBandEditor('${entryKey}')">${UI.bandEditorFor === entryKey ? 'done' : 'edit'}</button>` : ''}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'SEC' : 'REPS'}</div><div style="font-size:10px;color:var(--text-faint); font-weight:700;">${isHold ? 'TIMER' : 'RIR'}</div><div></div>
         </div>
@@ -1147,7 +1148,7 @@ function renderTierBlock(workout, cycle, log, tierKey, liftId) {
         ${renderCuesRow('lift:' + liftId)}
         ${needsReset
           ? `<div class="target-line" style="color:var(--reset-text); font-weight:600;">Reset triggered — missed Stage 3 last time. Enter a fresh working weight for Set 1; the rest will match it, and next time starts from it. Back to Stage 1: ${stageDef.sets}&times;${stageDef.reps}${stageDef.amrapLast ? ' (last set AMRAP)' : ''}</div>`
-          : `<div class="target-line">Target: <span class="tv">${fmtWeight(targetLb)} ${weightUnitLabel()}</span> &middot; ${tSets}&times;${tReps}${(stageDef.amrapLast && !dl.on) ? ' (last set AMRAP)' : ''}${stageDef.testNote ? ' &mdash; ' + stageDef.testNote : ''}${
+          : `<div class="target-line">Target: <span class="tv">${fmtWeight(targetLb)} ${weightUnitLabel()}</span>${dl.on ? '' : weightMark(targetLb, (lastLoggedLoad(workout.id, entryKey, cycle) || { weight: null }).weight)} &middot; ${tSets}&times;${tReps}${(stageDef.amrapLast && !dl.on) ? ' (last set AMRAP)' : ''}${stageDef.testNote ? ' &mdash; ' + stageDef.testNote : ''}${
               dl.on ? ` <span class="deload-flag">DELOAD</span> <span style="color:var(--text-faint); font-weight:500;">was ${fmtWeight(baseTargetLb)} &middot; ${stageDef.sets}&times;${stageDef.reps}</span>` : ''}</div>`
         }
         <div class="set-row" style="margin-bottom:8px; opacity:.6;">

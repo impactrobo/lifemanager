@@ -379,6 +379,10 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **What changed since last time, and 5/3/1 week icons.** In the workout log a small grey arrow sits beside a target weight,
+  set count, RIR or training max that moved since the last full session (`changeMark()`, `rpLastTargets()`). Deloads, light
+  sessions and swapped days don't count as last time. 5/3/1 lifts show 5 3 1 D like GZCL's stages (`renderWeeks531()`):
+  T instead of D when a training max test comes next, 1 2 3 when a template has its own weeks.
 - **RP blocks and automatic weight increases (2027-01-01).** Hypertrophy twice, then Metabolite, then Resensitization or
   Active rest, each its own run with the next one filled in. Weights go up by themselves each week.
   Metabolite and Resensitization start with a screen to adjust sets, reps and lifts, and sets show by rep range

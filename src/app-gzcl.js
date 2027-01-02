@@ -293,7 +293,7 @@ function renderGzBlock(w, cycle, log, ex) {
           ${P.stages && P.stages[ex.gz.s] ? `<div class="plate-row">${[0, 1, 2].map(k => `<div class="plate ${k === t.stage ? 'active' : ''}">${k + 1}</div>`).join('')}</div>` : ''}`, entry, n)}</div>
       ${exBlockCollapsed(w.id, ex.id) ? '' : `<div class="tier-body">
         ${renderCuesRow('ex:' + w.id + ':' + ex.id)}
-        <div class="target-line">Target: <span class="tv">${gzRowsText(t.rows)}</span>${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${t.dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>
+        <div class="target-line">Target: ${t.lb && !t.dl.on && res === 'weight' && !t.rows.some(r => r.pct || r.k === 'rm') ? `<span class="tv">${fmtWeight(t.lb)} ${unit}</span>${weightMark(t.lb, last ? Number(last.sets[0].weight) || null : null)} &middot; ` : ''}<span class="tv">${gzRowsText(t.rows)}</span>${ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : ''}${t.dl.on ? ' <span class="deload-flag">DELOAD</span>' : ''}</div>
         ${notes.map(x => `<div class="note-531">${x}</div>`).join('')}
         ${last && !t.rows.some(r => r.pct) ? `<div class="target-line">Last time (${last.date}): <b class="mono">${last.sets.map(s => s.reps).join(', ')}</b>${Number(last.sets[0].weight) ? ` at ${res === 'weight' ? fmtWeight(last.sets[0].weight) + ' ' + unit : escapeHtml(String(last.sets[0].weight))}` : ''}</div>` : ''}
         ${needMax && gzMaxLift(ex) ? renderGzMaxEditor(gzMaxLift(ex), gzBase(ex)) : ''}

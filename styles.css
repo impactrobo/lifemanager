@@ -411,6 +411,8 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
   display: flex; align-items: center; justify-content: center; font-family: var(--font-mono);
   font-size: 12px; font-weight: 700; color: var(--text-dim); background: var(--surface2);
 }
+.plate-row-531 { gap: 4px; }
+.plate-row-531 .plate { width: 22px; height: 22px; border-width: 1.5px; font-size: 11px; }
 .plate.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* ---------- Tier block (in workout log) ---------- */
@@ -526,6 +528,8 @@ select { -webkit-appearance: none; appearance: none; background-image: linear-gr
 .set-row-rp input { text-align: center; }
 /* Last time's reps at this weight. Out of flow, over the reps column, so the row's grid is untouched. */
 .set-row, .set-row-rp { position: relative; }
+/* What moved since last time, beside the number that moved. Grey like the one below, a touch brighter because it's so small. */
+.chg { margin-left: 2px; font-family: var(--font-mono); font-size: 12px; font-weight: 400; color: var(--text-dim); white-space: nowrap; }
 .last-reps { position: absolute; grid-column: 3 / 4; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
 .last-total { font-size: 12px; color: var(--text-faint); margin: 2px 0 8px; }
 .set-row .setnum { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); text-align: center; }
@@ -4238,7 +4242,6 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-seq { list-style: none; margin: 4px 0 8px; padding: 0; border-left: 2px solid var(--accent); }
 .rp-seq li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0 5px 10px; font-size: 13px; }
 .rp-seq span { color: var(--text-dim); }
-.rp-auto { margin: -2px 0 8px; }
 .rp-setup { border-top: 1px solid var(--border-soft); padding: 4px 0 8px; }
 .rp-setup-ex { padding: 6px 0; }
 .rp-setup-ex small { display: block; color: var(--text-dim); font-size: 11px; }
