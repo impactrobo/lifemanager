@@ -4001,6 +4001,9 @@ textarea.tmpl-input { line-height: 1.5; }
 .pbar-legend-r { margin-left: auto; }
 .pbar-key { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-left: 6px; }
 .pbar-key-t { background: #f08a24; margin-left: 0; }
+.pbar-key-p { background: #5aa9e6; margin-left: 0; }
+.pbar-program { background: #5aa9e6; }
+.pbar-row-program { height: 22px; border-bottom: 1px solid var(--border); }
 .pbar-key-n { background: #2fb87a; }
 .pbar-track { position: relative; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface2, var(--surface)); }
 .pbar-row { position: relative; height: 26px; }
@@ -4302,6 +4305,9 @@ button.day-total { min-height: 32px; cursor: pointer; }
 .meal-sum { margin: 12px 0; font-size: 12px; color: var(--text-dim); }
 .meal-sum b { margin-right: 6px; font-size: 14px; color: var(--text); }
 .meal-keep { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; }
+
+/* ---------- Programs in a phase (app-phase-runs.js) ---------- */
+.phase-run > b em { display: block; margin-top: 3px; }
 
 /* ---------- Builder (app-builder.js, app-meal-plans.js) ---------- */
 .builder-nav { display: flex; gap: 10px; margin: 14px 0 6px; }

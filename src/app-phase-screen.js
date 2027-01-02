@@ -284,9 +284,11 @@ function shiftProgramStart(p, newStart) {
   datedPrograms().forEach(o => {
     if (o === p || o.startDate <= old || o.startDate <= today) return;
     o.startDate = shiftDate(o.startDate, delta);
+    shiftRunsOfPhase(o.id, delta);
     if (o.targetDate) o.targetDate = shiftDate(o.targetDate, delta);
   });
   p.startDate = newStart;
+  shiftRunsOfPhase(p.id, delta);
   if (p.targetDate) p.targetDate = shiftDate(p.targetDate, delta);
   delete STATE.settings.outOfPhaseUntil;
   return delta;
@@ -315,7 +317,8 @@ function endActivePhase() {
   const today = todayStr();
   if (!p || runningPhaseIsOver()) return;
   if (p.startDate >= today) { showToast('It started today \u2014 delete it instead'); return; }
-  showConfirm(`End \u201c${p.name}\u201d? It moves to PAST with everything logged in it. From today, calories hold at maintenance until you start another Phase.`, () => {
+  showConfirm(`End \u201c${p.name}\u201d? It moves to PAST with everything logged in it. From today, calories hold at maintenance until you start another Phase.${waitingRunsNote(p.id)}`, () => {
+    dropWaitingRuns(p.id);
     p.endedOn = shiftDate(today, -1);
     delete STATE.settings.outOfPhaseUntil;
     VIEW.phaseViewId = null;
@@ -353,8 +356,9 @@ function deleteProgram(id) {
   const running = programIsRunning(p) && !p.endedOn;   // an ENDED Phase keeps its record
   if (p.startDate && p.startDate <= todayStr() && !running) { showToast('A finished Phase stays on record'); return; }
   showConfirm(running
-    ? `Delete \u201c${p.name}\u201d, the Phase you're in? Its plan, blocks and targets are gone for good. Logged workouts, weigh-ins and food stay.`
-    : `Delete \u201c${p.name}\u201d and all its blocks?`, () => {
+    ? `Delete \u201c${p.name}\u201d, the Phase you're in? Its plan, blocks and targets are gone for good. Logged workouts, weigh-ins and food stay.${waitingRunsNote(id)}`
+    : `Delete \u201c${p.name}\u201d and all its blocks?${waitingRunsNote(id)}`, () => {
+    dropWaitingRuns(id);
     STATE.programs = STATE.programs.filter(x => x !== p);
     VIEW.phaseViewId = null;
     saveState(); render();
@@ -647,7 +651,8 @@ function renderTrack(title, track, timeline, program) {
   const live = program === activeProgram() ? timeline.filter(e => e.state !== 'past') : timeline;
   const done = timeline.length - live.length;
   const left = program ? trackWeeksLeft(program, track) : null;
-  const gap = left == null || left === 0 ? ''
+  const byProgram = track === 'training' && !timeline.length && phaseRuns(program).length > 0;   // no block needed
+  const gap = left == null || left === 0 || byProgram ? ''
     : left > 0 ? `<div class="track-gap">${left} week${left === 1 ? '' : 's'} of this Phase not planned yet${track === 'nutrition' ? ' \u2014 calories at maintenance there' : ' \u2014 the last plan carries on there'}.</div>`
     : `<div class="track-gap track-over">These blocks run ${-left} week${left === -1 ? '' : 's'} past the end of the Phase.</div>`;
   const pid = program ? program.id : '';
@@ -663,7 +668,7 @@ function renderTrack(title, track, timeline, program) {
       </div>
     </div>
     ${done ? `<div class="phase-cal-note" style="margin:0 0 6px;">${done} finished block${done === 1 ? '' : 's'} earlier in this Phase.</div>` : ''}
-    <div class="block-track">${live.map(renderBlockCard).join('') || `<div class="track-empty">No ${track} blocks yet. + BLOCK adds one${program && Number(program.weeks) > 0 ? ' covering the rest of the Phase' : ''}.</div>`}</div>
+    <div class="block-track">${live.map(renderBlockCard).join('') || (byProgram ? '<div class="track-empty">None needed: your programs cover the training. Add a block for a deload, a retest or workouts of your own.</div>' : `<div class="track-empty">No ${track} blocks yet. + BLOCK adds one${program && Number(program.weeks) > 0 ? ' covering the rest of the Phase' : ''}.</div>`)}</div>
     ${gap}`;
 }
 function renderCurrentPhaseTab() {
@@ -723,10 +728,12 @@ function renderCurrentPhaseTab() {
     </div>
     ${renderPhaseBar(p)}
     ${renderTrack('NUTRITION', 'nutrition', nTl, p)}
-    ${renderTrack('TRAINING', 'training', tTl, p)}
+    ${renderPhasePrograms(p)}
+    ${renderTrack('TRAINING BLOCKS', 'training', tTl, p)}
     ${!isViewingPlanned && started ? `<div class="subtle-label" style="margin:24px 0 6px;">SO FAR</div>${renderProgramSummary(p, { overallTitle: 'This Phase so far' })}` : ''}
     ${isViewingPlanned ? '' : renderUpNext(upcoming, p)}
     ${renderBlockEditorModal()}
+    ${renderPhaseAddRun()}
     ${renderNewPhaseModal()}`;
 }
 function renderUpNext(list, current) {

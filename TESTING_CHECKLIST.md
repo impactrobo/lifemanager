@@ -1250,6 +1250,10 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + meal: with the keyboard open you can still search, pick a food and reach ADD TO TODAY.
 - [ ] Tick a meal on one device with Cloud Sync on: it shows ticked on the other.
 
+## Programs in a phase (2027-01-02)
+- [ ] PHASES → + PROGRAM: pick one, start it, and check WEEK shows its workouts from the right day
+- [ ] The start form in the sheet scrolls and its date box fits on your iPhone
+
 ## BUILDER (2027-01-02)
 - [ ] The four buttons at the top are easy to hit, and MEAL PLANS isn't cut off on your iPhone
 - [ ] + NEW → pick something → the sheet closes and the new item opens; ‹ goes back to the list (or the program it's in)

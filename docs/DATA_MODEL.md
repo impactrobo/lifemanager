@@ -206,7 +206,7 @@ STATE = {
     ...        // measured SINCE the goal started; the lifetime best shows alongside as context.
                // No projection: strength and cardio move in steps and stalls
   ],
-  programRuns: [ { id, programId, startDate, weeks /* null = ongoing */, deload, fresh /* weeks restart */, replacesPhase,   // app-program-runs.js
+  programRuns: [ { id, programId, startDate, weeks /* null = ongoing */, deload, fresh /* weeks restart */, replacesPhase, phaseId /* the Phase it started in; moves with it */,   // app-program-runs.js
     orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */,
     // A 5/3/1 accessory (assist: 'push'|'pull'|'core') with planned: true has a sets x repMin-repMax scheme.
     rp: { goal, comeback, pushes, deloadFrom, start: { exId: n },                                  // RP programs (app-rp-program.js)

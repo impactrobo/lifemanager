@@ -160,6 +160,7 @@ function defaultTransientUi() {
     builderNew: null,                      // Builder's + NEW sheet (app-builder.js)
     addWorkoutOn: null, mealSheet: null,   // the WEEK screen's + sheets (app-week.js)
     daySheet: null, daySheetForm: null, daySheetSwap: null,   // the Daily screen's day sheet (app-day-off.js)
+    phaseAddRun: null,              // phase id while its + PROGRAM sheet is open (app-phase-runs.js)
     newPhaseOpen: false,            // the NEW PHASE sheet (app-phase-screen.js)                // the Phases-screen block editor (app-phase-screen.js)
   };
 }

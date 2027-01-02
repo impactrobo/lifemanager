@@ -13,7 +13,8 @@ const PHASE_BAR_OPEN_PAD_WEEKS = 4;
 function phaseBarSpanDays(p) {
   const fixed = Number(p.weeks) > 0 ? Number(p.weeks) * 7 : null;
   const trackDays = (key) => programTrackTimeline(p, key).reduce((n, e) => n + (e.weeks || 0) * 7, Math.max(0, Number(p[key] && p[key].offsetDays) || 0));
-  const used = Math.max(trackDays('training'), trackDays('nutrition'));
+  const runDays = phaseRuns(p).filter(x => x.end !== WP_NO_END).map(x => daysBetween(p.startDate, x.end) + 1);
+  const used = Math.max(trackDays('training'), trackDays('nutrition'), ...runDays);
   if (fixed) return { span: Math.max(fixed, used), phaseDays: fixed };
   return { span: Math.max(7, used) + PHASE_BAR_OPEN_PAD_WEEKS * 7, phaseDays: null };
 }
@@ -45,12 +46,14 @@ function renderPhaseBar(p, opts) {
   const every = weeks <= 12 ? 2 : weeks <= 26 ? 4 : 8;
   const ticks = [];
   for (let w = 0; w <= weeks; w += every) ticks.push(`<span style="left:${Math.min(100, w * 7 / span * 100)}%;">${w}</span>`);
+  const runs = renderPhaseBarRuns(p, span);
   const overrun = phaseDays != null && span > phaseDays;
   return `<div class="pbar${o.compact ? ' pbar-compact' : ''}" aria-label="Blocks across the Phase">
-    ${o.compact ? '' : `<div class="pbar-legend"><span class="pbar-key pbar-key-t"></span>TRAINING <span class="pbar-key pbar-key-n"></span>NUTRITION
+    ${o.compact ? '' : `<div class="pbar-legend">${runs ? '<span class="pbar-key pbar-key-p"></span>PROGRAMS' : ''} <span class="pbar-key pbar-key-t"></span>TRAINING <span class="pbar-key pbar-key-n"></span>NUTRITION
       <span class="pbar-legend-r">${phaseDays != null ? `${Number(p.weeks)} wk Phase` : 'open-ended Phase'}</span></div>`}
     <div class="pbar-track">
-      ${renderPhaseBarRow(p, 'training', span, phaseDays, o.highlight)}
+      ${o.compact ? '' : runs}
+      ${runs && !p.training.blocks.length ? '' : renderPhaseBarRow(p, 'training', span, phaseDays, o.highlight)}
       ${renderPhaseBarRow(p, 'nutrition', span, phaseDays, o.highlight)}
       ${phaseDays != null ? `<div class="pbar-end" style="left:${phaseDays / span * 100}%;" title="Phase ends"></div>` : ''}
       ${overrun ? `<div class="pbar-over" style="left:${phaseDays / span * 100}%; width:${(span - phaseDays) / span * 100}%;"></div>` : ''}
