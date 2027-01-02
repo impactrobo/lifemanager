@@ -20,27 +20,13 @@
    as a delete button next to a red accent. It's pulled toward crimson so it
    never reads as "the accent, but bigger".
 
-   ---- The four scene layers ----
-   body::after   (z -3)  the bokeh field, drifting                 translate
-   #app::after   (z -2)  the warm pool the ring floats in          parallax
-   #app::before  (z -1)  the ring itself, spinning + drop-shadowed parallax
-   panel stripes         the horizontal fill inside the inset border
-   All four are spoken for. The #app pair lives inside #app's own stacking
-   context, so both sit above the body layer and below the app content however
-   they order against each other; the pool has to land UNDER the ring and OVER
-   the bokeh, which is what the -2/-1 split buys. Everything is `position: fixed`
-   rather than background-attachment, which is broken on iOS Safari.
-
-   ---- Why the ring uses `translate` and `rotate`, not `transform` ----
-   The spin animates `rotate` and fx.ts writes `--hg-px`/`--hg-py` into
-   `translate`. These are separate CSS properties that compose, so neither
-   clobbers the other — a single `transform` would have to carry both, and the
-   animation would win every frame. The fallbacks are `0px`, so with no JS at all
-   (or over `file://`, where ES modules can't be imported) the ring still hangs
-   there and still spins; only the drift is missing. Never make it depend on the
-   module. `rotate: y` with no perspective on the parent is an ORTHOGRAPHIC spin,
-   which is exactly what a 2D ring sprite does — and it keeps #app free of a
-   `perspective` that would apply to every transformed thing inside it.
+   ---- The scene layers ----
+   body::after    (z -3)  the bokeh field, drifting                 translate
+   the fx canvas  (z 0)   the gold ring, in 3D — see fx.ts
+   #app::before           a still of that ring, when it isn't running
+   panel stripes          the horizontal fill inside the inset border
+   Everything is `position: fixed` rather than background-attachment, which is
+   broken on iOS Safari.
 
    External aesthetic — lazily loaded, everything scoped under
    [data-aesthetic="hedge"]. Fonts @imported here rather than added to the shared
@@ -177,52 +163,16 @@
 [data-aesthetic="hedge"] #app { position: relative; z-index: 1; }
 
 /* ---------- The ring (ref 10) ----------
-   Hung off the right edge with its centre about three-quarters of the way in,
-   below the sticky topbar so it appears to come out from behind the bar rather
-   than being cut off by it. `right` is negative on purpose: the ring is wider
-   than the margin beside the reading column, so the only way to keep its centre
-   in frame at 390px is to hang its outer edge off the viewport.
-
-   The shadow is a `drop-shadow()` filter rather than a second element: it follows
-   the ring's actual alpha, hole included, and it foreshortens WITH the spin,
-   which a static ellipse underneath could never do.
-
-   Held down to 0.5 opacity deliberately — at full strength a spinning gold object
-   directly behind body copy is impossible to read past. */
+   fx.ts draws the real one: a 3D gold ring turning top right, on its own canvas. This is a still of
+   it in the same place, for reduced motion or when WebGL isn't available; <html data-fx3d> is only
+   there while the 3D one is being drawn. */
 [data-aesthetic="hedge"] #app::before {
   content: '';
   position: fixed; z-index: -1; pointer-events: none;
-  right: -72px; top: 96px; width: 300px; height: 300px;
-  background: url('ring.svg') center / contain no-repeat;
-  opacity: 0.5;
-  filter: drop-shadow(9px 14px 10px rgba(0, 0, 0, 0.6));
-  translate: var(--hg-px, 0px) var(--hg-py, 0px);
-  animation: hg-spin 7s linear infinite;
-  will-change: rotate, translate;
+  right: -14px; top: 40px; width: 250px; height: 250px;
+  background: url('ring.webp') center / contain no-repeat;
 }
-@keyframes hg-spin {
-  from { rotate: y 0turn; }
-  to   { rotate: y 1turn; }
-}
-
-/* The warm pool the ring floats in — light bouncing off it onto the backdrop.
-   z-index -2 against the ring's -1: both sit inside #app's stacking context, so
-   they order against each other while both stay above the bokeh and below the
-   app's content. Parallaxes at 45% of the ring's travel because it's painted on
-   the far wall and nearer things move more; matching the rates would glue the
-   light to the ring and kill the depth. Gold rather than var(--accent): ring.svg's
-   own gold can't be recoloured through url(), so an accent-tinted pool would put
-   a blue or pink light under a gold ring. */
-[data-aesthetic="hedge"] #app::after {
-  content: '';
-  position: fixed; z-index: -2; pointer-events: none;
-  right: -120px; top: 40px; width: 400px; height: 420px;
-  background-image:
-    radial-gradient(46% 40% at 52% 50%, rgba(255, 200, 80, 0.16) 0%, rgba(255, 200, 80, 0) 72%),
-    radial-gradient(30% 24% at 58% 66%, rgba(255, 170, 40, 0.13) 0%, rgba(255, 170, 40, 0) 74%);
-  translate: calc(var(--hg-px, 0px) * 0.45) calc(var(--hg-py, 0px) * 0.45);
-  will-change: translate;
-}
+[data-aesthetic="hedge"][data-fx3d] #app::before { display: none; }
 
 /* ---------- Sticker panels ---------- */
 [data-aesthetic="hedge"] .panel,
@@ -486,6 +436,5 @@
    and never leaves a layer parked somewhere it can't be seen. The ring's parallax
    is stopped inside fx.ts as well: it never starts the rAF loop. */
 @media (prefers-reduced-motion: reduce) {
-  [data-aesthetic="hedge"] body::after,
-  [data-aesthetic="hedge"] #app::before { animation: none; }
+  [data-aesthetic="hedge"] body::after { animation: none; }
 }

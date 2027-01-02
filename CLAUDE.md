@@ -144,6 +144,11 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
 - ES modules can't load over `file://`, so the module is inert in the `file://`-based tests
   (the import failure is caught and the theme still renders). FX tests must serve over HTTP.
 
+**One real 3D object behind the app** (Hedge's ring, Runic's sword): build it on
+`aesthetics/shared/gl.ts`, which owns the WebGL setup, the loop, lost contexts and cleanup; the
+theme's `fx.ts` supplies a mesh, a `shade()` function and a pose. Ship a still `.webp` of it on
+`#app::before`, hidden by `[data-fx3d]`, for reduced motion and no WebGL.
+
 Themes that draw their own artwork keep the script beside it (`aesthetics/<key>/art.gen.js`, seeded;
 run it with node and commit the SVGs).
 

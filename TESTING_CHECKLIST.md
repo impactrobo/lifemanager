@@ -1264,3 +1264,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] In daylight, small grey text is readable in all four
 - [ ] The moving parts (rain, petals, screen band, falling drop) aren't distracting while logging a workout
 - [ ] Millennium Disco: the mirrorball turns smoothly and the page still scrolls smoothly under it
+- [ ] Hedge ring and Runic sword: they turn smoothly, scrolling stays smooth, and they come back after the app has been in the background a while

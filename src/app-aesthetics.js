@@ -342,15 +342,11 @@ const AESTHETICS = {
   metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', external: true, fx: true },
   // fx.js draws the turning mirrorball; the rest of the motion is CSS. ball.svg stands in without it.
   millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true, fx: true },
-  // Second ambient FX module (after Metalheart): fx.js draws nothing, it only writes
-  // --rn-px/--rn-py so theme.css can parallax the sword. The sword still hangs there without
-  // it — see aesthetics/runic/fx.ts.
+  // fx.js draws the sword in 3D (WebGL, via aesthetics/shared/gl.js); sword.webp stands in without it.
   runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — oak panels, silver filigree, and a rune-lit blade in the dark.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the CHARACTER picker swaps the whole
-  // palette to whoever you picked. Fifth ambient FX module: fx.js draws nothing, it writes one
-  // offset pair --hg-px/--hg-py into the ring's `translate` while the spin stays a CSS
-  // animation on `rotate`, so the ring still hangs and still turns with the module absent —
-  // see aesthetics/hedge/fx.ts.
+  // palette to whoever you picked. fx.js draws the gold ring in 3D
+  // (WebGL, via aesthetics/shared/gl.js); ring.webp stands in without it.
   hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the whole
   // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous

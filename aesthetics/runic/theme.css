@@ -16,18 +16,14 @@
    Surfaces are all DARK with light text, so none of the scoped light/dark token
    inversion documented in Y2K's header applies here.
 
-   ---- The four backdrop layers ----
-   body::after   (z -2)  slate wash + grain + carved runes + vignette   static
-   body::before  (z -1)  the runes igniting, phase by phase             opacity
-   #app::after   (z -2)  the sword's cast glow on the wall              parallax
-   #app::before  (z -1)  the sword                                      parallax
-   All four are spoken for now. The -2/-1 split is load-bearing in both pairs: two
-   pseudo-elements at the SAME z-index paint in tree order, so an opaque ::after
-   would bury ::before, and the sword's glow has to land under the blade and over
-   the runes. Everything is `position: fixed` rather than background-attachment,
-   which is broken on iOS Safari. The #app pair is hosted inside #app's own
-   stacking context, so both sit above the body layers and below the app content
-   however they order against each other.
+   ---- The backdrop layers ----
+   body::after    (z -2)  stone.webp + carved runes + vignette      static
+   body::before   (z -1)  the runes igniting, phase by phase        opacity
+   the fx canvas  (z 0)   the sword, in 3D — see fx.ts
+   #app::before           a still of that sword, when it isn't running
+   Everything is `position: fixed` rather than background-attachment, which is
+   broken on iOS Safari. stone.webp is baked by stone.gen.js and repeats on the
+   same 640px tile as the runes.
 
    ---- Sequential rune ignition ----
    One element does all three phases. The obvious build — a lit layer per phase,
@@ -44,14 +40,6 @@
    the layout there and re-run, never the SVGs by hand, or they drift apart and
    the mismatch shows as double-vision. The tile size and background-position of
    the carved layer and the ignite layer must always match too (640px, 0 0).
-
-   ---- The sword ----
-   aesthetics/runic/fx.ts writes --rn-px / --rn-py and nothing else. The
-   translate3d() below falls back to 0px, so the sword still hangs there — just
-   still — with no JS at all, on a file:// page where ES modules cannot be
-   imported, or before the lazy import lands. Never make it depend on those.
-   Runes deliberately do NOT parallax: they are carved into the wall, and having
-   the lit layer drift off its own carving would be an obvious mistake.
 
    External aesthetic — lazily loaded, everything scoped under
    [data-aesthetic="runic"]. Fonts @imported here rather than added to the shared
@@ -95,7 +83,7 @@
   --radius: 4px;   /* carved and joined, not moulded */
 
   /* Silver: fixed, not themed. It's the metalwork on the panel frames, and it has
-     to agree with the steel drawn inside sword.svg — anything referenced by url()
+     to agree with the steel in the sword and the SVGs — anything referenced by url()
      is out of reach of page CSS. (The hashed bands are the exception: they're
      drawn green and lit by a filter — see rn-filigree-glow.) */
   --rn-silver: #c8d2d8;
@@ -128,39 +116,24 @@
 /* ---------- The slate wall ---------- */
 [data-aesthetic="runic"] body { background-color: var(--bg); }
 
-/* Layers paint first-on-top. The left-hand fade is listed ABOVE the carved runes
-   so it wipes them off the left third of the wall, which is where the sword
-   hangs — the brief is runes lining the REST of the background. Doing it with an
-   opaque gradient in --bg rather than a mask keeps the vignette and the stone
-   grain unaffected; a mask applies to the whole element. */
 [data-aesthetic="runic"] body::after {
   content: '';
   position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background-image:
-    radial-gradient(125% 85% at 50% 18%, rgba(0, 0, 0, 0) 34%, rgba(0, 0, 0, 0.78) 100%),
-    linear-gradient(to right, var(--bg) 0%, rgba(0, 0, 0, 0) 26%),
+    radial-gradient(125% 85% at 50% 22%, rgba(0, 0, 0, 0.06) 30%, rgba(0, 0, 0, 0.56) 100%),
     url('runes-carved.svg'),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E"),
-    repeating-linear-gradient(4deg,
-      rgba(255, 255, 255, 0.018) 0 2px, rgba(0, 0, 0, 0.05) 2px 9px),
-    linear-gradient(165deg, #1c2124 0%, #14181a 46%, #0f1214 100%);
-  background-size: auto, auto, 640px 640px, 220px 220px, auto, auto;
-  background-position: center, center, 0 0, 0 0, center, center;
-  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat, no-repeat;
+    url('stone.webp');
+  background-size: auto, 640px 640px, 640px 640px;
+  background-repeat: no-repeat, repeat, repeat;
 }
 
-/* The runes waking. Masked rather than gradient-wiped on the left, because this
-   layer has to stay transparent where nothing is lit — an opaque --bg gradient
-   over it would paint a solid block instead of hiding anything. The mask matches
-   the wipe on the carved layer above so both stop at the same place. */
+/* The runes waking. */
 [data-aesthetic="runic"] body::before {
   content: '';
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-size: 640px 640px;
   background-position: 0 0;
   background-repeat: repeat;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 26%);
-          mask-image: linear-gradient(to right, transparent 0%, #000 26%);
   opacity: 0;
   animation: rn-ignite 15s ease-in-out infinite;
 }
@@ -206,63 +179,24 @@
 
 [data-aesthetic="runic"] #app { position: relative; z-index: 1; }
 
-/* The light the sword throws onto the wall behind it — its cast glow, separate
-   from the halo baked into sword.svg. Two pools: a tall soft one up the blade and
-   a wider brighter one low down where the light gathers.
-
-   z-index -2 against the sword's -1: both live inside #app's stacking context, so
-   they order against each other by z-index and BOTH still sit above the body
-   layers and below the app's content. That ordering is the whole point — the glow
-   has to fall on the rune wall (lighting the carvings it covers) and under the
-   blade, not over it.
-
-   Parallaxes at 45% of the sword's travel. It's painted on the wall, which is
-   further away than the sword, and nearer things move more — matching the rates
-   would glue the light to the blade and kill the depth. fx.ts writes one offset
-   pair; the fraction is applied here with calc().
-
-   Fixed green rather than var(--accent): sword.svg's own glow is baked green and
-   can't be recoloured through url(), so an accent-tinted pool would put a red or
-   blue light under a green blade. */
-[data-aesthetic="runic"] #app::after {
-  content: '';
-  position: fixed; z-index: -2; pointer-events: none;
-  left: -22%; top: 0; width: 420px; height: 100%;
-  background-image:
-    radial-gradient(54% 26% at 50% 78%, rgba(79, 224, 140, 0.26) 0%, rgba(79, 224, 140, 0) 72%),
-    radial-gradient(26% 48% at 50% 40%, rgba(79, 224, 140, 0.17) 0%, rgba(79, 224, 140, 0) 74%);
-  transform: translate3d(calc(var(--rn-px, 0px) * 0.45), calc(var(--rn-py, 0px) * 0.45), 0);
-  will-change: transform;
-}
-
-/* The sword itself, over the left of the room with its centre about a third of
-   the way in, and now running nearly the full height of a phone screen.
-
-   CROPPED BY THE BOX, not by the artwork. The element is shorter than the image
-   (780px against the sword's natural 840px at this width) and the background is
-   anchored to the top, so the bottom of the pommel falls outside the padding box
-   and is simply never painted. The mask fades the last stretch so the cut reads
-   as the blade losing itself in the dark rather than as a clipped image.
-
-   `top` clears the sticky topbar (~52px, z-index 20) so the blade appears to come
-   out from behind the bar rather than being eaten by it. `left` is negative on
-   purpose: at this width the sword is wider than a third of the screen, so the
-   only way to keep its CENTRE a third of the way in is to hang its left edge off
-   the viewport. */
+/* The sword. fx.ts draws the real one in 3D on its own canvas, longer than the screen so neither end
+   looks chopped. This is a still of it in the same place, for reduced motion or when WebGL isn't
+   available; <html data-fx3d> is only there while the 3D one is being drawn. */
 [data-aesthetic="runic"] #app::before {
   content: '';
   position: fixed; z-index: -1; pointer-events: none;
-  left: -5%; top: 26px; width: 300px; height: 780px;
-  background: url('sword.svg') center top / 300px 840px no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
-          mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
-  /* Held down deliberately. At full height the blade is a tall panel of light steel
-     directly behind the reading column, and opacity is the one dial that calms it
-     without giving back any of the scale. */
-  opacity: 0.62;
-  transform: translate3d(var(--rn-px, 0px), var(--rn-py, 0px), 0);
-  will-change: transform;
+  left: 0; top: 0; width: 320px; height: 100%;
+  background: url('sword.webp') left top / auto 100% no-repeat;
 }
+[data-aesthetic="runic"][data-fx3d] #app::before { display: none; }
+
+/* Labels sit straight on the wall, and now and then on bright steel, so they carry their own dark.
+   Anything with a surface of its own switches it back off. */
+[data-aesthetic="runic"] .screen {
+  --rn-halo: 0 0 2px #000, 0 0 3px #000, 0 0 6px #000, 0 0 10px #000, 0 1px 2px #000;
+  text-shadow: var(--rn-halo);
+}
+[data-aesthetic="runic"] :is(.panel, .btn, .entry-card, .note-card, .workout-cell, .cal-cell, .chart-wrap) { text-shadow: none; }
 
 /* ---------- Oak panels, iron-banded, filigree along the foot ---------- */
 [data-aesthetic="runic"] .panel,
@@ -362,11 +296,11 @@
   animation: rn-filigree-glow 15s ease-in-out infinite;
 }
 [data-aesthetic="runic"] .subtle-label {
-  color: color-mix(in srgb, var(--accent) 55%, var(--text-faint));
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
   text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700;
   /* Same reason as .empty-state below: these sit on the wall, not on a panel, and
      the blade passes behind them. */
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+  text-shadow: var(--rn-halo);
 }
 /* Text sitting on the wall rather than on a panel needs its own separation — an
    igniting rune passing behind faint centred text swallows it. */
@@ -429,7 +363,7 @@
   color: #2a0906;
 }
 [data-aesthetic="runic"] .btn-ghost {
-  background: none; border-color: transparent; box-shadow: none; text-shadow: none;
+  background: none; border-color: transparent; box-shadow: none; text-shadow: var(--rn-halo);
   color: var(--text-dim);
 }
 [data-aesthetic="runic"] .subnav button.active,

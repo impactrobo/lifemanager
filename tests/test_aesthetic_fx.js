@@ -58,8 +58,12 @@ async function litPixels(page) {
   return page.evaluate((sel) => {
     const c = document.querySelector(sel);
     if (!c) return -1;
-    const g = c.getContext('2d');
+    // Read through a copy: a WebGL canvas has no 2d context of its own.
+    const copy = document.createElement('canvas');
+    copy.width = c.width; copy.height = c.height;
+    const g = copy.getContext('2d');
     if (!g) return -1;
+    g.drawImage(c, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data;
     let n = 0;
     for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++;
@@ -307,16 +311,20 @@ async function checkAmbientModule(page, key, baseProps) {
     [tscBin, '-p', 'tsconfig.fx.json', '--outDir', tmp, '--rootDir', ROOT],
     { cwd: ROOT, stdio: 'pipe' });
   const stale = [];
-  for (const dir of fs.readdirSync(path.join(ROOT, 'aesthetics'))) {
-    const src = path.join(ROOT, 'aesthetics', dir, 'fx.ts');
-    if (!fs.existsSync(src)) continue;
-    const committed = path.join(ROOT, 'aesthetics', dir, 'fx.js');
-    const fresh = path.join(tmp, 'aesthetics', dir, 'fx.js');
-    if (!fs.existsSync(committed)) { stale.push(`${dir}: fx.js missing (run npm run build:fx)`); continue; }
+  // Every .ts under aesthetics/: each theme's fx.ts, plus the code they share in shared/.
+  const sources = fs.readdirSync(path.join(ROOT, 'aesthetics')).flatMap(d => {
+    const at = path.join(ROOT, 'aesthetics', d);
+    return fs.statSync(at).isDirectory() ? fs.readdirSync(at).filter(f => f.endsWith('.ts')).map(f => d + '/' + f) : [];
+  });
+  for (const rel of sources) {
+    const dir = rel, out = rel.replace(/\.ts$/, '.js');
+    const committed = path.join(ROOT, 'aesthetics', out);
+    const fresh = path.join(tmp, 'aesthetics', out);
+    if (!fs.existsSync(committed)) { stale.push(`${dir}: .js missing (run npm run build:fx)`); continue; }
     if (!fs.existsSync(fresh)) { stale.push(`${dir}: compiler produced no output`); continue; }
     if (fs.readFileSync(committed, 'utf8').replace(/\r\n/g, '\n') !==
         fs.readFileSync(fresh, 'utf8').replace(/\r\n/g, '\n')) {
-      stale.push(`${dir}: committed fx.js is stale vs fx.ts (run npm run build:fx)`);
+      stale.push(`${dir}: committed .js is stale (run npm run build:fx)`);
     }
   }
   fs.rmSync(tmp, { recursive: true, force: true });
