@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+/* ============================================================================
+   Aesthetic: Retro Terminal — a CRT in a dark room. A memory dump crawls up the
+   tube behind everything, panels are bracketed text windows, the bottom bar is a
+   status line, and the glass has scanlines, a rolling band and dark corners.
+
+   MAIN COLOR aesthetic: everything here derives from the swappable tokens, so each
+   phosphor repaints the whole tube. dump.svg is used as a MASK for that reason.
+
+   body::before (z -1)  the dump, tinted, drifting one tile     transform
+   body::after  (z 999) scanlines + corner falloff, over all    static
+   #app::after  (z 998) the rolling refresh band                transform
+   VT323 is only for titles and the bottom bar: it runs small, so it's sized up there and
+   never used for body text.
+   ============================================================================ */
+
+:root[data-aesthetic="terminal"] {
+  --bg: #060a06;
+  --surface: #0d140d;
+  --surface2: #121b12;
+  --border: #234226;
+  --border-soft: #17281a;
+  --text: #4dff7a;
+  --text-dim: #2fae55;
+  --text-faint: #1f6b38;
+  --accent: #39ff6a;
+  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --good: #39ff6a;
+  --good-soft: #0f2415;
+  --bad: #ff5b5b;
+  --bad-soft: #2a1010;
+  --warn: #e8ff5b;
+  --reset-border: #4dff7a;
+  --reset-bg: #16261a;
+  --reset-text: #4dff7a;
+  --myo: #ff5bd6;
+  --goldenrod: #e8ff5b;
+  --savings: #5bd6ff;
+  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
+  --font-head: 'JetBrains Mono', monospace;
+  --font-body: 'JetBrains Mono', monospace;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 0px;
+}
+
+[data-aesthetic="terminal"] body {
+  background: radial-gradient(120% 80% at 50% 40%, color-mix(in srgb, var(--accent) 11%, var(--bg)) 0%, var(--bg) 70%) fixed;
+  background-color: var(--bg);
+}
+[data-aesthetic="terminal"] body::before {
+  content: ''; position: fixed; left: 0; right: 0; top: 0; height: calc(100% + 720px); z-index: -1; pointer-events: none;
+  background: var(--accent); opacity: 0.3;
+  -webkit-mask: url('dump.svg') 50% 0 / 390px 720px; mask: url('dump.svg') 50% 0 / 390px 720px;
+  animation: tt-dump 70s linear infinite; will-change: transform;
+}
+@keyframes tt-dump { to { transform: translate3d(0, -720px, 0); } }
+/* The palettes' own faint step is close to invisible behind scanlines, so lift it off --text-dim. */
+[data-aesthetic="terminal"] body { --text-faint: color-mix(in srgb, var(--text-dim) 84%, var(--bg)); }
+[data-aesthetic="terminal"] #app { position: relative; z-index: 1; }
+[data-aesthetic="terminal"] body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+  background:
+    radial-gradient(135% 105% at 50% 50%, transparent 62%, rgba(0,0,0,0.62) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px);
+}
+[data-aesthetic="terminal"] #app::after {
+  content: ''; position: fixed; left: 0; right: 0; top: -160px; height: 160px; z-index: 998; pointer-events: none;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 11%, transparent) 85%, transparent);
+  animation: tt-roll 8s linear infinite; will-change: transform;
+}
+@keyframes tt-roll { 0%, 20% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(0, calc(100vh + 160px), 0); } }
+
+/* Text with no card behind it gets a halo of the backdrop's own tone. Inherited from .screen, so
+   it needs no list of every bare label; cards and buttons switch it back off for their subtree. */
+[data-aesthetic="terminal"] .screen { text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 9px var(--bg); }
+[data-aesthetic="terminal"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip, .btn, .subnav button, .tag-pill) { text-shadow: none; }
+
+/* ---------- Phosphor lettering ---------- */
+/* The wordmark stays in JetBrains Mono: sized up for VT323, it overran the header buttons whenever
+   the webfont hadn't loaded. */
+[data-aesthetic="terminal"] .topbar .brand { padding: 9px 3px; margin: -9px 0; text-shadow: 0 0 5px var(--accent), 0 0 9px var(--accent); }
+[data-aesthetic="terminal"] .section-title {
+  font-family: 'VT323', 'JetBrains Mono', monospace; font-weight: 400; letter-spacing: 0.04em;
+  text-shadow: 0 0 2px currentColor, 0 0 10px var(--accent), 0 0 22px var(--accent);
+}
+[data-aesthetic="terminal"] .section-title { font-size: 29px; line-height: 1; }
+[data-aesthetic="terminal"] .section-title::before { content: '> '; white-space: pre; color: var(--accent); }
+[data-aesthetic="terminal"] .topbar .brand::after { content: ''; display: inline-block; width: 8px; height: 0.95em; margin-left: 3px; vertical-align: -0.12em; background: var(--accent); animation: tt-blink 1.1s steps(1) infinite; }
+@media (max-width: 380px) { [data-aesthetic="terminal"] .topbar .brand::after { display: none; } } /* no room beside three buttons */
+@keyframes tt-blink { 50% { opacity: 0; } }
+[data-aesthetic="terminal"] .cycle-label,
+[data-aesthetic="terminal"] .wnum { text-shadow: 0 0 6px currentColor; }
+/* Inverse video for anything that labels a block. */
+[data-aesthetic="terminal"] .subtle-label:not(.panel *, .modal-box *, .entry-card *, .note-card *) {
+  display: table; padding: 1px 8px; background: var(--text-dim); color: var(--bg); text-transform: uppercase; text-shadow: none;
+}
+[data-aesthetic="terminal"] .subtle-label:not(.panel *, .modal-box *, .entry-card *, .note-card *) * { color: inherit !important; }
+[data-aesthetic="terminal"] .btn-ghost:not(.panel *, .modal-box *, .entry-card *, .note-card *),
+[data-aesthetic="terminal"] .home-date-line { background: var(--bg); }
+[data-aesthetic="terminal"] .home-date-line { display: table; padding-right: 8px; }
+
+/* ---------- Text windows: a dim frame with bright corner brackets ---------- */
+[data-aesthetic="terminal"] .panel,
+[data-aesthetic="terminal"] .modal-box,
+[data-aesthetic="terminal"] .note-card,
+[data-aesthetic="terminal"] .entry-card,
+[data-aesthetic="terminal"] .workout-cell,
+[data-aesthetic="terminal"] .log-chip {
+  --tt-b: linear-gradient(var(--accent), var(--accent)); --tt-l: 16px;
+  border-color: var(--border);
+  background:
+    var(--tt-b) 0 0 / var(--tt-l) 2px, var(--tt-b) 0 0 / 2px var(--tt-l),
+    var(--tt-b) 100% 0 / var(--tt-l) 2px, var(--tt-b) 100% 0 / 2px var(--tt-l),
+    var(--tt-b) 0 100% / var(--tt-l) 2px, var(--tt-b) 0 100% / 2px var(--tt-l),
+    var(--tt-b) 100% 100% / var(--tt-l) 2px, var(--tt-b) 100% 100% / 2px var(--tt-l),
+    radial-gradient(110% 90% at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
+  background-repeat: no-repeat; background-origin: border-box;
+}
+[data-aesthetic="terminal"] .panel,
+[data-aesthetic="terminal"] .modal-box { box-shadow: 0 0 22px -6px var(--accent), inset 0 0 26px -12px var(--accent); }
+[data-aesthetic="terminal"] .log-chip, [data-aesthetic="terminal"] .entry-card { --tt-l: 7px; }
+[data-aesthetic="terminal"] .panel-done,
+[data-aesthetic="terminal"] .workout-cell.done { border-color: var(--good); }
+
+/* ---------- Bars: a title line and a status line ---------- */
+[data-aesthetic="terminal"] .topbar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg));
+  border-bottom: 3px double var(--accent); box-shadow: 0 0 20px -4px var(--accent);
+}
+[data-aesthetic="terminal"] .tabbar {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 20%, var(--bg)), var(--bg));
+  border-top: 3px double var(--accent); box-shadow: 0 0 20px -4px var(--accent);
+}
+[data-aesthetic="terminal"] .tabbar button { color: var(--text-dim); font-family: 'VT323', 'JetBrains Mono', monospace; font-size: 15px; font-weight: 400; }
+[data-aesthetic="terminal"] .tabbar button.active { background: var(--accent); color: var(--bg); }
+[data-aesthetic="terminal"] .tabbar button.tabbar-close { color: var(--bad); background: none; }
+
+/* ---------- Controls ---------- */
+[data-aesthetic="terminal"] .btn { background: var(--bg); border-color: var(--text-dim); text-transform: uppercase; }
+[data-aesthetic="terminal"] .btn-ghost { border-color: transparent; }
+[data-aesthetic="terminal"] .btn-good { border-color: var(--good); color: var(--good); }
+[data-aesthetic="terminal"] .btn-danger { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+[data-aesthetic="terminal"] .btn-primary {
+  background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700;
+  box-shadow: 0 0 16px -2px var(--accent);
+}
+/* Only full-width buttons get the brackets; they cost 30px, which a tight row can't spare. */
+[data-aesthetic="terminal"] .btn-block::before { content: '['; }
+[data-aesthetic="terminal"] .btn-block::after { content: ']'; }
+[data-aesthetic="terminal"] .subnav button { border-radius: 0; background: var(--bg); }
+[data-aesthetic="terminal"] .subnav button.active { background: var(--accent); color: var(--bg); }
+[data-aesthetic="terminal"] .icon-btn { background: var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  [data-aesthetic="terminal"] body::before, [data-aesthetic="terminal"] .topbar .brand::after { animation: none; }
+  [data-aesthetic="terminal"] #app::after { display: none; }
+}

@@ -210,15 +210,15 @@ practice this never happens — `applyAesthetic()` always sets `data-aesthetic`,
 --radius
 ```
 
-**The inline aesthetics** (`AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light']`, each
+**The Vibrant and Light aesthetics** (`AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light']`, each
 aesthetic declares its `group` in the `AESTHETICS` object):
 
 | key | label | group | notable touches |
 |---|---|---|---|
-| `terminal` | Retro Terminal | Vibrant | scanline overlay; user picks the phosphor color itself (see below) |
-| `cyberpunk` | Cyberpunk Neon | Vibrant | glow text-shadows, default aesthetic |
-| `sakura` | Sakura | Light | radial-dot SVG body background, pill-shaped buttons |
-| `honey` | Honey & Bee | Light | tessellating hexagon SVG body background, text halos for legibility on the pattern |
+| `terminal` | Retro Terminal | Vibrant | CRT tube with a scrolling memory dump (external); user picks the phosphor color itself (see below) |
+| `cyberpunk` | Cyberpunk Neon | Vibrant | rainy skyline, cut-corner plates; default aesthetic, the one inline theme |
+| `sakura` | Sakura | Light | blossom branch over hills, washi cards, falling-petal FX module (external) |
+| `honey` | Honey & Bee | Light | filled honeycomb, honey dripping off the header, wax cards (external) |
 
 ### Aesthetic file layout: inline vs. external
 
@@ -226,7 +226,7 @@ An aesthetic's CSS lives in one of two places, chosen by the `external` flag on 
 entry:
 
 - **Inline (default)** — the token block and any overrides sit in `styles.css`, shipped to every
-  visitor. Right for the lighter ones: each is ~40–50 lines of mostly token substitution.
+  visitor. Only `cyberpunk`, because it is the default and the fallback for an unknown key.
 - **External (`external: true`)** — the CSS lives in `aesthetics/<key>/theme.css` and is fetched
   **only when that aesthetic is actually selected**. Right for maximalist themes, which run
   several hundred lines of gradient stacks, gloss, masks, their own `@keyframes` and often their

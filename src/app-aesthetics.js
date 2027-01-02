@@ -327,14 +327,14 @@ const AESTHETIC_ACCENTS = {
 // Every aesthetic belongs to exactly one named group, and groups render as collapsible sections in
 // that same declared order (see AESTHETIC_GROUP_ORDER / renderAestheticOptions).
 const AESTHETICS = {
-  terminal:  { label: 'Retro Terminal',   desc: 'Monospace CLI on near-black with scanlines — pick your own phosphor color below.', group: 'Vibrant' },
-  cyberpunk: { label: 'Cyberpunk Neon',   desc: 'Glowing neon UI on deep purple-navy, night-city energy.', group: 'Vibrant' },
-  sakura:    { label: 'Sakura',           desc: 'Pale cherry blossom pink and white, soft and airy.', group: 'Light' },
-  honey:     { label: 'Hunny',            desc: 'Warm honeycomb amber and cream, cozy and glowing.', group: 'Light' },
+  terminal:  { label: 'Retro Terminal',   desc: 'A CRT in a dark room — scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', group: 'Vibrant', external: true },
+  cyberpunk: { label: 'Cyberpunk Neon',   desc: 'A rain-soaked skyline at night — hologram signs, cut-corner plates and flickering neon.', group: 'Vibrant' },
+  sakura:    { label: 'Sakura',           desc: 'Hanami — a blossom branch over misty hills, gold-edged washi cards and drifting petals.', group: 'Light', external: true, fx: true },
+  honey:     { label: 'Hunny',            desc: 'Inside the hive — honey running off the header, wax cards and a comb full of it.', group: 'Light', external: true },
   // `external: true` means this one's CSS lives in aesthetics/<key>/theme.css and is fetched
   // only when it's actually selected, instead of riding along in styles.css for everyone.
   // Maximalist themes are heavy enough (gradient stacks, gloss, their own keyframes/fonts)
-  // that this is worth it; the lighter ones stay inline. See applyAestheticStylesheet().
+  // that this is worth it. Cyberpunk stays inline: it's the default and the fallback. See applyAestheticStylesheet().
   frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — sky-to-grass gradient, glossy Aero glass, drifting bubbles.', group: 'Maximalist', external: true },
   y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal on near-black — mirror-chrome bevels, oil-slick iridescence, travelling glints.', group: 'Maximalist', external: true },
   // Metalheart's fx.js is the odd one out: it draws nothing, it only writes --mh-px/--mh-py for
@@ -373,8 +373,8 @@ function currentAesthetic() {
   // from a save made before one was removed) rather than rendering with no matching styles at all.
   return (key && AESTHETICS[key]) ? key : 'cyberpunk';
 }
-// The lighter aesthetics are plain token blocks living in styles.css, so switching to
-// one is just a data-attribute flip. The maximalist ones are big enough (gradients, bevels,
+// Cyberpunk, the default and the fallback, lives in styles.css, so switching to it is just a
+// data-attribute flip. The others are big enough (gradients, bevels,
 // masks, their own keyframes) that shipping all of them to render one would be wasteful, so an
 // aesthetic can instead declare `external: true` and keep its CSS in aesthetics/<key>/theme.css,
 // fetched only the first time it's actually chosen. The <link id="aestheticCss"> in index.html

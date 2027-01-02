@@ -1258,3 +1258,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] + NEW → pick something → the sheet closes and the new item opens; ‹ goes back to the list (or the program it's in)
 - [ ] Typing in the Programs, Exercises and Meal plans search keeps the keyboard up
 - [ ] Put a TRAINING / REST meal plan on your phase and check WEEK shows the right meals on a lifting day and a rest day
+
+## Rebuilt aesthetics (2027-01-02)
+- [ ] Cyberpunk, Terminal, Sakura and Hunny: scrolling stays smooth on your iPhone while the background moves
+- [ ] In daylight, small grey text is readable in all four
+- [ ] The moving parts (rain, petals, screen band, falling drop) aren't distracting while logging a workout

@@ -379,6 +379,10 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **The four lighter aesthetics rebuilt as full scenes (2027-01-02).** Cyberpunk Neon: a rainy skyline with hologram signs and cut-corner
+  plates. Retro Terminal: a CRT with a memory dump crawling up the tube, in whichever phosphor is picked. Sakura: a blossom branch over
+  hills, gold-edged washi cards, petals falling behind them. Hunny: a filled comb, honey running off the header, wax cards. Faint text
+  is stronger in all four, and text with no card behind it now has a halo or a plate. All but Cyberpunk moved out of `styles.css`.
 - **Twelve aesthetics retired (2027-01-02).** Draconic, C.R.E.A.M, Liminal, Space Highway, Gutterslime, Jack-o'-Lantern, Thrash Metal,
   Four Symbols, Neo-Brutalist, Luxury Editorial, Soft Minimal and Dark Academia. Eleven remain and the Contrast group is gone. A save
   using a retired one falls back to Cyberpunk Neon. Their files, including C.R.E.A.M's source gem art, are in git before this change.
