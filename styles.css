@@ -4245,14 +4245,16 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-setup-ex select { min-width: 0; width: 100%; }
 /* Sets by rep range */
 .rp-mix { margin: 12px 0; }
-.rp-mix-row { display: grid; grid-template-columns: 74px 1fr 40px; gap: 2px 8px; align-items: center; margin: 6px 0; font-size: 12px; }
-.rp-mix-row b { text-align: right; }
-.rp-mix-row small { grid-column: 2 / -1; color: var(--text-dim); font-size: 11px; }
-.rp-mix-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
-.rp-mix-bar i { display: block; height: 100%; background: var(--accent); }
+/* Mixed with the text colour so both stay readable on light and dark themes. */
+.rp-mix table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 13px; }
+.rp-mix th { text-align: left; font-weight: 400; }
+.rp-mix th small { color: var(--text-dim); font-size: 11px; margin-left: 4px; }
+.rp-mix thead th { color: var(--text-dim); font-size: 11px; }
+.rp-mix td, .rp-mix thead th { width: 64px; text-align: right; }
+.rp-mix tr :first-child { width: auto; }
+.rp-mix tbody tr > * { padding: 6px 0; border-top: 1px solid var(--border-soft); }
+.rp-mix tbody td { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rp-mix .now { color: var(--text); font-weight: 700; }
+.rp-mix .now.over { color: color-mix(in srgb, #ff8a00 78%, var(--text)); }
+.rp-mix .now.far { color: color-mix(in srgb, #f0202f 78%, var(--text)); }
 .rp-ex .icon-btn:disabled { opacity: 0.35; }
-.rp-mix-bar { position: relative; }
-.rp-mix-bar u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
-.rp-over-flag { white-space: nowrap; font-weight: 700; color: var(--text); }
-.rp-over-flag i { display: inline-block; width: 15px; height: 15px; margin: 0 2px 0 4px; border-radius: 50%; background: #ff9d2e; color: #1a1a1a; font-style: normal; font-weight: 800; line-height: 15px; text-align: center; }
-.rp-over-flag.far i { background: #d3202f; color: #fff; }

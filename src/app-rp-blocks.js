@@ -340,7 +340,7 @@ function renderRpSetup(p, f) {
         <select aria-label="Swap ${escapeHtml(ex.name || 'exercise')}" onchange="setRpSetup('swap','${ex.id}',this.value)"><option value="">${o.swap ? 'Back to ' + escapeHtml(ex.name) : 'Swap it\u2026'}</option>${good.length ? `<optgroup label="\u2605 ${meta ? 'Isolation and machines' : 'Compounds'}">${opts(good)}</optgroup>` : ''}${rest.length ? `<optgroup label="Others">${opts(rest)}</optgroup>` : ''}</select></div>` : ''}</div>`;
   };
   return `<div class="subtle-label" style="margin:12px 0 2px;">ADJUST FOR THIS BLOCK</div>
-    <div class="phase-cal-note" style="margin-bottom:6px;">Your Hypertrophy workouts stay as they are. Changes here, swaps included, are only for this block. Reps stay the same until you change them: use the guide to see where they should go.</div>
+    <div class="phase-cal-note" style="margin-bottom:6px;">Your Hypertrophy workouts stay as they are. Changes here, swaps included, are only for this block. Reps stay the same until you change them: use the targets to see where they should go.</div>
     ${renderRpMix(p, f)}
     ${MUSCLE_GROUPS.filter(m => f.hyp[m] && STATE.muscleLandmarks[m]).map(m => {
       const mine = exs.filter(e => e.muscle === m), was = Math.round(f.hyp[m]), n = Math.round(now[m] || 0), open = !!f.open[m];
@@ -355,7 +355,7 @@ function renderRpSetup(p, f) {
 // A guide to each block's split, in % of the week's sets. Hypertrophy is the RP book's starting split and metabolite its third
 // block in a row. The book only says "mostly" 5-10 for resensitization; 75/25/0 is our number.
 const RP_MIX = { basic: [25, 50, 25], meta: [15, 35, 50], resens: [75, 25, 0] };
-const RP_MIX_RED = 10;   // points over the guide before the flag turns from orange to red
+const RP_MIX_RED = 10;   // points over the target before the number turns from orange to red
 function rpMix(p, rp) {
   const out = { heavy: 0, mid: 0, light: 0, compound: 0, total: 0 }, k = rpLoopFactor(p);
   p.days.forEach(day => expandStackPlanEntries(day).forEach(e => {
@@ -374,11 +374,11 @@ function renderRpMix(p, rp) {
   if (!x.total) return '';
   const pct = n => Math.round(n / x.total * 100), sets = n => { const r = Math.round(n); return `${r} set${r === 1 ? '' : 's'}`; };
   const row = (b, i) => {
-    const now = pct(x[b.key]), over = now - aim[i];
-    return `<div class="rp-mix-row"><span>${b.label} reps</span><div class="rp-mix-bar" aria-hidden="true"><i style="width:${now}%"></i><u style="left:${aim[i]}%"></u></div><b class="mono">${now}%</b>
-      <small>${sets(x[b.key])} \u00b7 Guide: ${aim[i]}%${over > 0 ? ` <span class="rp-over-flag${over > RP_MIX_RED ? ' far' : ''}"><i aria-hidden="true">!</i> ${over}% over</span>` : ''}</small></div>`;
+    const now = pct(x[b.key]), over = now - aim[i], cls = over > RP_MIX_RED ? 'far' : over > 0 ? 'over' : '';
+    return `<tr><th scope="row">${b.label} reps <small>${sets(x[b.key])}</small></th><td>${aim[i]}%</td><td class="now ${cls}"${over > 0 ? ` aria-label="${now}%, ${over} over target"` : ''}>${now}%</td></tr>`;
   };
-  return `<div class="rp-mix"><div class="subtle-label">SETS BY REP RANGE \u00b7 ${def.label.toUpperCase()}</div>${RP_BANDS.map(row).join('')}
+  return `<div class="rp-mix"><div class="subtle-label">SETS BY REP RANGE \u00b7 ${def.label.toUpperCase()}</div>
+    <table><thead><tr><td></td><th scope="col">Target</th><th scope="col">Current</th></tr></thead><tbody>${RP_BANDS.map(row).join('')}</tbody></table>
     <div class="phase-cal-note">Compound ${sets(x.compound)}, isolation ${sets(x.total - x.compound)} a week.</div></div>`;
 }
 

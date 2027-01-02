@@ -66,7 +66,7 @@ Each block is one run; the next is filled in and any other can be picked.
 - **SETS BY REP RANGE** shows the week's sets at 5-10, 10-20 and 20-30 (by the midpoint of each rep range, so 8-12 is
   10-20) beside a guide.
   Hypertrophy 25/50/25 (the book's starting split), Metabolite 15/35/50 (the book's third block in a row),
-  Resensitization 75/25/0 (ours; the book says "mostly" 5-10). Over the guide by up to 10 points is an orange !, more is red.
+  Resensitization 75/25/0 (ours; the book says "mostly" 5-10). Shown as Target and Current side by side. Current turns orange up to 10 points over, red past that.
 - **Reps never change by themselves between blocks** (decided 2027-01-02). Each exercise has a dropdown of the three ranges,
   in the workout editor (with Custom for anything else) and when starting a block. New RP exercises start at 10-20.
   Active rest is the exception: always 5-10 easy reps.

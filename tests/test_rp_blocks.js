@@ -97,15 +97,15 @@ const shot = async (page, name) => { if (process.env.SHOT) await page.screenshot
   await page.getByLabel('One set fewer of Incline DB Press').click(); await settle(page);
   await page.getByLabel('Swap Incline DB Press').selectOption({ label: 'Pec Deck' }); await settle(page);
   eq(await page.getByLabel('Reps for Pec Deck').inputValue(), 'own', 'reps never change by themselves');
-  const flags = () => page.locator('.rp-setup, .rp-mix').first().evaluate(() => [...document.querySelector('.rp-mix').querySelectorAll('.rp-mix-row')].map(r => { const f = r.querySelector('.rp-over-flag'); return [r.querySelector('b').textContent, f ? (f.classList.contains('far') ? 'red ' : 'orange ') + f.textContent : '']; }));
-  eq(await flags(), [['29%', 'red ! 14% over'], ['71%', 'red ! 36% over'], ['0%', '']], 'over the metabolite guide of 15 / 35 / 50');
+  const flags = () => page.evaluate(() => [...document.querySelector('.rp-mix').querySelectorAll('tbody tr')].map(r => [r.children[1].textContent, r.children[2].textContent, r.children[2].className.replace('now', '').trim()]));
+  eq(await flags(), [['15%', '29%', 'far'], ['35%', '71%', 'far'], ['50%', '0%', '']], 'target beside current, red when more than 10 over');
   for (const n of ['Pec Deck', 'Cable Fly']) { await page.getByLabel('Reps for ' + n).selectOption('light'); await settle(page); }
   await page.getByLabel('Reps for Bench Press').selectOption('mid'); await settle(page);
-  eq(await flags(), [['29%', 'red ! 14% over'], ['33%', ''], ['38%', '']], 'better');
+  eq(await flags(), [['15%', '29%', 'far'], ['35%', '33%', ''], ['50%', '38%', '']], 'better');
   await page.getByLabel('One more set of Cable Fly').click(); await page.getByLabel('One more set of Cable Fly').click(); await settle(page);
-  eq((await flags())[0], ['26%', 'red ! 11% over'], 'just over ten');
+  eq((await flags())[0], ['15%', '26%', 'far'], 'just over ten');
   await page.getByLabel('One more set of Cable Fly').click(); await settle(page);
-  eq((await flags())[0], ['25%', 'orange ! 10% over'], 'ten or less is orange');
+  eq((await flags())[0], ['15%', '25%', 'over'], 'ten or less is orange');
   for (let i = 0; i < 3; i++) await page.getByLabel('One set fewer of Cable Fly').click();
   await settle(page);
   await shot(page, 'form-meta');
