@@ -10,18 +10,30 @@ from mathutils import Vector
 from PIL import Image
 OUT = next((a[6:] for a in sys.argv if a.startswith('--out=')), os.path.dirname(os.path.abspath(__file__)))
 
-# ---- the tile: cloudy vellum with fibres and a few stains, periodic both ways
-T = 512
+# ---- the tile: handled, stained vellum, periodic both ways
+T = 1024
 rng = np.random.default_rng(5)
 fx, fy = np.meshgrid(np.fft.fftfreq(T) * T, np.fft.fftfreq(T) * T)
-def cloud(power, sx=1.0, sy=1.0, low=1.0):
+def cloud(power, sx=1.0, sy=1.0, low=1.0, high=1e9):
     f = np.hypot(fx * sx, fy * sy); f[0, 0] = 1e9
-    a = np.fft.ifft2(np.fft.fft2(rng.normal(size=(T, T))) / np.maximum(f, low) ** power).real
+    a = np.fft.ifft2(np.fft.fft2(rng.normal(size=(T, T))) / np.maximum(f, low) ** power * (f < high)).real
     return (a - a.mean()) / a.std()
-tone = 0.5 * cloud(1.5) + 0.22 * cloud(1.0, 0.12, 1.0) + 0.18 * cloud(0.5)
-base = np.array([222, 192, 144.0]); deep = np.array([176, 136, 84.0])
-k = np.clip(0.24 - tone * 0.13, 0, 1)[..., None]
-Image.fromarray(np.clip(base * (1 - k) + deep * k, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'parchment.webp'), quality=72, method=6)
+def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+yy, xx = np.mgrid[0:T, 0:T]
+def near(cx, cy): return np.hypot((xx - cx + T / 2) % T - T / 2, (yy - cy + T / 2) % T - T / 2)
+rough = cloud(1.3)
+dirt = 0.30 - 0.10 * cloud(1.5) - 0.05 * cloud(1.0, 0.12, 1.0)                       # the old uneven tone and its fibres
+dirt += 0.19 * step(0.35, 2.1, cloud(1.7, low=3)) + 0.10 * step(0.2, 0.9, cloud(0.9, low=14)) # grime, in patches and then mottled
+for cx, cy, r, w in ((250, 330, 120, 9), (790, 800, 165, 12), (700, 190, 74, 7)):      # damp marks: a faint wash with a darker tideline
+    d = near(cx, cy) + rough * 9
+    dirt += 0.10 * step(r, r - 30, d) + 0.24 * np.exp(-((d - r) / w) ** 2) * (0.55 + 0.45 * step(-0.8, 0.8, cloud(1.2, low=3)))
+for _ in range(240):                                                                  # foxing
+    r = rng.gamma(1.6, 1.7) + 0.8; dirt += rng.uniform(0.12, 0.42) * np.exp(-(near(*rng.uniform(0, T, 2)) / r) ** 2)
+crease = np.abs(cloud(1.9, low=2)); dirt += 0.13 * np.exp(-(crease / 0.012) ** 2)      # creases, along the contours of a slow noise
+dirt += 0.035 * cloud(0.1)
+base, deep = np.array([216, 181, 126.0]), np.array([98, 62, 28.0])
+k = np.clip(dirt * 0.86, 0, 0.74)[..., None]
+Image.fromarray(np.clip(base * (1 - k) + deep * k, 0, 255).astype(np.uint8)).save(os.path.join(OUT, 'parchment.webp'), quality=74, method=6)
 
 # ---- the rolls
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -32,14 +44,14 @@ def material(name, color, rough, metallic=0.0, grain=None):
     b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metallic
     if grain:
         co = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = grain
-        n = t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.06; n.inputs['Detail'].default_value = 9; n.inputs['Roughness'].default_value = 0.65
+        n = t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.06; n.inputs['Detail'].default_value = 12; n.inputs['Roughness'].default_value = 0.65
         r = t.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = 0.32; r.color_ramp.elements[1].position = 0.66
-        r.color_ramp.elements[0].color = (*[c * 0.45 for c in color], 1); r.color_ramp.elements[1].color = (*color, 1)
+        r.color_ramp.elements[0].color = (*[c * 0.24 for c in color], 1); r.color_ramp.elements[1].color = (*color, 1)
         bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35; bp.inputs['Distance'].default_value = 0.8
         t.links.new(co.outputs['Object'], mp.inputs[0]); t.links.new(mp.outputs[0], n.inputs[0]); t.links.new(n.outputs[0], r.inputs[0])
         t.links.new(r.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal'])
     return m
-VELLUM = material('vellum', (0.70, 0.49, 0.25), 0.7, grain=(0.35, 1.6, 1.6))
+VELLUM = material('vellum', (0.56, 0.355, 0.155), 0.8, grain=(0.9, 1.9, 1.9))
 EDGE = material('edge', (0.30, 0.17, 0.065), 0.8)
 ROD = material('rod', (0.10, 0.035, 0.014), 0.35)
 KNOB = material('knob', (0.80, 0.46, 0.14), 0.22, 1.0)
