@@ -17,8 +17,8 @@ import type { Spark, Vec3 } from '../shared/stage.js';
 const ALTARS = new Set(['rapidity']);
 /** Printed by altar.gen.py, as shares of the picture: where each flame's heart is, and every gem that faces us. */
 const FLAMES: [number, number][] = [[0.1449, 0.1970], [0.8706, 0.2345]];
-const GEMS: [number, number][] = [[0.4537, 0.2744], [0.5558, 0.2744], [0.3767, 0.2530], [0.6327, 0.2530], [0.5047, 0.2837], [0.3963, 0.2535],
-  [0.5343, 0.3003], [0.4453, 0.2832], [0.5302, 0.3454], [0.5993, 0.3217], [0.4103, 0.3047], [0.4346, 0.3367]];
+const GEMS: [number, number][] = [[0.4934, 0.2659], [0.6308, 0.2398], [0.3786, 0.2398], [0.5141, 0.3000], [0.5600, 0.2783], [0.4491, 0.2864],
+  [0.4998, 0.3432], [0.5728, 0.3275], [0.4361, 0.3275]];
 const ASPECT = 390 / 844;
 
 const mesh: number[] = [];
@@ -94,7 +94,7 @@ const cartomancerFX = createStage({
     const glow: Vec3 = [1, 0.55, 0.22];
     if (shown) GEMS.forEach((g, i) => {
       const a = Math.pow(Math.max(0, Math.sin(t * (0.5 + 0.13 * (i % 5)) + i * 2.4)), 14) * flicker(t, i);
-      if (a > 0.02) { const [x, y] = at(g); sparks.push({ x, y, size: 17 + 9 * (i % 3), alpha: a, color: glow }); }
+      if (a > 0.02) { const [x, y] = at(g); sparks.push({ x, y, size: 12 + 6 * (i % 3), alpha: a, color: glow }); }
     });
     for (let i = 0; i < 16; i++) {
       const life = 9 + (i * 3.7) % 8, k = t / life + i * 0.377, n = Math.floor(k), p = k - n, r = frac(Math.sin(n * 12.9 + i * 78.2) * 43758.5);
