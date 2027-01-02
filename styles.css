@@ -4239,3 +4239,15 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-seq li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0 5px 10px; font-size: 13px; }
 .rp-seq span { color: var(--text-dim); }
 .rp-auto { margin: -2px 0 8px; }
+.rp-setup { border-top: 1px solid var(--border-soft); padding: 4px 0 8px; }
+.rp-setup-ex { padding: 6px 0; }
+.rp-setup-ex small { display: block; color: var(--text-dim); font-size: 11px; }
+.rp-setup-ex select { min-width: 0; width: 100%; }
+/* Sets by rep range */
+.rp-mix { margin: 12px 0; }
+.rp-mix-row { display: grid; grid-template-columns: 74px 1fr 40px; gap: 2px 8px; align-items: center; margin: 6px 0; font-size: 12px; }
+.rp-mix-row b { text-align: right; }
+.rp-mix-row small { grid-column: 2 / -1; color: var(--text-dim); font-size: 11px; }
+.rp-mix-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
+.rp-mix-bar i { display: block; height: 100%; background: var(--accent); }
+.rp-ex .icon-btn:disabled { opacity: 0.35; }

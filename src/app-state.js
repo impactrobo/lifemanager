@@ -1277,7 +1277,7 @@ function computeVolumeForWeek(weekStart, only) {
       // A sub's sets count for ITS muscle; the exercise it replaced logged nothing (app-ex-subs.js).
       Object.keys(log.subs || {}).forEach(k => {
         const sub = log.subs[k];
-        add(sub.muscle, cnt(sub));
+        add(sub.muscle, cnt(sub) * (sub.volX || 1));
       });
       if (Array.isArray(w.exercises)) { // Hypertrophy / Free Entry
         w.exercises.forEach(ex => {

@@ -210,8 +210,11 @@ STATE = {
     orders: [ { from, order: [dayIndex] } ], endedOn, closed, wids /* only once the program is deleted */,
     // A 5/3/1 accessory (assist: 'push'|'pull'|'core') with planned: true has a sets x repMin-repMax scheme.
     rp: { goal, comeback, pushes, deloadFrom, start: { exId: n },                                  // RP programs (app-rp-program.js)
-      block /* 'b1'|'b2'|'b3'|'meta'|'resens'|'rest', missing = 'b1' */, pairs: { workoutId: [exId, exId] } } | null } ],   // app-rp-blocks.js
+      block /* 'b1'|'b2'|'b3'|'meta'|'resens'|'rest', missing = 'b1' */, pairs: { workoutId: [exId, exId] },
+      ex: { exId: { sets, reps: [lo, hi], swap? /* liftId */, lb? } } } | null } ],   // app-rp-blocks.js
     // An RP session's log also gets: rp: { done, sore: { muscle }, adj: { exId: n }, light: [muscle], perf: { muscle }, off }
+    // log.subs[exId].block = run id when an RP block swapped the lift in; log.noSwap: { exId } = the usual lift that day.
+    // An exercise's kind: 'compound' | 'isolation' overrides the guess from its name.
     // Set changes live there, so clearing a session undoes them. Exercises gain rirFixed; landmarks gain learnedOn.
   workoutPrograms: [ { id, name, weeks /* null = ongoing */, rp /* { goal, comeback, basics? 1-3, meta? bool, recover? 'resens'|'rest'|'' } or null */, createdAt,   // BUILDER > PROGRAMS (app-workout-programs.js).
     days: [ [ { id, kind: 'workout' | 'stack', refId, when? /* 'L' | 'A': only in its 5/3/1 plan's leader or anchor weeks */ } ] ] } ],   // One array per day of the loop; [] = rest. NOT `programs` (Phases).

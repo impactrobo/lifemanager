@@ -78,7 +78,8 @@ function rpWorkoutCompletion(cycle, workout) {
   if (isGzWorkout(workout)) return completionGz(log, workout, cycle);
   const filled = workout.exercises.filter(ex => entryOrSubHasReps(log, ex.id));
   if (filled.length === 0) return 'empty';
-  if (filled.length === workout.exercises.length) return 'done';
+  const due = rpRunFor(workout, log.date || todayStr()) ? rpOrder(workout, log.date || todayStr()).flat() : null;   // an RP block can leave lifts out
+  if (due ? due.every(k => entryOrSubHasReps(log, k)) : filled.length === workout.exercises.length) return 'done';
   return 'partial';
 }
 function rpWorkoutIcon(workout) {
@@ -921,7 +922,7 @@ function renderSupersetGroup(workout, cycle, log, keys, supersetNumber) {
   const members = keys.map((k, i) => `<div class="superset-member">${showPrimary && i === 0 ? '<div class="superset-primary-tag">PRIMARY</div>' : ''}${renderSingleExerciseBlock(workout, cycle, log, k)}</div>`).join('');
   return `
     <div class="superset-group ${complete ? 'superset-complete' : ''}">
-      <div class="superset-label">SUPERSET ${supersetNumber}${pairTag(workout, keys) === 'PRE-EX' ? ' &middot; PRE-EXHAUST' : ''}${complete ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>
+      <div class="superset-label">SUPERSET ${supersetNumber}${pairTag(workout, keys, rpRunFor(workout, log.date || todayStr())) === 'PRE-EX' ? ' &middot; PRE-EXHAUST' : ''}${complete ? ' <span class="superset-done-tag">&#10003; DONE</span>' : ''}</div>
       ${members}
     </div>`;
 }

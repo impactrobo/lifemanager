@@ -199,6 +199,14 @@ function runWeightRows(p, prev, f) {
   wpWorkouts(p).filter(w => w.type === 'weights' && (prev || rpIsLift(w))).forEach(w => {
     const next = logsForWorkout(w.id).reduce((m, s) => Math.max(m, s.cycle), 0) + 1;
     const load = (entryKey, name, holder) => {
+      const own = p.rp && f && rpIsLift(w) ? rpOwn(f, entryKey) : null;
+      if (own && !own.sets) return;   // not in this block
+      if (own && own.swap) {
+        // Nothing to compare with yet, so any weight counts as a change and gets saved for the block.
+        const e = rpEff(f, holder), lb = e.resType === 'weight' && rpStartLb(w, holder, f);
+        if (lb) rows.push({ key: 'swap:' + entryKey, name: e.name, sub: `${w.name} \u00b7 ${rpBlockReps(f, holder).join('\u2013')} reps`, cur: 0, ended: null, since: null, suggested: round531(lb), apply: v => { own.lb = v; } });
+        return;
+      }
       const cur = loadWithChangesLb(w.id, entryKey, holder.adjustments, next);
       let ended = null;
       logsForWorkout(w.id).filter(s => s.log.date && s.log.date <= prevEnd && !logIsDeload(s.log)).sort((a, b) => a.cycle - b.cycle).forEach(s => {
@@ -206,7 +214,7 @@ function runWeightRows(p, prev, f) {
         if (set) ended = Number(set.weight);
       });
       const block = p.rp && f && rpIsLift(w) && holder.setType !== 'giant' && holder.setType !== 'negative' ? rpStartLb(w, holder, f) : null;
-      add(w.id + ':' + entryKey, liftIdForLogEntry(w, entryKey), name, block ? `${w.name} \u00b7 ${rpBlockReps(f.block, holder).join('\u2013')} reps` : w.name, cur, ended, lb => {
+      add(w.id + ':' + entryKey, liftIdForLogEntry(w, entryKey), name, block ? `${w.name} \u00b7 ${rpBlockReps(f, holder).join('\u2013')} reps` : w.name, cur, ended, lb => {
         holder.adjustments = (Array.isArray(holder.adjustments) ? holder.adjustments : []).concat({ id: uid(), fromCycle: next, deltaLb: lb - cur });
       }, block);
     };
@@ -261,7 +269,7 @@ function openRunForm(programId) {
   const block = p.rp ? rpNextBlock(p, prev) : null;
   VIEW.runForm = {
     programId, startDate: today, weeks: block ? rpBlockWeeks(p, block) : prev ? prev.weeks : wpDefaultWeeks(p),
-    block, pairs: block === 'meta' ? rpPairDefaults(p) : {},
+ block,
     goal: p.rp ? p.rp.goal : null, comeback: !!(p.rp && p.rp.comeback),
     deload: p.rp ? true : prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1 || isGzWorkout(w)),
     fresh: !!prev || !recent, canCarry: !prev && recent,
@@ -269,13 +277,15 @@ function openRunForm(programId) {
     replacesPhase: ids.some(id => inPhase.includes(id)), hasPhase: inPhase.length > 0,
     order: prev ? runOrderOn(prev, p, today).slice() : p.days.map((_, i) => i), weights: {},
   };
+  if (block) rpFreshBlock(p, VIEW.runForm);
   render();
 }
 function setRunForm(field, value) {
   const f = VIEW.runForm;
   if (field === 'weeks' && f.goal) f.weeks = rpClampWeeks(value, f.block);
-  else if (field === 'block') { const p = workoutProgramById(f.programId); Object.assign(f, { block: value, weeks: rpBlockWeeks(p, value), weights: {}, pairs: value === 'meta' ? rpPairDefaults(p) : {} }); }
-  else if (field === 'pair') f.pairs[value[0]] = value[1];
+  else if (field === 'block') { const p = workoutProgramById(f.programId); Object.assign(f, { block: value, weeks: rpBlockWeeks(p, value), weights: {} }); rpFreshBlock(p, f); }
+  else if (field === 'pair') { f.pairs[value[0]] = value[1]; if (!f.touched) rpFillSets(workoutProgramById(f.programId), f); }
+  else if (field === 'goal') { f.goal = value; if (rpSetsUp(f.block)) rpFillSets(workoutProgramById(f.programId), f); }
   else if (field === 'weeks') { const n = Math.round(Number(value)); f.weeks = n > 0 ? Math.min(WP_WEEKS_MAX, n) : null; }
   else if (field === 'startDate') f.startDate = value || todayStr();
   else if (field === 'order') f.order = swapRunDay(f.order, value[0], value[1]);
@@ -307,7 +317,8 @@ function startRun() {
     id: uid(), programId: p.id, startDate: f.startDate, weeks: f.weeks, deload: !!(f.deload && f.weeks > 1 && (p.rp || !wpMain531(p))), fresh: f.fresh,
     replacesPhase: f.replacesPhase, orders: [{ from: f.startDate, order: f.order }], endedOn: null, closed: false,
     rp: p.rp ? { goal: f.goal, comeback: f.comeback, pushes: 0, deloadFrom: null, start: rpStartShift(p, f.goal), block: f.block,
-      pairs: Object.fromEntries(Object.entries(f.pairs).filter(x => x[1]).map(([w, v]) => [w, v.split('|')])) } : null,
+      pairs: Object.fromEntries(Object.entries(f.pairs).filter(x => x[1]).map(([w, v]) => [w, v.split('|')])),
+      ex: Object.fromEntries(Object.entries(f.ex).map(([id, o]) => [id, Object.assign({}, o, { reps: rpBlockReps(f, rpProgramExs(p).find(e => e.id === id)) })])) } : null,
   });
   VIEW.runForm = null;
   saveState(); render();
@@ -383,6 +394,6 @@ function renderRunBox(p) {
   const pos = r.startDate > today ? '' : r.rp ? rpRunText(r, today) : run531Text(r), from = r.startDate > today ? r.startDate : today;
   return `<div class="run-form"><b>${wpRunNote(p)}</b>${pos ? `<div class="phase-cal-note">${escapeHtml(pos)}</div>` : ''}
     ${runDayPickers(p, r.startDate, runOrderOn(r, p, from), k => `moveRunDay('${r.id}',${k},Number(this.value))`)}
-    ${renderRpRunButtons(r, true)}
+    ${r.rp && rpSetsUp(rpBlockKey(r)) ? renderRpMix(p, r.rp) : ''}${renderRpRunButtons(r, true)}
     <div class="run-btns"><button class="btn btn-sm btn-danger" onclick="stopRun('${r.id}')">${r.startDate > today ? 'CANCEL RUN' : 'STOP NOW'}</button></div></div>`;
 }

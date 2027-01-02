@@ -1313,6 +1313,7 @@ function renderRpExerciseCard(w, ex) {
         </div>`}
       </div>
       ${renderSetTypeNote(ex)}
+      ${rpIsLift(w) ? `<label class="field" style="margin-top:6px;"><span class="lbl">Movement</span><select onchange="updateRpExField('${w.id}','${ex.id}','kind',this.value)"><option value="compound" ${isCompoundEx(ex) ? 'selected' : ''}>Compound</option><option value="isolation" ${isCompoundEx(ex) ? '' : 'selected'}>Isolation</option></select></label>` : ''}
       ${renderRirFollow(w, ex)}
       <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
     </div>`;

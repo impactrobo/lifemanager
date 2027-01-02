@@ -2,6 +2,7 @@
 //   1. The order of blocks, which comes next, and the pickers in Builder.
 //   2. Weight goes up by itself: small steps add up, a typed weight takes over, a bad week holds, deload = week 1.
 //   3. Starting a block: reps, suggested weights, supersets, and the saved workout never changing.
+//      The adjust screen: +2 for muscles at MEV, down to MV, swaps for one block only, sets by rep range.
 //   4. Metabolite, resensitization and active rest targets on the day.
 const { chromium } = require('playwright');
 const { settle, installPhaseShim, pinClock } = require('./helpers');
@@ -80,18 +81,38 @@ const shot = async (page, name) => { if (process.env.SHOT) await page.screenshot
   eq(await page.evaluate(() => [VIEW.runForm.block, VIEW.runForm.weeks, document.querySelector('.run-wt input').placeholder]), ['b2', 6, '215'], '220 x 10 with 2 left is about 215 x 10 with 3 left; the bad last week is ignored');
   await page.getByLabel('Block', { exact: true }).selectOption('meta'); await settle(page);
   eq(await page.evaluate(() => [VIEW.runForm.weeks, VIEW.runForm.pairs[A.id] === A.exercises[1].id + '|' + A.exercises[0].id, VIEW.runForm.pairs[B.id]]), [5, true, undefined], 'fly into bench; nothing to pair on the other day');
+  const heads = () => page.locator('.rp-setup > .rp-drop > span').allInnerTexts().then(a => a.map(t => t.replace(/\s+/g, ' ')));
+  eq(await heads(), ['Chest 8 → 10 sets', 'Back 6 sets', 'Quads 3 sets'], '2 more for the muscle at MEV; the others, under it, are left alone');
+  await page.locator('.rp-setup .rp-drop').first().click(); await settle(page);
+  await page.getByLabel('One more set of Incline DB Press').click(); await settle(page);
+  eq((await heads())[0], 'Chest 8 → 11 sets', 'yours to change');
+  await page.getByLabel('One set fewer of Incline DB Press').click(); await settle(page);
+  await page.getByLabel('Swap Incline DB Press').selectOption({ label: 'Pec Deck' }); await settle(page);
+  eq(await page.getByLabel('Reps for Pec Deck').inputValue(), 'light', 'an isolation lift goes to 20–30');
+  eq(await page.locator('.rp-mix-row b').first().evaluateAll(() => rpMix(workoutProgramById('P'), VIEW.runForm)).then(x => [x.total, x.heavy, x.compound < x.total]), [21, 6, true], 'sets by range, from the form');
   await shot(page, 'form-meta');
   const subs = await page.locator('.run-wt small').allInnerTexts();
-  eq(subs.map(t => t.split(' · ')[1]), ['12–18 reps', '15–23 reps'], 'reps for the block');
+  eq(subs.map(t => t.split(' · ')[1]), ['10–20 reps', '20–30 reps'], 'reps for the block');
   await page.getByRole('button', { name: 'START', exact: true }).click(); await settle(page);
   eq(await page.evaluate(() => { const r = latestRun('P'); return [r.rp.block, r.weeks, r.rp.pairs[A.id].length, runEnd(r), JSON.stringify([A.exercises, B.exercises].map(l => l.map(e => [e.sets, e.repMin, e.repMax]))) === saved, loadState().programRuns[1].rp.block]; }),
     ['meta', 5, 2, '2026-07-19', true, 'meta'], 'started; workout as you saved it');
 
   // ---- 4 ----
   eq(await page.evaluate(() => {
-    const t = (w, i) => { const x = rpTargets(w, 0, { date: '2026-06-15' }, w.exercises[i]); return [x.sets, x.repMin, x.repMax, x.rir]; };
-    return [t(A, 0), t(A, 1), t(A, 2), t(B, 2), ['2026-06-29', '2026-07-06'].map(d => rpWeek(latestRun('P'), d).rir), setVolX(A, A.exercises[0], '2026-06-15'), setVolX(A, A.exercises[0])];
-  }), [[4, 12, 18, 3], [4, 15, 23, 3], [3, 5, 8, 3], [3, 6, 10, 3], [2, 1], 0.5, 1], 'lighter and higher; heavy and bodyweight lifts keep their reps');
+    const t = (w, i) => { const x = rpTargets(w, 0, { date: '2026-06-15' }, w.exercises[i]); return [x.repMin, x.repMax, x.rir]; };
+    return [t(A, 0), t(A, 1), t(A, 2), t(B, 1), t(B, 2), ['2026-06-29', '2026-07-06'].map(d => rpWeek(latestRun('P'), d).rir), setVolX(A, A.exercises[0], '2026-06-15'), setVolX(A, A.exercises[0])];
+  }), [[10, 20, 3], [20, 30, 3], [5, 8, 3], [20, 30, 3], [6, 10, 3], [2, 1], 0.5, 1], 'isolation 20–30, compounds 10–20; heavy and bodyweight lifts keep their reps');
+
+  // A swapped-in lift: its own log, a typed weight that carries on, and the old lift untouched.
+  eq(await page.evaluate(() => {
+    const id = B.exercises[1].id, d = i => shiftDate('2026-06-18', i * 7), out = [], open = date => { const c = sessionCycleFor(B.id, date), l = getLog(c, B.id); l.date = date; l.deload = undefined; ensureTab('train'); NAV.fitnessSubtab = 'workouts'; NAV.trainView = { mode: 'rpLog', workoutId: B.id, cardioId: null, date, cycle: c }; _doRender(); return l; };
+    let l = open(d(0)); out.push([l.subs[id].name, l.subs[id].target, l.subs[id].lb, !!l.entries[id]]);
+    l.subs[id].sets.forEach((s, i) => { updateSubSet(B.id, id, i, 'weight', '100'); updateSubSet(B.id, id, i, 'reps', '25'); updateSubSet(B.id, id, i, 'rir', '3'); });
+    l.rp = { done: true }; l = open(d(1)); l.rp = { done: true }; VIEW.rpCheck = null; _doRender(); out.push([l.subs[id].lb, sessionStatus(B, d(0))]);
+    undoExerciseSub(B.id, id); _doRender(); out.push([!!l.subs, B.exercises[1].name, rpPerf(B, findLogOn(B.id, d(0)).log, 1, 'Chest')]);
+    backToGrid(); Object.keys(STATE.logs).filter(k => k.endsWith('_' + B.id)).forEach(k => delete STATE.logs[k]); return out;
+  }), [['Pec Deck', 4, null, false], [102.5, 'partial'], [false, 'Incline DB Press', 'planned']], 'swap for the block, or the usual one for a day');
+  await page.evaluate(() => { REST_TIMER && clearInterval(REST_TIMER.tickHandle); REST_TIMER = null; render(); }); await settle(page);
   await page.evaluate(() => { restTimerSettings().autoStart = true; NAV.fitnessSubtab = 'workouts'; openWorkoutLog(A.id); }); await settle(page);
   eq(await page.locator('.superset-label').innerText(), 'SUPERSET 1 · PRE-EXHAUST', 'together on the day');
   await shot(page, 'log-meta');
@@ -104,11 +125,19 @@ const shot = async (page, name) => { if (process.env.SHOT) await page.screenshot
   await settle(page);
 
   eq(await page.evaluate(() => {
-    STATE.programRuns.pop(); STATE.programRuns[0].startDate = '2026-04-27';   /* so its deload is over */ const r = run('2026-06-08', 'resens', 4); put(A, '2026-06-08', { 0: [240, 6, 3] });
+    STATE.programRuns.pop(); STATE.programRuns[0].startDate = '2026-04-27';   /* so its deload is over */ const r = run('2026-06-08', 'resens', 4), p = workoutProgramById('P'), f = { block: 'resens', goal: 'maintain', weeks: 4 }; rpFreshBlock(p, f);
+    window.hyp = rpFormVolume(p, f, e => f.ex[e.id].sets, true); f.ex[A.exercises[2].id].sets = 0; r.rp.ex = f.ex; put(A, '2026-06-08', { 0: [240, 6, 3] });
     const t = (w, i) => { const x = rpTargets(w, 0, { date: '2026-06-15' }, w.exercises[i]); return [x.sets, x.repMin, x.repMax]; };
-    const f = { block: 'resens', weeks: 4, pairs: {} }, out = [t(A, 0), t(A, 1), t(A, 2), lb(A, 0, '2026-06-15'), rpCheckDue(A, { date: '2026-06-15', entries: {} }), renderRpRunButtons(r, true).includes('PUSH')];
-    return out;
-  }), [[2, 5, 8], [2, 6, 10], [2, 5, 8], 252.5, false, false], 'fewer sets, 5% a week, no check-in');
+    const say = (sore, log) => { const s = rpSuggest(r, A, { date: '2026-06-15' }, 'Chest', sore); return s.add; };
+    const out = [hyp, t(A, 0).slice(1), t(A, 1).slice(1), t(A, 2)[0], rpOrder(A, '2026-06-15').length, lb(A, 0, '2026-06-15'), renderRpRunButtons(r, true).includes('PUSH'), say('none'), say('early')];
+    f.ex[A.exercises[0].id].sets = 2; out.push(say('still')); put(A, '2026-06-08', { 0: [240, 6, 3] }, { perf: { Chest: 'missed' } }); out.push(say(null));
+    out.push(rpSpread(A, '2026-06-15', 'Chest', -1)[A.exercises[0].id]); put(A, '2026-06-08', { 0: [240, 6, 3] }, { perf: {} }); return out;
+  }), [{ Chest: 4, Quads: 3, Back: 6 }, [5, 10], [5, 10], 0, 2, 252.5, false, 0, 0, -1, -1, -1], 'down to MV, 5–10 reps, one left out, 5% a week; sets only go down when you aren’t recovering');
+  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; openWorkoutLog(A.id); }); await settle(page);
+  eq([await page.getByText('In this block sets never go up').count(), await page.evaluate(() => { toggleRpOpen('Chest', true); return 1; })], [1, 1], 'check-in'); await settle(page);
+  eq(await page.getByLabel('One more set of Bench Press').isDisabled(), true, 'no adding sets');
+  await shot(page, 'check-resens');
+  await page.evaluate(() => { const c = NAV.trainView.cycle; VIEW.rpCheck = null; backToGrid(); delete STATE.logs[logKey(c, A.id)]; }); await settle(page);
 
   // Active rest: one exercise a muscle a week, the rest of the calendar clears, and nothing counts as progress.
   eq(await page.evaluate(() => {
@@ -134,6 +163,10 @@ const shot = async (page, name) => { if (process.env.SHOT) await page.screenshot
   await page.getByRole('button', { name: 'START NEXT BLOCK' }).first().click(); await settle(page);
   eq(await page.getByText('good time to swap some exercises').count(), 1, 'new cycle');
   await shot(page, 'form-next');
+  await page.getByLabel('Block', { exact: true }).selectOption('resens'); await settle(page);
+  await page.locator('.rp-setup .rp-drop').first().click(); await settle(page);
+  await shot(page, 'form-resens');
+  eq(await page.evaluate(() => [isCompoundEx({ name: 'Cable Pallof Press' }), isCompoundEx({ name: 'My Thing', kind: 'compound' }), isCompoundEx({ name: 'Barbell Bench Press' })]), [false, true, true], 'compound or isolation');
 
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('test_rp_blocks.js: PASS');

@@ -89,10 +89,11 @@ function rpTargets(workout, cycle, log, ex) {
   const out = { sets: ex.sets, repMin: ex.repMin, repMax: ex.repMax, rir: ex.targetRIR, light: false, run, fullMin: ex.repMin, fullMax: ex.repMax };
   if (!run) return out;
   const key = rpBlockKey(run);
-  [out.repMin, out.repMax] = [out.fullMin, out.fullMax] = rpBlockReps(key, ex);
+  [out.repMin, out.repMax] = [out.fullMin, out.fullMax] = rpBlockReps(run.rp, ex);
   const before = rpSessions(run, date).filter(s => s.w === workout).reduce((n, s) => n + (((s.log.rp || {}).adj || {})[ex.id] || 0), 0);
   const mine = (log && log.rp) || {};
   out.sets = Math.max(1, rpBlockSets(run, workout, ex, ex.sets + ((run.rp.start || {})[ex.id] || 0), date) + before + ((mine.adj || {})[ex.id] || 0));
+  if ((rpOwn(run.rp, ex.id) || {}).sets === 0) out.sets = 0;   // left out of this block
   if (key === 'rest') { out.sets = rpBlockSets(run, workout, ex, 0, date); out.rir = 5; return out; }
   if (!ex.rirFixed) out.rir = rpWeek(run, date).rir;
   if (ex.setType === 'myorep') out.rir = Math.min(2, out.rir);   // the mini-sets only work close to failure
@@ -110,14 +111,13 @@ function rpMuscles(workout) { return [...new Set(workout.exercises.map(e => e.mu
 // losing a rep, or stopping further from failure, doesn't count against you.
 function rpExPerf(workout, log, cycle, ex) {
   if (ex.setType === 'giant') return null;   // sets there aren't comparable week to week; the muscle's other lifts decide
-  const entry = log.entries[ex.id], done = ((entry && entry.sets) || []).filter(s => s.reps !== '' && s.reps !== undefined);
+  const run = rpRunFor(workout, log.date), entry = rpEntryOf(run, log, ex), done = ((entry && entry.sets) || []).filter(s => s.reps !== '' && s.reps !== undefined);
   if (!done.length) return null;
   const rirs = done.filter(s => s.rir !== '' && s.rir !== undefined && s.rir !== null).map(s => Number(s.rir));
   const target = Number(rpTargets(workout, cycle, log, ex).rir) || 0;
-  const run = rpRunFor(workout, log.date);
-  const prev = run && rpSessions(run, log.date).find(s => s.w === workout && countLoggedSets(s.log.entries[ex.id]) && !((s.log.rp || {}).light || []).includes(ex.muscle));
+  const prev = run && rpSessions(run, log.date).find(s => s.w === workout && countLoggedSets(rpEntryOf(run, s.log, ex)) && !((s.log.rp || {}).light || []).includes(ex.muscle));
   if (prev) {
-    const load = ex.resType === 'weight' || !ex.resType, was = prev.log.entries[ex.id].sets, prevTarget = Number(rpTargets(workout, prev.cycle, prev.log, ex).rir) || 0;
+    const load = (rpEff(run.rp, ex).resType || 'weight') === 'weight', was = rpEntryOf(run, prev.log, ex).sets, prevTarget = Number(rpTargets(workout, prev.cycle, prev.log, ex).rir) || 0;
     const left = (s, t) => s.rir !== '' && s.rir !== undefined && s.rir !== null ? Number(s.rir) : t;
     let now = 0, then = 0, nowAll = 0, thenAll = 0;
     entry.sets.forEach((s, i) => {
@@ -191,16 +191,21 @@ function rpCheckDue(workout, log) {
   const date = log.date || todayStr(), run = rpRunFor(workout, date);
   if (!run || (log.rp && log.rp.done && !(VIEW.rpCheck && VIEW.rpCheck.log === log)) || !rpMuscles(workout).length) return false;
   if (workout.exercises.some(ex => entryOrSubHasReps(log, ex.id))) return false;
-  return rpBuilds(run) && rpWeek(run, date).hard > 1 && !workoutDeloadState(NAV.trainView.cycle, workout.id).on;
+  return rpBlockKey(run) !== 'rest' && rpWeek(run, date).hard > 1 && !workoutDeloadState(NAV.trainView.cycle, workout.id).on;
 }
 // { add, light, why } for one muscle, from today's soreness and how it went last time.
 function rpSuggest(run, workout, log, muscle, sore) {
   const date = log.date || todayStr(), past = rpSessions(run, date);
-  const last = past.find(s => s.w.exercises.some(e => e.muscle === muscle && countLoggedSets(s.log.entries[e.id])));
+  const last = past.find(s => s.w.exercises.some(e => e.muscle === muscle && countLoggedSets(rpEntryOf(run, s.log, e))));
   if (!last) return { add: 0, light: false, why: 'First time this program' };
   const info = last.log.rp || {};
   if ((info.light || []).includes(muscle)) return { add: 0, light: false, why: 'Back to your normal sets after a light session' };
   const perf = info.off ? 'harder' : rpPerf(last.w, last.log, last.cycle, muscle);
+  // Resensitization: sets only ever come down, and only when you're not recovering.
+  if (rpBlockKey(run) === 'resens') {
+    if (perf !== 'missed' && sore !== 'still') return { add: 0, light: false, why: sore ? 'Keep the same sets' : '' };
+    return workout.exercises.some(e => e.muscle === muscle && e.setType !== 'giant' && rpTargets(workout, 0, { date }, e).sets > 1) ? { add: -1, light: false, why: 'You\u2019re not recovering, so one set fewer' } : { add: 0, light: false, why: 'Already at 1 set' };
+  }
   if (perf === 'missed') return { add: 0, light: true, why: 'You couldn\u2019t match last week, so a light session today' };
   if (!sore) return { add: 0, light: false, why: '' };
   let add = sore === 'none' ? (perf === 'easier' ? 2 : perf === 'planned' ? 1 : 0)
@@ -224,6 +229,7 @@ function rpSuggest(run, workout, log, muscle, sore) {
 // Where the sets go: the exercise with the fewest, one at a time.
 function rpSpread(workout, date, muscle, add) {
   const adj = {}, mine = workout.exercises.filter(e => e.muscle === muscle && e.setType !== 'giant').map(e => ({ id: e.id, n: rpTargets(workout, 0, { date }, e).sets }));
+  if (add < 0) { const x = mine.sort((a, b) => b.n - a.n)[0]; return x && x.n > 1 ? { [x.id]: add } : adj; }
   if (mine.length) for (let i = 0; i < add; i++) { const x = mine.slice().sort((a, b) => a.n - b.n)[0]; x.n++; adj[x.id] = (adj[x.id] || 0) + 1; }
   return adj;
 }
@@ -231,7 +237,9 @@ function rpDraft(workout, log, run) {
   const d = VIEW.rpCheck;
   if (d && d.log === log) return d;
   const was = log.rp || {}, light = rpMuscles(workout).filter(m => rpSuggest(run, workout, log, m, null).light);
-  return (VIEW.rpCheck = { log, sore: Object.assign({}, was.sore), adj: Object.assign({}, was.adj), light: was.done ? (was.light || []).slice() : light, open: {} });
+  // A muscle that couldn't match last time comes down in Resensitization without waiting to be asked.
+  const down = was.done || rpBlockKey(run) !== 'resens' ? was.adj : Object.assign({}, ...rpMuscles(workout).map(m => rpSpread(workout, log.date || todayStr(), m, rpSuggest(run, workout, log, m, null).add)));
+  return (VIEW.rpCheck = { log, sore: Object.assign({}, was.sore), adj: Object.assign({}, down), light: was.done ? (was.light || []).slice() : light, open: {} });
 }
 function rpCheckNow() {
   const workout = getRpWorkout(NAV.trainView.workoutId), log = getRpLog(trainCycle(), workout.id), run = rpRunFor(workout, log.date || todayStr());
@@ -262,6 +270,7 @@ function saveRpCheck() {
   log.rp = Object.assign({}, log.rp, { done: true, sore, adj, light: d.light });
   // Set rows already drawn for the old numbers are empty, so let them be drawn again.
   Object.keys(log.entries).forEach(k => { if (!(log.entries[k].sets || []).some(s => s.reps !== '' && s.reps !== undefined || s.weight !== '' && s.weight !== undefined)) delete log.entries[k]; });
+  Object.keys(log.subs || {}).forEach(k => { if (log.subs[k].block && !countLoggedSets(log.subs[k])) delete log.subs[k]; });   // a swapped-in lift too
   VIEW.rpCheck = null;
   saveState(); render(); window.scrollTo(0, 0);
 }
@@ -272,24 +281,25 @@ function reopenRpCheck() {
 function renderRpCheckin(workout, log) {
   const date = log.date || todayStr(), run = rpRunFor(workout, date), d = rpDraft(workout, log, run), wk = rpWeek(run, date), plan = rpWeekPlan(run, date), k = rpLoopFactor(workoutProgramById(run.programId));
   let total = 0;
-  const cards = rpMuscles(workout).map(m => {
-    const s = rpSuggest(run, workout, log, m, d.sore[m]), exs = workout.exercises.filter(e => e.muscle === m), light = d.light.includes(m);
+  const fixed = rpBlockKey(run) === 'resens', nameOf = e => escapeHtml(rpEff(run.rp, e).name || 'Untitled exercise');
+  const cards = rpMuscles(workout).filter(m => workout.exercises.some(e => e.muscle === m && rpTargets(workout, 0, { date }, e).sets > 0)).map(m => {
+    const s = rpSuggest(run, workout, log, m, d.sore[m]), exs = workout.exercises.filter(e => e.muscle === m && rpTargets(workout, 0, { date }, e).sets > 0), light = d.light.includes(m);
     const base = e => rpTargets(workout, 0, { date }, e).sets, net = exs.reduce((n, e) => n + (d.adj[e.id] || 0), 0);
     const today = tidySets(exs.reduce((n, e) => n + (base(e) + (d.adj[e.id] || 0)) * setVolX(workout, e, date), 0)), week = Math.round(plan(m) + net * k), lm = rpLandmark(m, rpGoalNow(run, date));
     total = tidySets(total + (light ? 0 : today));
     const open = d.open[m] !== undefined ? d.open[m] : net !== 0;
     const over = lm && net > 0 && week > lm.mrv ? `That\u2019s ${week} this week, over your limit of ${lm.mrv}.` : net > 0 && today > RP_MUSCLE_SESSION_MAX ? `${today} sets is a lot for one session.` : '';
-    const say = light ? 'Light session: half the sets and reps, today only' : s.add ? `+${s.add} set${s.add === 1 ? '' : 's'} suggested` : s.why;
+    const say = light ? 'Light session: half the sets and reps, today only' : s.add > 0 ? `+${s.add} set${s.add === 1 ? '' : 's'} suggested` : s.why;
     return `<div class="panel rp-check">
       <div class="row"><b>${m}</b><span class="mono">${light ? 'light' : `${today} sets${net ? ` (${net > 0 ? '+' : '\u2212'}${Math.abs(net)})` : ''}`}</span></div>
       <div class="rp-sore" role="group" aria-label="${m} soreness">${RP_SORE.map(o => `<button aria-pressed="${d.sore[m] === o.key}" onclick="setRpSore(${jsArg(m)},'${o.key}')">${o.label}</button>`).join('')}</div>
       ${say ? `<div class="phase-cal-note">${say}</div>` : ''}
       ${light || s.light ? `<label class="run-check"><input type="checkbox" ${light ? 'checked' : ''} onchange="toggleRpLight(${jsArg(m)},this.checked)"> Light session for ${m}</label>` : ''}
       ${light ? '' : `<button class="rp-drop" aria-expanded="${open}" onclick="toggleRpOpen(${jsArg(m)},${!open})">Sets by exercise <i>${open ? '&#9650;' : '&#9660;'}</i></button>
-      ${open ? exs.map(e => e.setType === 'giant' ? `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span><b class="mono">${giantGoal(e)} reps</b></div>` : `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span>
+      ${open ? exs.map(e => e.setType === 'giant' ? `<div class="rp-ex"><span>${escapeHtml(e.name || 'Untitled exercise')}</span><b class="mono">${giantGoal(e)} reps</b></div>` : `<div class="rp-ex"><span>${nameOf(e)}</span>
         <button class="icon-btn" ${base(e) + (d.adj[e.id] || 0) <= 1 ? 'disabled' : ''} onclick="bumpRpSet('${e.id}',-1)" aria-label="One set fewer of ${escapeHtml(e.name || 'this exercise')}">&minus;</button>
         <b class="mono${d.adj[e.id] ? ' on' : ''}">${base(e) + (d.adj[e.id] || 0)}</b>
-        <button class="icon-btn" onclick="bumpRpSet('${e.id}',1)" aria-label="One more set of ${escapeHtml(e.name || 'this exercise')}">+</button></div>`).join('') : ''}`}
+        <button class="icon-btn" ${fixed && (d.adj[e.id] || 0) >= 0 ? 'disabled' : ''} onclick="bumpRpSet('${e.id}',1)" aria-label="One more set of ${escapeHtml(e.name || 'this exercise')}">+</button></div>`).join('') : ''}`}
       ${over ? `<div class="phase-cal-note rp-over">${over}</div>` : ''}
     </div>`;
   }).join('');
@@ -297,7 +307,7 @@ function renderRpCheckin(workout, log) {
       ${inStackView() ? '' : `<div class="row" style="margin-bottom:6px;"><button class="btn btn-ghost btn-sm" onclick="VIEW.rpCheck=null; backToGrid()">&#8249; BACK</button></div>
       <div class="section-title" style="margin-top:6px;">${escapeHtml(workout.name)}</div>`}
       <div class="subtle-label">CHECK-IN \u00b7 WEEK ${wk.hard} \u00b7 AIM FOR ${wk.rir} RIR</div>
-      <div class="phase-cal-note" style="margin:6px 0 10px;">How did each muscle recover since you last trained it? Leave any blank to keep the same sets.</div>
+      <div class="phase-cal-note" style="margin:6px 0 10px;">How did each muscle recover since you last trained it? Leave any blank to keep the same sets.${fixed ? ' In this block sets never go up, and come down if you\u2019re still sore or couldn\u2019t match last week.' : ''}</div>
       ${rpTired(run, date) ? `<div class="panel out-of-phase"><div class="out-of-phase-body">Over half your muscles have needed a light session in the last two weeks. A deload now would help.</div>
         <div class="out-of-phase-actions"><button class="btn btn-sm btn-primary" onclick="startRpDeload('${run.id}')">DELOAD EARLY</button></div></div>` : ''}
       <div class="stack">${cards}</div>
@@ -326,7 +336,7 @@ function setRpOff(workoutId, on) {
 }
 function renderRpFinish(workout, log) {
   const run = rpRunFor(workout, log.date || todayStr());
-  if (!run || !rpBuilds(run) || workoutDeloadState(trainCycle(), workout.id).on) return '';
+  if (!run || workoutDeloadState(trainCycle(), workout.id).on) return '';
   const rows = rpMuscles(workout).filter(m => !((log.rp || {}).light || []).includes(m)).map(m => {
     const now = rpPerf(workout, log, trainCycle(), m);
     return now ? `<label class="run-day"><span><b>${m}</b></span><select aria-label="How ${m} went" onchange="setRpPerf('${workout.id}',${jsArg(m)},this.value)">${RP_PERF.map(o => `<option value="${o.key}" ${o.key === now ? 'selected' : ''}>${o.label}</option>`).join('')}</select></label>` : '';
@@ -453,18 +463,18 @@ function renderRpSettings(p) {
       ${p.rp ? `<label class="field" style="flex:1;"><span class="lbl">Built for</span><select onchange="setWpRp('${p.id}','goal',this.value)">${rpGoalOptions(p.rp.goal)}</select></label>` : ''}</div>
     ${p.rp ? `<div class="phase-cal-note">Sets, effort and weight build each week, then the last week is a deload. 8 weeks suits most lifters, 4 or 5 is for advanced ones, and 10 suits newer ones.</div>
     <label class="run-check"><input type="checkbox" ${p.rp.comeback ? 'checked' : ''} onchange="setWpRp('${p.id}','comeback',this.checked)"> Coming back or new: never closer than ${RP_COMEBACK_RIR} RIR</label>
-    ${renderRpTips(p, p.rp.goal, p.weeks || 8, null)}${renderRpPlan(p)}` : ''}`;
+    ${renderRpTips(p, p.rp.goal, p.weeks || 8, null)}${renderRpMix(p, null)}${renderRpPlan(p)}` : ''}`;
 }
 // START / RUN AGAIN: the goal for this run.
 function renderRpRunFields(p, f) {
   if (f.block === 'rest') return '';
-  const builds = rpBlockDef(f.block).add > 0;
+  const setup = rpSetsUp(f.block);
   const start = rpStartShift(p, f.goal), a = rpProgramVolume(p, (w, ex) => ex.sets), b = rpProgramVolume(p, (w, ex) => Math.max(1, ex.sets + (start[ex.id] || 0)));
   const moved = Object.keys(a).filter(m => Math.round(a[m].sets) !== Math.round(b[m].sets)).map(m => `${m} ${Math.round(a[m].sets)} \u2192 ${Math.round(b[m].sets)}`);
   return `<label class="field"><span class="lbl">Goal for this run</span><select onchange="setRunForm('goal',this.value)">${rpGoalOptions(f.goal)}</select></label>
-    ${moved.length ? `<div class="phase-cal-note" style="margin-bottom:6px;">Built for a ${rpGoal(p.rp.goal).label}, so starting sets change for this run: ${moved.join(', ')}.</div>` : ''}
+    ${moved.length && !setup ? `<div class="phase-cal-note" style="margin-bottom:6px;">Built for a ${rpGoal(p.rp.goal).label}, so starting sets change for this run: ${moved.join(', ')}.</div>` : ''}
     <label class="run-check"><input type="checkbox" ${f.comeback ? 'checked' : ''} onchange="setRunForm('comeback',this.checked)"> Coming back or new: never closer than ${RP_COMEBACK_RIR} RIR</label>
-    ${builds ? renderRpTips(p, f.goal, f.weeks || 8, start) : ''}`;
+    ${setup ? renderRpSetup(p, f) : renderRpTips(p, f.goal, f.weeks || 8, start)}${renderRpMix(p, setup ? f : null)}`;
 }
 // In the workout editor, for a workout an RP program uses.
 function renderRirFollow(w, ex) {

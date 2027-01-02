@@ -50,13 +50,23 @@ Each block is one run; the next is filled in and any other can be picked.
 | | Weeks (with deload) | Reps | RIR | Weight a week | Sets | Rest |
 |---|---|---|---|---|---|---|
 | Hypertrophy | 4 to 10, usually 8 | as saved | the table above | +2% | check-in, up to +2 | yours |
-| Metabolite | 4 to 6, usually 5 | about 1.5x, 12 to 30 | 3,3,2,1 | +2.5% | check-in, up to +1 | 60 s |
-| Resensitization | 3 to 6, usually 4 | 5 to 10 | 3,3,2 | +5% | two thirds, fixed | yours |
+| Metabolite | 4 to 6, usually 5 | isolation and machines 20 to 30, compounds 10 to 20 | 3,3,2,1 | +2.5% | start +2 a muscle, then check-in, up to +1 | 60 s |
+| Resensitization | 3 to 6, usually 4 | 5 to 10 | 3,3,2 | +5% | down to MV; only ever lowered | yours |
 | Active rest | 1 or 2, no deload | 5 to 10 | easy | none, half weight | 2 per muscle, once a week | yours |
 
-- **Nothing edits the saved workout.** Exercises set to 8 reps or fewer, and any without a loadable weight, keep their reps.
-- **Metabolite** = lighter, more reps, short rest and one superset a workout (isolation then compound, same muscle
-  preferred). Its second lift starts 20% lighter. A pre-exhaust pair gets one more round each, as it counts as 1.5 sets.
+- **ADJUST FOR THIS BLOCK**, on the start form for Metabolite and Resensitization: sets, reps and lift for each exercise,
+  starting from Hypertrophy's sets, for that block only (`run.rp.ex`). Nothing edits the saved workout.
+  - Metabolite: muscles at MEV or more start 2 sets a week higher, never past the limit. Others are left alone, and
+    muscles not in the program aren't mentioned. Heavy (midpoint under 10 reps) compounds keep their reps.
+  - Resensitization: muscles above MV come down to it, keeping 1 set of each exercise; you can go to 0. After that sets
+    never go up. The check-in takes 1 off a muscle that's still sore or couldn't match last week.
+- **Swaps** are logged as that day's SUB with `block` set, so both lifts keep their own history and the old one is back
+  when the block ends.
+- **Compound or isolation** is guessed from the name; MOVEMENT in the workout editor overrides it (`ex.kind`).
+- **SETS BY REP RANGE** shows the week's sets at 5-10, 10-20 and 20-30 (by the midpoint of each rep range, so 8-12 is
+  10-20) beside RP's example shares. No warnings.
+- **Metabolite supersets:** one a workout, isolation then compound, same muscle preferred. The second starts 20%
+  lighter. A pre-exhaust pair counts as 1.5 sets, and the starting sets allow for it.
 - **Starting weight** comes from an estimated max (weight, reps, RIR of the better of your last two ordinary sessions)
   turned back into the block's reps and week 1 RIR. Shown in CHECK YOUR WEIGHTS, yours to change.
 - **Weekly increase** is a % of week 1's weight, rounded last, so small steps add up. A typed weight takes over; a

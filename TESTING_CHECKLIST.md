@@ -1242,3 +1242,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] RP program: in week 2 a lift shows "Up ... from last time" and a weight you can load.
 - [ ] End a block: DAILY offers the next one, and its suggested weights look right for the new reps.
 - [ ] Metabolite: the superset is easy to follow, and the rest timer runs 1 minute after the pair.
+- [ ] Swap a lift when starting Metabolite: it shows in the workout as SWAP, and the old one is back in the next block.

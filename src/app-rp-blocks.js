@@ -6,6 +6,11 @@
 //
 //   program.rp  basics 1-3, meta true|false, recover 'resens'|'rest'|''    missing = 2, true, 'resens'
 //   run.rp      block: key below (missing = 'b1'), pairs: { workoutId: [first exId, second exId] }
+//               ex: { exId: { sets, reps: [lo, hi], swap: liftId, lb } } for metabolite and resensitization: what you
+//               settled on when you started the block. lb is a swapped-in lift's starting weight.
+//
+// A swapped-in lift is logged as that day's SUB (app-ex-subs.js, with `block` set), so each lift keeps its own history and
+// the old one is back when the block ends. log.noSwap[exId] = you did the usual one that day.
 //
 // A block changes the run's targets, never the saved workout: reps, sets, RIR, rest and supersets are worked
 // out here each time. Its starting weights go through CHECK YOUR WEIGHTS like any other run's.
@@ -15,9 +20,9 @@ const RP_BLOCKS = {
   basic:  { label: 'Hypertrophy', weeks: [RP_WEEKS_MIN, RP_WEEKS_MAX, 8], step: 0.02, rir: RP_RIR, add: 2,
     note: 'The main block. Sets, effort and weight build each week, then the last week is a deload.' },
   meta:   { label: 'Metabolite', weeks: [4, 6, 5], step: 0.025, rir: { 3: [3, 2, 1], 4: [3, 3, 2, 1], 5: [3, 3, 2, 2, 1] }, add: 1, rest: 60,
-    note: 'Lighter weight, more reps, about a minute of rest, and a superset in each workout. Lifts set to 8 reps or fewer stay heavy, with normal rest.' },
+    note: 'Lighter weight, more reps, about a minute of rest, and a superset in each workout. Move towards isolation and machine lifts at 20\u201330 reps. Your heaviest lifts can stay as they are.' },
   resens: { label: 'Resensitization', weeks: [3, 6, 4], step: 0.05, rir: { 2: [3, 3], 3: [3, 3, 2], 4: [3, 3, 2, 2], 5: [3, 3, 2, 2, 2] }, add: 0,
-    note: 'Heavier weight, 5\u201310 reps and about two thirds of your sets. Sets stay the same each week and only the weight goes up. A break from high volume while you keep lifting heavy.' },
+    note: 'Just enough sets to keep your muscle, with heavier weight. Move towards compound lifts at 5\u201310 reps. Sets never go up, and come down if you\u2019re not recovering.' },
   rest:   { label: 'Active rest', weeks: [1, 2, 1], step: 0, rir: {}, add: 0,
     note: 'Each muscle once a week: 2 easy sets at half the weight. Skipping the gym is fine too. Best when you feel worn out, like after a long diet. Your other lifting programs deload with it.' },
 };
@@ -49,27 +54,34 @@ function rpNextBlock(p, prev) {
 function rpBlockWeeks(p, key) { return rpClampWeeks(rpBlockDef(key) === RP_BLOCKS.basic ? p.weeks : null, key); }
 
 // ---- What a block does to one exercise ----
-// [fewest, most] reps. Only a lift you load can trade weight for reps, and the other set types have their own rules.
-function rpBlockReps(key, ex) {
-  const lo = ex.repMin, hi = ex.repMax;
-  if (key === 'rest') return ex.setType === 'hold' || ex.ladderId ? [lo, hi] : [5, 10];
-  if ((ex.resType || 'weight') !== 'weight' || (ex.setType && ex.setType !== 'straight') || ex.ladderId || hi <= 8) return [lo, hi];
-  if (key === 'meta' && lo < 20) { const a = Math.max(12, Math.round(lo * 1.5)); return [a, Math.min(30, Math.max(a + 3, Math.round(hi * 1.5)))]; }
-  if (key === 'resens') return [Math.max(5, Math.min(7, Math.round(lo * 0.6))), Math.max(8, Math.min(10, Math.round(hi * 0.65)))];
-  return [lo, hi];
+const RP_BANDS = [{ key: 'heavy', label: '5\u201310', reps: [5, 10] }, { key: 'mid', label: '10\u201320', reps: [10, 20] }, { key: 'light', label: '20\u201330', reps: [20, 30] }];
+const MACHINE_LIFT = /machine|smith|cable|leg press|hack squat|pec deck|pulldown/i;
+function rpBandOf(reps) { const mid = (reps[0] + reps[1]) / 2; return mid < 10 ? 'heavy' : mid < 20 ? 'mid' : 'light'; }
+function rpLightKind(ex) { return !isCompoundEx(ex) || MACHINE_LIFT.test(ex.name || ''); }
+// The exercise as its block has it: another lift, if you swapped it.
+function rpSwapTo(ex, liftId) {
+  const l = liftId && liftById(liftId);
+  return l ? Object.assign({}, ex, { liftId: l.id, name: l.name, resType: l.res || 'weight', kind: undefined }) : ex;
 }
+function rpOwn(rp, exId) { return (rp && rp.ex && rp.ex[exId]) || null; }
+function rpEff(rp, ex) { return rpSwapTo(ex, (rpOwn(rp, ex.id) || {}).swap); }
+// Only a lift you load can trade weight for reps, and the other set types have their own rules.
+function rpDefaultReps(key, ex) {
+  const own = [ex.repMin, ex.repMax], band = rpBandOf(own);
+  if (key === 'rest') return ex.setType === 'hold' || ex.ladderId ? own : [5, 10];
+  if ((ex.resType || 'weight') !== 'weight' || (ex.setType && ex.setType !== 'straight') || ex.ladderId) return own;
+  if (key === 'meta') return rpLightKind(ex) ? (band === 'light' ? own : [20, 30]) : band === 'mid' && ex.repMax > 8 ? [10, 20] : own;
+  return key === 'resens' && band !== 'heavy' ? [5, 10] : own;
+}
+function rpBlockReps(rp, ex) { const o = rpOwn(rp, ex.id); return (o && o.reps) || rpDefaultReps((rp && rp.block) || 'b1', rpEff(rp, ex)); }
 function rpBlockSets(run, workout, ex, sets, date) {
-  const key = rpBlockKey(run);
-  if (key === 'rest') return rpRestKeeps(run, workout, ex, date) ? 2 : 0;
-  if (ex.setType === 'giant') return ex.sets;   // goes up in weight, not sets
-  if (key === 'resens') return Math.max(1, Math.round(sets * 2 / 3));
-  // A pre-exhaust pair counts as 1.5 sets, so one more round keeps the week's total where it was.
-  const pair = key === 'meta' && rpPair(run, workout);
-  return pair && pair.includes(ex) && pair[0].muscle === pair[1].muscle && preExhausts(pair[0], pair[1]) ? sets + 1 : sets;
+  if (rpBlockKey(run) === 'rest') return rpRestKeeps(run, workout, ex, date) ? 2 : 0;
+  const o = rpOwn(run.rp, ex.id);
+  return o ? o.sets : ex.setType === 'giant' ? ex.sets : sets;
 }
 function rpRestSeconds(workout, log, ex) {
   const run = rpRunFor(workout, log.date || todayStr()), s = run && rpBlock(run).rest;
-  return s && ex.repMax > 8 && !workoutDeloadState(trainCycle(), workout.id).on ? s : undefined;
+  return s && rpBandOf(rpBlockReps(run.rp, ex)) !== 'heavy' && !workoutDeloadState(trainCycle(), workout.id).on ? s : undefined;
 }
 
 // ---- Active rest: which exercises are left in, one per muscle a week ----
@@ -106,56 +118,79 @@ function rpRestEntries(run, entries, date) {
 }
 
 // ---- Metabolite supersets ----
-function rpPair(run, workout) {
-  const ids = ((run.rp && run.rp.pairs) || {})[workout.id], exs = (ids || []).map(id => workout.exercises.find(e => e.id === id));
-  return exs.length === 2 && exs.every(Boolean) ? exs : null;
-}
 // Pairs worth offering, best first: an isolation lift then a compound for the same muscle, two isolation lifts for
 // the same muscle, then a helper muscle before the compound (triceps before bench).
-function rpPairChoices(workout) {
+function rpPairChoices(workout, rp) {
   const used = (workout.exerciseOrder || []).filter(l => l.length > 1).flat(), out = [];
-  const list = workout.exercises.filter(e => e.muscle && !used.includes(e.id) && !e.ladderId && (!e.setType || e.setType === 'straight'));
-  list.forEach(a => list.forEach(b => {
-    if (a === b) return;
-    const same = a.muscle === b.muscle, pre = preExhausts(a, b), both = same && !isCompoundEx(a) && !isCompoundEx(b) && list.indexOf(a) < list.indexOf(b);
+  const list = workout.exercises.filter(e => e.muscle && !used.includes(e.id) && !e.ladderId && (!e.setType || e.setType === 'straight')).map(e => rpEff(rp, e));
+  list.forEach((a, i) => list.forEach((b, j) => {
+    if (i === j) return;
+    const same = a.muscle === b.muscle, pre = preExhausts(a, b), both = same && !isCompoundEx(a) && !isCompoundEx(b) && i < j;
     if (pre || both) out.push({ a, b, id: a.id + '|' + b.id, rank: pre && same ? 0 : both ? 1 : 2 });
   }));
   return out.sort((x, y) => x.rank - y.rank);
 }
 // One per workout, on a muscle that hasn't got one yet. A workout that has its own supersets is left alone.
-function rpPairDefaults(p) {
+function rpPairDefaults(p, rp) {
   const out = {}, done = new Set();
   wpWorkouts(p).filter(rpIsLift).forEach(w => {
     reconcileExerciseOrder(w);
     if (w.exerciseOrder.some(l => l.length > 1)) return;
-    const c = rpPairChoices(w).filter(x => x.rank < 2), pick = c.find(x => !done.has(x.b.muscle)) || c[0];
+    const c = rpPairChoices(w, rp).filter(x => x.rank < 2), pick = c.find(x => !done.has(x.b.muscle)) || c[0];
     if (pick) { out[w.id] = pick.id; done.add(pick.b.muscle); }
   });
   return out;
 }
-// The workout's order on a date, with the block's superset put together and active rest's left-out lifts gone.
+// The workout's order on a date: the block's superset put together, and lifts with no sets in it gone.
 function rpOrder(workout, date) {
   const order = workout.exerciseOrder || [], run = rpIsLift(workout) ? rpRunFor(workout, date) : null, key = run && rpBlockKey(run);
-  if (key === 'rest') {
-    const k = rpRestWeek(run, date)[workout.id];
-    return order.map(l => l.filter(id => k && k.ids.includes(id))).filter(l => l.length);
-  }
-  const pair = key === 'meta' && rpPair(run, workout);
-  if (!pair) return order;
-  const ids = pair.map(e => e.id);
-  if (ids.some(id => order.some(l => l.length > 1 && l.includes(id)))) return order;
-  const at = order.findIndex(l => ids.includes(l[0]));
-  return order.flatMap((l, i) => i === at ? [ids] : ids.includes(l[0]) ? [] : [l]);
+  if (!run) return order;
+  const rest = key === 'rest' ? rpRestWeek(run, date)[workout.id] : null;
+  const gone = id => key === 'rest' ? !(rest && rest.ids.includes(id)) : (rpOwn(run.rp, id) || {}).sets === 0;
+  const ids = ((run.rp.pairs || {})[workout.id] || []).filter(id => order.some(l => l.length === 1 && l[0] === id));
+  const at = ids.length === 2 ? order.findIndex(l => ids.includes(l[0])) : -1;
+  return (at < 0 ? order : order.flatMap((l, i) => i === at ? [ids] : ids.includes(l[0]) ? [] : [l])).map(l => l.filter(id => !gone(id))).filter(l => l.length);
 }
 function rpOrderNow(workout) {
   const log = STATE.logs[logKey(trainCycle(), workout.id)];
   return rpOrder(workout, (log && log.date) || todayStr());
 }
 
+// ---- Swapped-in lifts on the day ----
+// What was logged for an exercise in its run: the swapped-in lift's sets if it has one, else its own.
+function rpEntryOf(run, log, ex) {
+  if (!(rpOwn(run && run.rp, ex.id) || {}).swap) return log.entries[ex.id];
+  const sub = exSubOf(log, ex.id);
+  return sub && sub.block ? sub : undefined;
+}
+// Called before an exercise is drawn. Puts the block's lift in today's log and keeps its sets and weight up to date.
+function rpPlaceSwap(workout, cycle, log, exId) {
+  const date = log.date || todayStr(), run = rpIsLift(workout) ? rpRunFor(workout, date) : null, own = rpOwn(run && run.rp, exId), ex = own && own.swap && getRpExercise(workout, exId);
+  let sub = exSubOf(log, exId);
+  if (!ex || (sub && !sub.block) || (log.noSwap || {})[exId] || countLoggedSets(log.entries[exId]) > 0) return;
+  const now = rpEff(run.rp, ex);
+  if (now === ex) return;   // that lift has since been deleted
+  if (!sub) {
+    sub = { block: run.id, liftId: now.liftId, name: now.name, muscle: now.muscle || null, resType: now.resType, hold: false, holdSec: 20, forName: ex.name, target: 0, sets: [] };
+    log.subs = Object.assign({}, log.subs, { [exId]: sub });
+    delete log.entries[exId];
+  }
+  const t = rpTargets(workout, cycle, log, ex), dl = workoutDeloadState(cycle, workout.id);
+  sub.target = dl.on ? deloadScaleCount(t.sets, dl.style.setsPct) : t.sets;
+  while (sub.sets.length < sub.target) sub.sets.push({ weight: '', reps: '', rir: '' });
+  const last = rpSessions(run, date).find(s => s.w === workout && rpFirstLoad(rpEntryOf(run, s.log, ex)));
+  const lb = rpAutoWeightLb(workout, now, cycle, last ? rpFirstLoad(rpEntryOf(run, last.log, ex)) : own.lb || null);
+  sub.lb = lb === null ? null : dl.on ? deloadScaleWeightLb(lb, dl.style.weightPct) : lb;
+}
+function rpSubLine(workout, cycle, log, exId) {
+  const ex = getRpExercise(workout, exId), t = rpTargets(workout, cycle, log, ex), dl = workoutDeloadState(cycle, workout.id), n = x => dl.on ? deloadScaleCount(x, dl.style.repsPct) : x;
+  return `<div class="target-line">Target: <span class="tv">${exSubOf(log, exId).target}&times;${n(t.repMin)}-${n(t.repMax)}</span> @ RIR ${fmt(t.rir, 1)}${dl.on ? ' <span class="deload-flag">DELOAD</span>' : t.light ? ' <span class="deload-flag">LIGHT</span>' : ''}</div>`;
+}
+
 // ---- Weight goes up by itself ----
 function rpAutoOn(run, ex) { return !!run && rpBlock(run).step > 0 && (ex.resType || 'weight') === 'weight' && !['giant', 'hold', 'negative'].includes(ex.setType); }
-function rpFirstLoad(log, exId) {
-  const s = ((log.entries[exId] || {}).sets || []).find(x => x && Number(x.weight) > 0);
+function rpFirstLoad(entry) {
+  const s = ((entry && entry.sets) || []).find(x => x && Number(x.weight) > 0);
   return s ? Number(s.weight) : 0;
 }
 // The % is always of week 1's weight and rounded last, so steps too small to load add up instead of vanishing. Weeks
@@ -164,18 +199,21 @@ function rpFirstLoad(log, exId) {
 function rpAutoWeightLb(workout, ex, cycle, plain) {
   const log = STATE.logs[logKey(cycle, workout.id)], date = (log && log.date) || todayStr(), run = rpRunFor(workout, date);
   if (plain === null || !rpAutoOn(run, ex)) return plain;
-  const step = rpBlock(run).step, past = rpSessions(run, date).filter(s => s.w === workout && s.cycle < cycle && rpFirstLoad(s.log, ex.id) && !((s.log.rp || {}).light || []).includes(ex.muscle)).reverse();
+  const swap = (rpOwn(run.rp, ex.id) || {}).swap;
+  if (swap && swap !== ex.liftId) return plain;   // the usual lift, on a day you didn't swap it
+  const load = s => rpFirstLoad(rpEntryOf(run, s.log, ex));
+  const step = rpBlock(run).step, past = rpSessions(run, date).filter(s => s.w === workout && s.cycle < cycle && load(s) && !((s.log.rp || {}).light || []).includes(ex.muscle)).reverse();
   if (!past.length) return plain;
   let base = 0, n = 0, week = 0;
   const plan = k => { const lb = base * (1 + step * k); return lb - base < (STATE.rounding || 2.5) / 2 ? base : round531(lb); };
   past.forEach(s => {
-    const lb = rpFirstLoad(s.log, ex.id), wk = rpWeek(run, s.log.date).hard;
+    const lb = load(s), wk = rpWeek(run, s.log.date).hard;
     if (week && wk > week) n++;
     if (!base || Math.abs(lb - plan(n)) > 0.05) base = lb / (1 + step * n);
     week = wk;
   });
   if (workoutDeloadState(cycle, workout.id).on) return round531(base);   // a deload is done with week 1's weight
-  const last = past[past.length - 1], was = rpFirstLoad(last.log, ex.id);
+  const last = past[past.length - 1], was = load(last);
   const held = ((log && log.rp && log.rp.light) || []).includes(ex.muscle) || (last.log.rp || {}).off || rpPerf(workout, last.log, last.cycle, ex.muscle) === 'missed';
   if (held || plain < was - 0.05 || rpWeek(run, date).hard <= week) return plain;
   return Math.max(plain, plan(n + 1));
@@ -189,7 +227,9 @@ function renderRpAuto(workout, ex, cycle, lb) {
 // From what you last did: weight, reps and reps in reserve give an estimate of your max, and the block's reps and week 1
 // RIR turn that back into a weight. High-rep and metabolite sessions estimate badly, so a recent ordinary one is used first.
 function rpStartLb(workout, ex, f) {
-  const all = logsForWorkout(workout.id).filter(s => s.log.date && !logIsDeload(s.log) && !((s.log.rp || {}).light || []).includes(ex.muscle)).map(s => {
+  const swap = (rpOwn(f, ex.id) || {}).swap, days = {};
+  if (swap) liftSetHistory(swap, null).forEach(x => { const max = est531(x.weightLb, x.reps + 2); if (!days[x.date] || max > days[x.date].max) days[x.date] = { date: x.date, max, good: x.reps + 2 <= RP_REF_REPS }; });
+  const all = swap ? Object.values(days).sort((a, b) => b.date.localeCompare(a.date)) : logsForWorkout(workout.id).filter(s => s.log.date && !logIsDeload(s.log) && !((s.log.rp || {}).light || []).includes(ex.muscle)).map(s => {
     const run = allProgramRuns().find(r => r.rp && r.startDate <= s.log.date && s.log.date <= runEnd(r) && runWorkoutIds(r).includes(workout.id));
     const top = (((s.log.entries[ex.id] || {}).sets) || []).filter(x => Number(x.weight) > 0 && Number(x.reps) > 0).map(x => {
       const reps = Number(x.reps) + (x.rir !== '' && x.rir !== undefined && x.rir !== null ? Number(x.rir) : Number(rpTargets(workout, s.cycle, s.log, ex).rir) || 0);
@@ -199,10 +239,124 @@ function rpStartLb(workout, ex, f) {
   }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date));
   if (!all.length) return null;
   const good = all.filter(x => x.good && daysBetween(x.date, all[0].date) <= RP_REF_DAYS), ref = good.slice(0, 2).sort((a, b) => b.max - a.max)[0] || all[0];   // one bad last week doesn't decide it
-  const [lo, hi] = rpBlockReps(f.block, ex), hard = f.weeks - 1, rir = ((rpBlockDef(f.block).rir[hard] || [3])[0]);
+  const [lo, hi] = rpBlockReps(f, ex), hard = f.weeks - 1, rir = ((rpBlockDef(f.block).rir[hard] || [3])[0]);
   const aim = ex.rirFixed ? Number(ex.targetRIR) || 0 : Math.max(f.comeback ? RP_COMEBACK_RIR : 0, ex.setType === 'myorep' ? Math.min(2, rir) : rir);
   const second = ((f.pairs || {})[workout.id] || '').split('|')[1] === ex.id;
   return ref.max / (1 + 0.0333 * ((lo + hi) / 2 + aim)) * (f.block === 'meta' && second ? RP_SECOND_X : 1);
+}
+
+// ---- ADJUST FOR THIS BLOCK: sets, reps and lifts, settled when you start it ----
+function rpSetsUp(key) { return key === 'meta' || key === 'resens'; }
+// Weekly sets per muscle with the form's numbers. pairs: count a pre-exhaust pair as the 1.5 it is.
+function rpFormVolume(p, f, setsOf, pairs) {
+  const out = {}, k = rpLoopFactor(p);
+  p.days.forEach(day => expandStackPlanEntries(day).forEach(e => {
+    const w = getWorkout(e.refId);
+    if (!rpIsLift(w)) return;
+    const [a, b] = ((pairs && f.pairs[w.id]) || '').split('|').map(id => w.exercises.find(x => x.id === id)), half = a && b && a.muscle === b.muscle && preExhausts(rpEff(f, a), rpEff(f, b));
+    w.exercises.forEach(ex => { if (ex.muscle) out[ex.muscle] = (out[ex.muscle] || 0) + setsOf(ex) * (half && ex === b ? PRE_EX_X : setVolX(w, ex)) * k; });
+  }));
+  return out;
+}
+function rpProgramExs(p) { return [...new Set(wpWorkouts(p).filter(rpIsLift))].flatMap(w => w.exercises); }
+// Starts from Hypertrophy's sets. Metabolite: muscles at MEV or more get 2 more a week, up to your limit. Resensitization:
+// muscles above MV come down to it, keeping a set of each exercise. Everything else stays put.
+function rpFillSets(p, f) {
+  const start = rpStartShift(p, f.goal), was = f.ex || {}, exs = rpProgramExs(p);
+  f.ex = {};
+  exs.forEach(ex => { f.ex[ex.id] = Object.assign({}, was[ex.id], { sets: Math.max(1, ex.sets + (start[ex.id] || 0)) }); });
+  const sets = ex => f.ex[ex.id].sets, vol = m => rpFormVolume(p, f, sets, true)[m] || 0;
+  f.hyp = rpFormVolume(p, f, sets, false); f.touched = false;
+  Object.keys(f.hyp).forEach(m => {
+    const lm = (STATE.muscleLandmarks || {})[m], mine = exs.filter(e => e.muscle === m && e.setType !== 'giant');
+    if (!lm || !mine.length) return;
+    const bySets = d => mine.slice().sort((a, b) => d * (sets(a) - sets(b)))[0];
+    if (f.block === 'meta') { const want = rpMetaWant(m, f); for (let i = 0; i < 8 && want - vol(m) >= 0.5; i++) f.ex[bySets(1).id].sets++; }
+    else for (;;) {
+      const x = f.ex[bySets(-1).id];
+      if (x.sets <= 1 || vol(m) <= lm.mv) break;
+      x.sets--;
+      if (vol(m) < lm.mv - 0.01) { x.sets++; break; }
+    }
+  });
+}
+function rpMetaWant(m, f) {
+  const now = f.hyp[m], lm = rpLandmark(m, f.goal);
+  return now >= lm.mev - 0.01 && now > STATE.muscleLandmarks[m].mv ? Math.max(now, Math.min(now + RP_MUSCLE_WEEK_ADD, lm.mrv)) : now;
+}
+function rpFreshBlock(p, f) {
+  Object.assign(f, { ex: {}, pairs: {}, open: {}, hyp: {} });
+  if (!rpSetsUp(f.block)) return;
+  if (f.block === 'meta') f.pairs = rpPairDefaults(p, f);
+  rpFillSets(p, f);
+}
+function setRpSetup(field, exId, value) {
+  const f = VIEW.runForm, p = workoutProgramById(f.programId), o = f.ex[exId];
+  if (field === 'sets') { o.sets = Math.max(0, Math.min(RP_MUSCLE_SESSION_MAX, o.sets + value)); f.touched = true; }
+  else if (field === 'reps') { const b = RP_BANDS.find(x => x.key === value); if (b) o.reps = b.reps; else { const ex = rpProgramExs(p).find(e => e.id === exId); o.reps = [ex.repMin, ex.repMax]; } }
+  else {
+    o.swap = value || undefined; delete o.reps; delete f.weights['swap:' + exId];
+    wpWorkouts(p).filter(rpIsLift).forEach(w => { if (f.pairs[w.id] && !rpPairChoices(w, f).some(c => c.id === f.pairs[w.id])) f.pairs[w.id] = ''; });
+    if (!f.touched) rpFillSets(p, f);
+  }
+  render();
+}
+function toggleRpSetup(muscle, open) { VIEW.runForm.open[muscle] = open; render(); }
+function rpSetupSay(m, f, now) {
+  const lm = STATE.muscleLandmarks[m], was = Math.round(f.hyp[m]), n = Math.round(now);
+  if (f.block === 'meta') {
+    const g = rpLandmark(m, f.goal);
+    if (rpMetaWant(m, f) > f.hyp[m]) return n > was ? `You were at your MEV of ${g.mev} or more, so a little extra.` : 'Room for 2 more sets a week.';
+    return f.hyp[m] >= g.mrv ? `Already at your limit of ${g.mrv}.` : 'Left as it was.';
+  }
+  return f.hyp[m] <= lm.mv ? `Already at or under your MV of ${lm.mv}.` : n > lm.mv ? `Your MV is ${lm.mv}. To get closer, take an exercise down to 0.` : `Down to your MV of ${lm.mv}, enough to keep what you\u2019ve built.`;
+}
+function renderRpSetup(p, f) {
+  const now = rpFormVolume(p, f, ex => f.ex[ex.id].sets, true), exs = rpProgramExs(p), meta = f.block === 'meta', inUse = new Set(exs.map(e => rpEff(f, e).liftId));
+  const suits = ex => meta ? rpLightKind(ex) : isCompoundEx(ex);
+  const row = ex => {
+    const o = f.ex[ex.id], e = rpEff(f, ex), name = escapeHtml(e.name || 'Untitled exercise'), reps = rpBlockReps(f, ex), own = [ex.repMin, ex.repMax], same = (a, b) => a[0] === b[0] && a[1] === b[1];
+    const plain = (!ex.setType || ex.setType === 'straight') && !ex.ladderId, lifts = plain ? allLifts().filter(l => l.muscle === ex.muscle && l.id !== ex.liftId && !l.hold && (!inUse.has(l.id) || l.id === o.swap)) : [];
+    const opts = list => list.map(l => `<option value="${l.id}" ${l.id === o.swap ? 'selected' : ''}>${escapeHtml(l.name)}</option>`).join(''), good = lifts.filter(suits), rest = lifts.filter(l => !suits(l));
+    return `<div class="rp-setup-ex"><div class="rp-ex"><span>${name}<small>${isCompoundEx(e) ? 'Compound' : 'Isolation'}${o.swap ? `, for ${escapeHtml(ex.name)}` : ''}</small></span>
+        ${ex.setType === 'giant' ? `<b class="mono">${giantGoal(ex)} reps</b>` : `<button class="icon-btn" ${o.sets <= 0 ? 'disabled' : ''} onclick="setRpSetup('sets','${ex.id}',-1)" aria-label="One set fewer of ${name}">&minus;</button>
+        <b class="mono">${o.sets}</b><button class="icon-btn" onclick="setRpSetup('sets','${ex.id}',1)" aria-label="One more set of ${name}">+</button>`}</div>
+      ${plain ? `<div class="grid-531"><select aria-label="Reps for ${name}" onchange="setRpSetup('reps','${ex.id}',this.value)">${RP_BANDS.some(b => same(b.reps, own)) ? '' : `<option value="own" ${same(reps, own) ? 'selected' : ''}>${own.join('\u2013')} reps (yours)</option>`}${RP_BANDS.map(b => `<option value="${b.key}" ${same(reps, b.reps) ? 'selected' : ''}>${b.label} reps</option>`).join('')}</select>
+        <select aria-label="Swap ${escapeHtml(ex.name || 'exercise')}" onchange="setRpSetup('swap','${ex.id}',this.value)"><option value="">${o.swap ? 'Back to ' + escapeHtml(ex.name) : 'Swap it\u2026'}</option>${good.length ? `<optgroup label="\u2605 ${meta ? 'Isolation and machines' : 'Compounds'}">${opts(good)}</optgroup>` : ''}${rest.length ? `<optgroup label="Others">${opts(rest)}</optgroup>` : ''}</select></div>` : ''}</div>`;
+  };
+  return `<div class="subtle-label" style="margin:12px 0 2px;">ADJUST FOR THIS BLOCK</div>
+    <div class="phase-cal-note" style="margin-bottom:6px;">Your Hypertrophy workouts stay as they are. Changes here, swaps included, are only for this block.</div>
+    ${MUSCLE_GROUPS.filter(m => f.hyp[m] && STATE.muscleLandmarks[m]).map(m => {
+      const mine = exs.filter(e => e.muscle === m), was = Math.round(f.hyp[m]), n = Math.round(now[m] || 0), open = !!f.open[m];
+      const off = mine.filter(e => f.ex[e.id].sets > 0 && !suits(rpEff(f, e))), could = off.length * 2 > mine.length && allLifts().some(l => l.muscle === m && suits(l) && !inUse.has(l.id));
+      return `<div class="rp-setup"><button class="rp-drop" aria-expanded="${open}" onclick="toggleRpSetup(${jsArg(m)},${!open})"><span><b>${m}</b> <span class="mono">${was === n ? `${n} set${n === 1 ? '' : 's'}` : `${was} \u2192 ${n} sets`}</span></span><i>${open ? '&#9650;' : '&#9660;'}</i></button>
+        <div class="phase-cal-note">${rpSetupSay(m, f, now[m] || 0)}${could ? ` Mostly ${meta ? 'compounds: try swapping one for an isolation or machine lift' : 'isolation: try swapping one for a compound'}.` : ''}</div>
+        ${open ? mine.map(row).join('') : ''}</div>`;
+    }).join('')}`;
+}
+
+// ---- Sets by rep range ----
+// RP's example shares for the first, second and third block of a cycle. Hypertrophy 1 and 2 are the same here, so it spans both.
+const RP_MIX = { basic: ['25\u201350%', '35\u201350%', '15\u201325%'], meta: ['15%', '35%', '50%'], resens: ['most', 'few', 'few'] };
+function rpMix(p, rp) {
+  const out = { heavy: 0, mid: 0, light: 0, compound: 0, total: 0 }, k = rpLoopFactor(p);
+  p.days.forEach(day => expandStackPlanEntries(day).forEach(e => {
+    const w = getWorkout(e.refId);
+    if (rpIsLift(w)) w.exercises.forEach(ex => {
+      const o = rpOwn(rp, ex.id), n = (o ? o.sets : ex.sets) * k;
+      if (ex.setType === 'hold') return;
+      out[ex.setType === 'giant' ? 'mid' : rpBandOf(rpBlockReps(rp, ex))] += n; out.total += n;
+      if (isCompoundEx(rpEff(rp, ex))) out.compound += n;
+    });
+  }));
+  return out;
+}
+function renderRpMix(p, rp) {
+  const x = rpMix(p, rp), key = rpBlockDef((rp && rp.block) || 'b1'), aim = key === RP_BLOCKS.meta ? RP_MIX.meta : key === RP_BLOCKS.resens ? RP_MIX.resens : RP_MIX.basic;
+  if (!x.total) return '';
+  const pct = n => Math.round(n / x.total * 100), sets = n => { const r = Math.round(n); return `${r} set${r === 1 ? '' : 's'}`; };
+  return `<div class="rp-mix"><div class="subtle-label">SETS BY REP RANGE</div>${RP_BANDS.map((b, i) => `<div class="rp-mix-row"><span>${b.label} reps</span><div class="rp-mix-bar" aria-hidden="true"><i style="width:${pct(x[b.key])}%"></i></div><b class="mono">${pct(x[b.key])}%</b><small>${sets(x[b.key])} \u00b7 RP\u2019s example: ${aim[i]}</small></div>`).join('')}
+    <div class="phase-cal-note">Compound ${sets(x.compound)}, isolation ${sets(x.total - x.compound)} a week.</div></div>`;
 }
 
 // ---- Pickers ----
@@ -228,7 +382,7 @@ function renderRpBlockPick(p, f) {
   const seq = rpSequence(p), next = rpNextBlock(p, latestRun(p.id)), rest = ['b1', 'meta', 'resens', 'rest'].filter(k => !seq.includes(k));
   const opt = k => `<option value="${k}" ${k === f.block ? 'selected' : ''}>${k === next ? '\u2605 ' : ''}${rpBlockName(p, k)}</option>`;
   const shown = f.block !== 'meta' ? '' : wpWorkouts(p).filter(rpIsLift).map(w => {
-    const c = rpPairChoices(w), on = f.pairs[w.id] || '';
+    const c = rpPairChoices(w, f), on = f.pairs[w.id] || '';
     if (!c.length) return '';
     return `<label class="field"><span class="lbl">Superset in ${escapeHtml(w.name)}</span><select onchange="setRunForm('pair',['${w.id}',this.value])"><option value="">None</option>${c.map(x =>
       `<option value="${x.id}" ${x.id === on ? 'selected' : ''}>${escapeHtml(x.a.name)} \u2192 ${escapeHtml(x.b.name)}</option>`).join('')}</select></label>`;
