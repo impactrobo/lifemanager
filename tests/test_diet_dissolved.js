@@ -18,48 +18,19 @@ const { settle, pinClock } = require('./helpers.js');
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/'));
   await settle(page);
 
-  // ---- 1. The bar lost DIET and gained DAILY ----
+  // ---- 1. The bar lost DIET; WEEK holds workouts and meals together ----
   await page.evaluate(() => { switchTab('train'); });
   await settle(page);
-  const bar = await page.evaluate(() => [...document.querySelectorAll('#tabbar button')].map(b => b.textContent.trim()));
-  console.log('bar:', bar);
-  // The retired DIET tab must not be back. What replaced it is DAILY (renamed from "DIET &
-  // EXERCISE" on 2026-09-18): the merged screen is named by WHEN rather than by its two subjects,
-  // and the subjects are named by the EXERCISE / MEALS strip inside it, checked next. So the
-  // contract here is not a word in the label — it is that one button reaches the merged screen and
-  // the merged screen carries both logs.
-  if (bar.some(b => b === 'DIET')) throw new Error('The DIET tab should be gone: ' + bar);
-  if (!bar.includes('DAILY')) throw new Error('The merged exercise+meals screen is reached from DAILY: ' + bar);
-
-  // ---- 2. D&E holds both logs, and only switching the strip moves between them ----
-  const strip = await page.evaluate(() => [...document.querySelectorAll('.subnav button')].map(b => b.textContent.trim()));
-  if (strip.join('/') !== 'EXERCISE/MEALS') throw new Error('D&E strip should be EXERCISE / MEALS, got ' + strip.join('/'));
-
-  await page.evaluate(() => setTrainLogTab('meals'));
-  await settle(page);
-  const meals = await page.evaluate(() => ({
-    text: document.getElementById('app').innerText,
-    // The food picker is the log's own control -- if it rendered, the real screen is here, not a
-    // heading with nothing under it.
-    picker: !!document.getElementById('dietLogFoodPicker'),
-    tab: NAV.trainLogTab,
-  }));
-  console.log('meals tab:', { picker: meals.picker, tab: meals.tab });
-  if (!meals.picker) throw new Error('MEALS should render the diet log itself, not just its title');
-  // It used to head itself "DIET LOG" while sitting under a tab already named MEALS.
-  if (/DIET LOG/.test(meals.text)) throw new Error('The log should not re-title itself under a tab that already names it');
-
-  await page.evaluate(() => setTrainLogTab('exercise'));
-  await settle(page);
-  const backToExercise = await page.evaluate(() => ({
-    picker: !!document.getElementById('dietLogFoodPicker'),
-    title: /Health & Wellness/.test(document.getElementById('app').innerText),
-    // One header, not two: the strip is spliced into the grid's own screen rather than wrapping it.
+  const week = await page.evaluate(() => ({
+    bar: [...document.querySelectorAll('#tabbar button')].map(b => b.textContent.trim()),
+    strip: document.querySelectorAll('.subnav button').length,
+    cols: [...document.querySelectorAll('.today-panel .subtle-label')].map(x => x.textContent),
     titles: document.querySelectorAll('.screen > .section-title').length,
   }));
-  console.log('exercise tab:', backToExercise);
-  if (backToExercise.picker) throw new Error('Switching back should leave the food log behind');
-  if (backToExercise.titles !== 1) throw new Error('The strip should splice into the grid screen, not add a second header: ' + backToExercise.titles);
+  console.log('week:', week);
+  if (week.bar.some(b => b === 'DIET')) throw new Error('The DIET tab should be gone: ' + week.bar);
+  if (!week.bar.includes('WEEK')) throw new Error('The merged screen is reached from WEEK: ' + week.bar);
+  if (week.strip || week.cols.join('/') !== 'EXERCISE/MEALS' || week.titles !== 1) throw new Error('Two columns, no strip, one title: ' + JSON.stringify(week));
 
   // ---- 3. The targets landed above the week they govern ----
   await page.evaluate(() => { setFitnessSubtab('phases'); setPhasesSubtab('current'); editBlockPlan(currentNutritionBlock().id); /* COMPOSE: pick the phase first, then its plan renders */ });
@@ -100,18 +71,17 @@ const { settle, pinClock } = require('./helpers.js');
   await settle(page);
   const stale = await page.evaluate(() => ({
     landedOn: NAV.fitnessSubtab,
-    logTab: NAV.trainLogTab,
-    picker: !!document.getElementById('dietLogFoodPicker'),
+    meals: !!document.querySelector('.today-panel .day-cols'),
     // The bar and the screen have to agree about where you are.
     lit: [...document.querySelectorAll('#tabbar button.active')].map(b => b.textContent.trim()),
   }));
   console.log('stale DIET snapshot:', stale);
-  if (stale.landedOn !== 'workouts' || stale.logTab !== 'meals') throw new Error('A stale DIET subtab should land on D&E / MEALS: ' + JSON.stringify(stale));
-  if (!stale.picker) throw new Error('...actually rendering the log, not a blank screen');
+  if (stale.landedOn !== 'workouts') throw new Error('A stale DIET subtab should land on WEEK: ' + JSON.stringify(stale));
+  if (!stale.meals) throw new Error('...actually rendering the day, not a blank screen');
   // Exactly one button lit, and it is the one holding both logs — the bar and the screen agreeing
   // about where you are is the whole point of the redirect.
-  if (stale.lit.length !== 1 || stale.lit[0] !== 'DAILY') {
-    throw new Error('...with the DAILY button lit on the bar, so the bar and screen agree: ' + JSON.stringify(stale.lit));
+  if (stale.lit.length !== 1 || stale.lit[0] !== 'WEEK') {
+    throw new Error('...with the WEEK button lit on the bar, so the bar and screen agree: ' + JSON.stringify(stale.lit));
   }
 
   // ---- 5. Nothing is left calling the retired renderers ----
@@ -131,7 +101,7 @@ const { settle, pinClock } = require('./helpers.js');
     throw new Error('The panels themselves must survive the move: ' + JSON.stringify(gone));
   }
 
-  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; NAV.trainLogTab = 'exercise'; saveState(); });
+  await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; saveState(); });
   await browser.close();
   if (errors.length > 0) { console.log('ERRORS:', errors); process.exit(1); }
   console.log('test_diet_dissolved.js: PASS');

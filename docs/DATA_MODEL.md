@@ -433,6 +433,12 @@ STATE = {
 custom, `calories` ('maintenance'|'plan'|number) and `training` ('skip'|'keep').
 
 
+## STATE.extraWorkouts (WEEK screen)
+`[{ id, date, kind: 'workout' | 'stack', refId }]` -- a workout added to one day with +. `plannedWorkoutsOn()` appends them,
+also on days off. No log exists until it is opened. Food log items ticked off a planned meal carry `pid`, the plan entry's id
+(beside `g` / `gname`, the group and name of the meal they came in).
+
+
 ## STATE.retestTests / STATE.retestResults (retest checklist)
 `retestTests`: null (= DEFAULT_RETEST_TESTS) or `[{ id, group, name, kind: 'reps'|'sec'|'len'|'deg', lower?, hint? }]`.
 `retestResults`: `[{ id, testId, date, value, note, step? }]` -- one per test per Retest block; lengths in cm;

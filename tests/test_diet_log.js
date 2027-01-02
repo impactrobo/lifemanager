@@ -22,14 +22,14 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
 
   // 1. Navigate to Health & Diet -> DIET, confirm the log starts empty for today
-  await page.evaluate(() => { switchTab('train'); setFitnessSubtab('workouts'); setTrainLogTab('meals'); });
+  await page.evaluate(() => { switchTab('train'); setFitnessSubtab('workouts'); openMealSheet(todayStr(), 'new'); });
   await settle(page);
   const initial = await page.evaluate(() => ({ date: NAV.dietLogDate, today: todayStr(), entries: STATE.diet.foodLog[todayStr()] }));
-  console.log('NAV.dietLogDate defaults to today:', initial.date === initial.today, '| entries:', initial.entries);
+  console.log('the sheet opens on today:', initial.date === initial.today, '| entries:', initial.entries);
   if (initial.date !== initial.today) throw new Error(`Expected NAV.dietLogDate to default to today, got "${initial.date}" vs "${initial.today}"`);
 
-  // 2. Log an individual food via addFoodToLog()
-  await page.evaluate(() => addFoodToLog('chicken_breast'));
+  // 2. Log an individual food, made on the spot
+  await page.evaluate(() => { addFoodToMealNow('chicken_breast'); submitMealNow(); });
   const afterAdd = await page.evaluate(() => STATE.diet.foodLog[todayStr()]);
   console.log('log entries after adding chicken_breast:', afterAdd);
   if (afterAdd.length !== 1 || afterAdd[0].foodId !== 'chicken_breast') throw new Error(`Expected one chicken_breast entry, got ${JSON.stringify(afterAdd)}`);
@@ -43,7 +43,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // 4. Totals reflect the logged item's scaled macros + micronutrients, and show "/ target" when
   //    a TDEE/macro target is set.
   await page.evaluate(() => { STATE.diet.tdee = 2200; saveState(); });
-  const dietLogHtml = await page.evaluate(() => renderDietLog());
+  const dietLogHtml = await page.evaluate(() => renderDietTotals(todayStr()));
   console.log('day totals panel shows a target comparison:', dietLogHtml.includes('/ 2200'));
   if (!dietLogHtml.includes('/ 2200')) throw new Error('Expected the calories row to show "actual / target" once STATE.diet.tdee is set');
   const totals = await page.evaluate(() => computeMealTotals(STATE.diet.foodLog[todayStr()]));
@@ -73,14 +73,14 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (afterRemove.length !== 2) throw new Error(`Expected 2 entries after removing one, got ${afterRemove.length}`);
 
   // 7. Date navigation moves to a different date's (empty) log without touching today's
-  await page.evaluate(() => goToLogDate(-1));
+  await page.evaluate(() => openMealSheet(shiftDate(todayStr(), -1), 'new'));
   const yesterday = await page.evaluate(() => NAV.dietLogDate);
   const yesterdayEntries = await page.evaluate((d) => (STATE.diet.foodLog[d] || []).length, yesterday);
-  console.log('after goToLogDate(-1):', yesterday, '| entries there:', yesterdayEntries);
+  console.log('on yesterday:', yesterday, '| entries there:', yesterdayEntries);
   if (yesterdayEntries !== 0) throw new Error(`Expected yesterday's log to start empty, found ${yesterdayEntries} entries`);
   const todayStillIntact = await page.evaluate(() => STATE.diet.foodLog[todayStr()].length);
   if (todayStillIntact !== 2) throw new Error(`Expected today's 2 entries to be untouched after navigating away, found ${todayStillIntact}`);
-  await page.evaluate(() => goToLogDate(1)); // back to today
+  await page.evaluate(() => openMealSheet(todayStr(), 'new')); // back to today
 
   // 8. Persists across reload
   await page.reload();

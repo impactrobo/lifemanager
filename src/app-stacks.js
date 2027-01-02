@@ -231,9 +231,6 @@ function renderStackMemberBody(w) {
   if (w.type === 'cardio') return renderCardioLog(w.id);
   return w.t1 ? renderWorkoutLog(w.id) : renderRpWorkoutLog(w.id);
 }
-function stackMemberIcon(w) {
-  return w.type === 'cardio' ? cardioIcon(w) : (w.t1 ? workoutIcon(w) : rpWorkoutIcon(w));
-}
 function renderStackLog() {
   const tv = NAV.trainView;
   const s = stackById(tv.stackId);

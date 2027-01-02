@@ -364,8 +364,9 @@ function phasePlannedOn(dateStr) {
 }
 // What you're actually down to do: an OFF day skips it, swaps replace (app-day-off.js).
 function plannedWorkoutsOn(dateStr) {
-  if (dayOffSkipsWorkouts(dateStr)) return [];
-  return applySwaps(dateStr, rawPlannedWorkoutsOn(dateStr));
+  const extra = extraPlanEntries(dateStr);   // added to this date by hand, so a day off doesn't hide them (app-week.js)
+  if (dayOffSkipsWorkouts(dateStr)) return extra;
+  return applySwaps(dateStr, rawPlannedWorkoutsOn(dateStr)).concat(extra);
 }
 function rawPlannedMealsOn(dateStr) {
   const eff = mealPlanInEffect(dateStr);

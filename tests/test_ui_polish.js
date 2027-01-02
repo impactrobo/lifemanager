@@ -55,9 +55,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // before that, which was the tell that the app had no tab bar at all: the strip held the current
   // section's subtabs, so crossing sections cost a trip Home. test_home_bar.js owns the full
   // contract; this just keeps its neighbour honest about the bar showing at all.
-  if (homeBar.labels.length !== 5) throw new Error(`Home's bar carries the five sections, got ${JSON.stringify(homeBar.labels)}`);
+  if (homeBar.labels.length !== 4) throw new Error(`Home's bar carries the four sections, got ${JSON.stringify(homeBar.labels)}`);
   if (homeBar.hidden) throw new Error('...so it is shown, not hidden');
-  if (!homeBar.activeIsHome) throw new Error('...and none of them is lit, because Home is not one of the five');
+  if (!homeBar.activeIsHome) throw new Error('...and none of them is lit, because Home is not one of the four');
 
   await page.evaluate(() => switchTab('notes'));
   await settle(page);

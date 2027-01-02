@@ -66,7 +66,7 @@ const eq = (got, want, why) => {
 
   // ---- the diet log takes the same path ----
   eq(await page.evaluate(() => {
-    ensureDietLogState(); addFoodToLog('banana');
+    ensureDietLogState(); openMealSheet(todayStr(), 'new'); addFoodToMealNow('banana'); submitMealNow();
     const it = dietLogEntriesFor(NAV.dietLogDate).slice(-1)[0];
     const a = [it.qty, it.unit]; updateLogItemUnit(it.id, 'g');
     const b = dietLogEntriesFor(NAV.dietLogDate).slice(-1)[0]; return [a, [b.qty, b.unit]];

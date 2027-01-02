@@ -221,7 +221,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // One real food logged today, via the app's own path, so the totals panel renders at all.
     ensureDietLogState();
     NAV.dietLogDate = todayStr();
-    addFoodToLog(allFoods()[0].id);
+    openMealSheet(todayStr(), 'new'); addFoodToMealNow(allFoods()[0].id); submitMealNow();
     switchTab('train'); setFitnessSubtab('phases'); setPhasesSubtab('current'); editBlockPlan(currentNutritionBlock().id); /* COMPOSE: pick the phase first, then its plan renders */
   });
   await settle(page);
@@ -237,7 +237,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   const logScreen = await page.evaluate(() => {
     const t = calorieTargetForDate(NAV.dietLogDate || todayStr());
-    const html = renderDietLog();
+    const html = renderDietTotals(NAV.dietLogDate);
     return { target: t.calories, showsTarget: html.includes('/ ' + t.calories), namesSource: /target from phase/.test(html) };
   });
   console.log('diet log:', logScreen);
