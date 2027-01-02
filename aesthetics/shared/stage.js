@@ -240,7 +240,7 @@ export function createStage(opts) {
             blank = false;
             width = canvas.clientWidth;
             height = canvas.clientHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+            dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || MAX_DPR);
             canvas.width = Math.round(width * dpr);
             canvas.height = Math.round(height * dpr);
             g.viewport(0, 0, canvas.width, canvas.height);
@@ -274,6 +274,8 @@ export function createStage(opts) {
             g.uniform2f(uAt, pose.x, pose.y);
             g.uniform1f(uScale, pose.scale);
             g.uniform3fv(uTint, pose.tint || [1, 1, 1]);
+            if (pose.data)
+                g.uniform4fv(at(main, 'uData'), pose.data);
             g.drawArrays(g.TRIANGLES, 0, opts.mesh.length / STRIDE);
             sparks.push(...pose.sparks);
         }

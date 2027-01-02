@@ -1,10 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Audiowide&family=Chakra+Petch:wght@400;500;600;700&display=swap');
 
 /* ============================================================================
-   Aesthetic: Y2K Chrome — brushed silver hardware on a black desk. Satin-silver
-   panels and mirror-chrome controls with dark text, framed by dark metal bars,
-   oil-slick iridescence on the wordmark, and a periodic glint that travels
-   across primary actions.
+   Aesthetic: Y2K Chrome — liquid metal drifting over a black desk, behind cards
+   of real mirror chrome whose reflections slide as you scroll (both fx.ts; see
+   REAL CHROME below). Mirror-chrome controls with dark text, dark metal bars,
+   and a periodic glint that travels across primary actions.
 
    ---- How the light/dark inversion is done (read before editing) ----
    The backdrop is black but every surface is silver, so text has to be light in
@@ -43,8 +43,8 @@
   --border: #4a525e;
   --border-soft: #2a2f38;
   --text: #e9eef5;
-  --text-dim: #9aa6b6;
-  --text-faint: #6c7784;
+  --text-dim: #b9c4d2;
+  --text-faint: #9aa7b7;
 
   /* Accents are deepened so they read on silver (where most of the UI lives) while
      staying visible on black. The bars brighten them back up locally — see .tabbar. */
@@ -94,8 +94,8 @@
   /* Iridescent mirror chrome — cyan cast above the horizon, magenta below. Used for
      the wordmark on the dark bar, where it has the contrast to show. */
   --y2k-chrome-irid: linear-gradient(180deg,
-      #0a0d11 0%, #38414d 10%, #8fb9c9 24%, #dff4fb 38%, #ffffff 46%,
-      #7e8a99 50%, #1a1620 53%, #3d2b47 66%, #8f5f9e 80%, #e2b6ee 92%, #f6e9fb 100%);
+      #9fc9da 0%, #dff4fb 30%, #ffffff 48%,
+      #8d9aab 52%, #a88bb6 62%, #e2b6ee 82%, #f6e9fb 100%);
   --y2k-bar: linear-gradient(180deg, #1d222b 0%, #12161c 48%, #0a0d12 50%, #171d25 100%);
   --y2k-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(40, 55, 75, 0.45);
   --y2k-rim: 0 1px 3px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.10);
@@ -135,6 +135,20 @@
   to   { opacity: 1;    transform: scale(1.07); }
 }
 [data-aesthetic="y2k"] #app { position: relative; z-index: 1; }
+/* A still of the liquid metal, for reduced motion or when WebGL isn't available. fx.ts draws the
+   moving one on its own canvas; <html data-fx3d> is only there while it does. */
+[data-aesthetic="y2k"] #app::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('metal.webp') center / cover no-repeat;
+}
+[data-aesthetic="y2k"][data-fx3d] #app::before { display: none; }
+
+/* Labels on the backdrop have bright metal drifting behind them, so they carry their own dark.
+   Everything with a plate under it switches that back off. */
+[data-aesthetic="y2k"] .screen { text-shadow: 0 0 2px #07080a, 0 0 4px #07080a, 0 0 8px #07080a; }
+/* Clipped chrome lettering can't take a text-shadow (it paints over the letters); it gets a filter below. */
+[data-aesthetic="y2k"] .section-title { text-shadow: none; }
 
 /* ===================== SILVER SURFACES =====================
    Add any new silver-backed component here — this is the single place the
@@ -144,13 +158,14 @@
 [data-aesthetic="y2k"] .note-card,
 [data-aesthetic="y2k"] .chart-wrap,
 [data-aesthetic="y2k"] .workout-cell,
+[data-aesthetic="y2k"] .log-chip,
 [data-aesthetic="y2k"] .cal-cell,
 [data-aesthetic="y2k"] .superset-group,
 [data-aesthetic="y2k"] .modal-box,
 [data-aesthetic="y2k"] .aesthetic-card {
   --text: #10161d;
-  --text-dim: #46525f;
-  --text-faint: #6b7887;
+  --text-dim: #35404c;
+  --text-faint: #4d5966;
   --border: #8593a3;
   --border-soft: #aab6c4;
   --surface: #e8eef5;
@@ -158,13 +173,40 @@
   background: var(--y2k-panel);
   border: 1px solid #7d8b9c;
   color: var(--text);
+  text-shadow: none;
   box-shadow: var(--y2k-bevel), var(--y2k-rim);
 }
-[data-aesthetic="y2k"] .panel-done,
-[data-aesthetic="y2k"] .workout-cell.done {
-  background: linear-gradient(180deg, #e8f6ee 0%, #cfe8dc 48.5%, #bfdccd 50%, #dcefe4 100%);
-  border-color: #6fa98d;
+/* ---- REAL CHROME: the cards reflect a room ----
+   Every layer is placed from --y2k-ry, the card's height on screen, which fx.ts keeps up to date, so
+   scrolling slides the reflection across the metal. Top to bottom:
+     0. the bar of light that runs down the whole screen now and then (--y2k-bar-y, also fx.ts)
+     1. a glare streak with an oil-slick fringe, moving faster than the room behind it
+     2. a pale veil, which is what keeps dark text readable — inside the rim only
+     3. chrome.webp, the room. The rim shows it bare, so the edges are full-contrast mirror.
+   Tune the shine with --y2k-veil: less of it is shinier and harder to read. */
+@property --y2k-bar-y { syntax: '<length>'; inherits: false; initial-value: -2000px; }
+@property --y2k-ry { syntax: '<length>'; inherits: false; initial-value: 0px; }
+[data-aesthetic="y2k"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip) {
+  --y2k-veil: rgba(226, 233, 242, 0.60);
+  --y2k-rim-w: 2px;
+  border: var(--y2k-rim-w) solid transparent;
+  background:
+    linear-gradient(160.7deg, rgba(255,255,255,0) 22%, rgba(120,226,255,0.38) 38%, rgba(255,255,255,0.95) 47%, #ffffff 53%, rgba(244,150,255,0.36) 62%, rgba(255,255,255,0) 78%)
+      0 var(--y2k-bar-y, -2000px) / 100% 300px no-repeat padding-box,
+    linear-gradient(112deg, rgba(255,255,255,0) 42%, rgba(120,226,255,0.22) 47%, rgba(255,255,255,0.9) 49.5%, rgba(255,255,255,0.9) 51%, rgba(244,150,255,0.20) 53.5%, rgba(255,255,255,0) 58%)
+      0 calc(var(--y2k-ry, 0px) * -2.6) / 100% 900px padding-box,
+    linear-gradient(var(--y2k-veil), var(--y2k-veil)) padding-box,
+    url('chrome.webp') 0 calc(var(--y2k-ry, 0px) * -1.5) / 480px 960px padding-box,
+    url('chrome.webp') 200px calc(var(--y2k-ry, 0px) * -2.2) / 480px 480px border-box;
+  box-shadow: inset 0 0 0 1px rgba(20, 28, 40, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.75), 0 6px 16px rgba(0, 0, 0, 0.6);
 }
+[data-aesthetic="y2k"] :is(.panel, .modal-box) { --y2k-rim-w: 4px; }
+/* The mirror rim replaces the border colour, so a card whose border MEANS something glows instead. */
+[data-aesthetic="y2k"] :is(.entry-card-editing, .log-chip-set, .workout-cell.unfinished-weight, .workout-cell.unfinished-cardio) { box-shadow: 0 0 0 1px #07080a, 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
+[data-aesthetic="y2k"] .workout-cell.partial { box-shadow: 0 0 0 1px #07080a, 0 0 12px var(--warn); }
+[data-aesthetic="y2k"] .log-chip-set .log-chip-value { color: color-mix(in srgb, var(--accent) 45%, #10161d); }
+[data-aesthetic="y2k"] .panel-done,
+[data-aesthetic="y2k"] .workout-cell.done { --y2k-veil: rgba(198, 232, 212, 0.82); }
 
 /* Headings inside a silver surface need dark chrome lettering, not the light
    backdrop version defined further down. */
@@ -246,10 +288,10 @@
      compressed so they still read as metal rather than plain white text. */
   [data-aesthetic="y2k"] .section-title {
     background: linear-gradient(180deg,
-      #ffffff 0%, #dce6f2 30%, #8f9dae 46%, #38414e 50%, #6f7d8e 56%, #c8d4e2 78%, #f2f7fc 100%);
+      #ffffff 0%, #e6eef7 34%, #ffffff 47%, #8593a5 51%, #a9b7c7 60%, #d6e0eb 80%, #f6f9fd 100%);
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85));
+    filter: drop-shadow(0 0 2px #07080a) drop-shadow(0 0 5px #07080a);
   }
 }
 @keyframes y2k-text-sheen {
@@ -274,6 +316,8 @@
   box-shadow: var(--y2k-bevel), 0 2px 5px rgba(0, 0, 0, 0.55);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
+/* Icons drawn in the raw accent vanish on a bright plate (Ice Cyan on silver), so they're darkened. */
+[data-aesthetic="y2k"] :is(.icon-btn, .week-selector .cycle-btns button) svg { filter: brightness(0.34) saturate(1.4); }
 [data-aesthetic="y2k"] .btn-primary {
   position: relative; overflow: hidden;
   background: var(--y2k-chrome-accent);
@@ -295,15 +339,15 @@
   100%     { transform: translateX(560%) skewX(-22deg); }
 }
 [data-aesthetic="y2k"] .btn-danger {
-  background: linear-gradient(180deg, #ffd7dd 0%, #f4919e 40%, #ffffff 46.5%, #a8172c 49%, #d4576a 70%, #f3c2ca 100%);
+  background: linear-gradient(180deg, #ffd7dd 0%, #f4919e 40%, #ffffff 46.5%, #e5707f 49%, #e0788a 70%, #f3c2ca 100%);
   border-color: #8e1526; color: #2a0208;
 }
 [data-aesthetic="y2k"] .btn-good {
-  background: linear-gradient(180deg, #d3f3e3 0%, #86d9b2 40%, #ffffff 46.5%, #0a7d4f 49%, #4fae83 70%, #c4ecd8 100%);
+  background: linear-gradient(180deg, #d3f3e3 0%, #86d9b2 40%, #ffffff 46.5%, #5cc294 49%, #6cc49c 70%, #c4ecd8 100%);
   border-color: #0a5c3a; color: #022016;
 }
 [data-aesthetic="y2k"] .btn-ghost {
-  background: none; border-color: transparent; box-shadow: none; text-shadow: none;
+  background: none; border-color: transparent; box-shadow: none; text-shadow: inherit;
   color: var(--text-dim);
 }
 [data-aesthetic="y2k"] .subnav button.active,

@@ -335,7 +335,9 @@ const AESTHETICS = {
   // Maximalist themes are heavy enough (gradient stacks, gloss, their own keyframes/fonts)
   // that this is worth it. Cyberpunk stays inline: it's the default and the fallback. See applyAestheticStylesheet().
   frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — sky-to-grass gradient, glossy Aero glass, drifting bubbles.', external: true },
-  y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal on near-black — mirror-chrome bevels, oil-slick iridescence, travelling glints.', external: true },
+  // fx.js draws the liquid metal (WebGL, via aesthetics/shared/stage.js) and slides the cards'
+  // reflections as you scroll; metal.webp stands in for the first without it.
+  y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal drifting on near-black behind mirror-chrome cards — reflections slide across them as you scroll.', external: true, fx: true },
   // Metalheart's fx.js is the odd one out: it draws nothing, it only writes --mh-px/--mh-py for
   // the cable field's parallax. The field renders static without it, so this stays a pure
   // enhancement — see aesthetics/metalheart/fx.ts.

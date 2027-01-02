@@ -33,6 +33,8 @@ export interface Pose {
   sparks: Spark[];
   /** uTint in the shader, for a mesh drawn several times in different colours. */
   tint?: Vec3;
+  /** Flat list for `uniform vec4 uData[n]`, if the shader declares one. */
+  data?: number[];
 }
 export interface StageOptions {
   key: string;
@@ -49,6 +51,8 @@ export interface StageOptions {
   pose(seconds: number, width: number, height: number): Pose | Pose[];
   /** Set when theme.css has no still for this object, so it leaves data-fx3d alone. */
   noStill?: boolean;
+  /** Lower than the usual 2 for a shader that fills the screen. */
+  maxDpr?: number;
 }
 
 /** Sweep fn(u, v), both 0..1, into triangles with smooth normals. */
@@ -254,7 +258,7 @@ export function createStage(opts: StageOptions): AestheticFX {
       resized = false;
       blank = false;
       width = canvas.clientWidth; height = canvas.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || MAX_DPR);
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       g.viewport(0, 0, canvas.width, canvas.height);
     }
@@ -286,6 +290,7 @@ export function createStage(opts: StageOptions): AestheticFX {
       g.uniform2f(uAt, pose.x, pose.y);
       g.uniform1f(uScale, pose.scale);
       g.uniform3fv(uTint, pose.tint || [1, 1, 1]);
+      if (pose.data) g.uniform4fv(at(main, 'uData'), pose.data);
       g.drawArrays(g.TRIANGLES, 0, opts.mesh.length / STRIDE);
       sparks.push(...pose.sparks);
     }
