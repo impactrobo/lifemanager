@@ -351,11 +351,10 @@ const AESTHETICS = {
   // palette to whoever you picked. fx.js draws the gold ring in 3D
   // (WebGL, via aesthetics/shared/stage.js); ring.webp stands in without it.
   hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', external: true, fx: true },
-  // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the whole
-  // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous
-  // — see aesthetics/cartomancer/fx.ts and
-  // checkContinuousParticleModule() in test_aesthetic_fx.js, which needed a third FX shape for it.
-  cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and a glowing symbol for your color behind the table. Pick your color below.', external: true, fx: true },
+  // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the
+  // palette and the altar behind the cards (altar-<colour>.webp, lit live by fx.js). Colours without
+  // an altar yet show their glowing sigil instead.
+  cartomancer:  { label: 'Cartomancer',   desc: 'An altar by candlelight — parchment scrolls over a wooden table, with a carved symbol, candles and a gemmed chalice in the color you pick below.', external: true, fx: true },
 };
 function currentAesthetic() {
   const key = STATE.settings && STATE.settings.aesthetic;
@@ -494,7 +493,7 @@ const PALETTE_PICKER_COPY = {
   terminal: { label: 'MAIN COLOR', note: 'Recolors the whole terminal — background, borders and every shade of text.' },
   millennium: { label: 'VIBE', note: 'Relights the whole room — floor, frames, bulbs and every shade of text. Each vibe is a pair of hues, and the stepped frames run between them.' },
   hedge: { label: 'CHARACTER', note: "Pick who you're playing as — each one repaints the whole app in the three colours they're drawn in, from the backdrop and borders to every shade of text." },
-  cartomancer: { label: 'MANA COLOR', note: "Pick a color's philosophy — each recolors the whole card frame, background, borders and every shade of text." },
+  cartomancer: { label: 'MANA COLOR', note: "Pick a color's philosophy — each sets its own symbol, glow and every shade of ink." },
 };
 function applyAccentColor() {
   const aesthetic = currentAesthetic();

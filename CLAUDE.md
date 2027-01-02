@@ -111,7 +111,7 @@ Full add-an-aesthetic checklist is in `docs/ARCHITECTURE.md`.
 
 ## Aesthetic FX modules (runtime effects per aesthetic)
 Effects CSS can't do (particles, canvas, pointer parallax) live in a **real TypeScript module**
-per aesthetic. `aesthetics/cartomancer/` is the reference for a
+per aesthetic. `aesthetics/sakura/` is the reference for a
 module that draws on a 2D canvas, `aesthetics/shared/stage.ts` for WebGL.
 
 ```
@@ -149,6 +149,9 @@ theme's `fx.ts` supplies a mesh, a `shade()` function and a pose. A whole scene 
 shader that fills the screen (Y2K's metal, Frutiger Aero's sea). Anything that follows the scroll must
 move by `transform` only; repainting cards per scroll step made them flicker on iPhone. Ship a still `.webp` of it on
 `#app::before`, hidden by `[data-fx3d]`, for reduced motion and no WebGL.
+
+Cartomancer's altar is a pre-render (Blender via `pip install bpy`, see `altar.gen.py`): one view lit four ways, flickered
+together in the shader. Use that for anything needing real wax, gold or soft shadows.
 
 Themes that draw their own artwork keep the script beside it (`aesthetics/<key>/art.gen.js`, seeded;
 run it with node and commit the SVGs).
