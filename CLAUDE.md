@@ -109,7 +109,8 @@ Full add-an-aesthetic checklist is in `docs/ARCHITECTURE.md`.
 
 ## Aesthetic FX modules (runtime effects per aesthetic)
 Effects CSS can't do (particles, canvas, pointer parallax) live in a **real TypeScript module**
-per aesthetic. `aesthetics/draconic/` is the reference implementation.
+per aesthetic. `aesthetics/cartomancer/` is the reference for a
+module that draws, `aesthetics/metalheart/` for one that doesn't.
 
 ```
 aesthetics/<key>/fx.ts   source — default-exports an AestheticFX (see types/app.d.ts)
@@ -141,15 +142,15 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
 - ES modules can't load over `file://`, so the module is inert in the `file://`-based tests
   (the import failure is caught and the theme still renders). FX tests must serve over HTTP.
 
-Purely CSS effects (the Hunny bee, Y2K's glints, Draconic's button flames) need no module.
+Purely CSS effects (the Hunny bee, Y2K's glints) need no module.
 
 ## MAIN COLOR aesthetics (full-palette swap, not an accent tint)
 Most aesthetics' `AESTHETIC_ACCENTS` entries are `{label, value}` and picking one only sets
-`--accent`. Aesthetics listed in `FULL_PALETTE_AESTHETICS` (`terminal`, `sixiang`, `cream`, `millennium`,
-`spacehighway`, `hedge`) instead give each entry a full mini-palette — `applyAccentColor()` writes the whole
+`--accent`. Aesthetics listed in `FULL_PALETTE_AESTHETICS` (`terminal`, `millennium`, `hedge`,
+`cartomancer`) instead give each entry a full mini-palette — `applyAccentColor()` writes the whole
 `TERMINAL_PALETTE_VARS` list inline on `<html>`, and clears it again when you leave. Picker
 wording comes from `PALETTE_PICKER_COPY`; entries can set `swatch` to override the chip colour
-(C.R.E.A.M needs this — both its palettes share the same gold accent). `swatch` may also be a
+(useful when two palettes share an accent). `swatch` may also be a
 **gradient** — Hedge's chips are three-band diagonals of each character's own colours, because
 four of its eight are some kind of red and their accents alone were indistinguishable. A
 gradient there breaks `styles.css`'s selected-chip ring (`box-shadow: … var(--sw)` needs a
@@ -158,14 +159,14 @@ colour, and the whole declaration is dropped), so a theme doing this must re-sta
 
 To make a theme actually respond to the swap, its `theme.css` must **derive** hue-dependent
 surfaces from `--bg` / `--surface` / `--surface2` via `color-mix()` rather than hardcoding hex.
-Note `--good` is in the swappable set: C.R.E.A.M uses it as the "opposite hue", so choosing
-Dollar Green turns the suit green *and* flips the primary buttons to purple.
+Note `--good` is in the swappable set: Millennium Disco uses it as the second hue of each
+vibe, so a pick restyles the done/confirm colour too.
 
 ### Sizing content inside a re-shaped tile
 `.workout-cell` is `aspect-ratio: 1` inside `repeat(3, 1fr)`. If padding leaves less room than
 icon + label actually need, the box **grows to fit its content**, the square ratio breaks and
-the tiles overrun their grid track (this has now bitten twice — C.R.E.A.M's gems and Draconic's
-talons both pushed the third column off screen). Two things to budget for:
+the tiles overrun their grid track (this has now bitten twice — two retired themes'
+shaped tiles both pushed the third column off screen). Two things to budget for:
 - `styles.css` sizes `.workout-cell .cell-icon svg` with `!important`, so shrinking the icon
   needs `!important` too.
 - **The icon's wrapper `<div>` carries an inline `font-size:36px` from `src/app-home.js`**, so its line

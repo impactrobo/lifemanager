@@ -42,8 +42,8 @@ signal. Ambient types live in `types/app.d.ts`:
 
 Runtime effects CSS can't express (canvas, particles, parallax) go in `aesthetics/<key>/fx.ts`
 — a TypeScript module default-exporting an `AestheticFX` (`{ key, init(root), destroy() }`) —
-enabled by `fx: true` on the aesthetic's registry entry. `aesthetics/draconic/` is the
-reference implementation (tap-triggered ember particles).
+enabled by `fx: true` on the aesthetic's registry entry. `aesthetics/cartomancer/` is the
+reference for one that draws (drifting motes), `aesthetics/metalheart/` for one that doesn't.
 
 **This is the only compiled code in the repo.** `npm run build:fx` uses `tsconfig.fx.json`
 (`strict: true`, stricter than `app.js`'s loose `checkJs`) and emits `fx.js` beside `fx.ts`.
@@ -63,8 +63,7 @@ Rules that matter:
   `file://`-based tests (the import rejection is caught, theme still renders). FX tests serve
   over HTTP — see `test_aesthetic_fx.js`.
 
-Token/`@keyframes`-only aesthetics (the majority — the Hunny bee, Y2K's glints, Draconic's
-button flames) need no module.
+Token/`@keyframes`-only aesthetics (the majority — the Hunny bee, Y2K's glints) need no module.
 
 ### Specificity trap when restyling buttons in a theme
 
@@ -81,7 +80,7 @@ Two options, and the second is usually better:
 - **`clip-path` on the element** clips away its border and `box-shadow` too (draw the edge with
   `filter: drop-shadow(...)` instead, which follows the clipped outline), constrains content to
   the shape, and can only describe straight polygon segments.
-- **Mask a `::before` layer** (what Draconic's home tiles do — `mask-image: url("claw.svg")`).
+- **Mask a `::before` layer** (`mask-image: url("shape.svg")`).
   The element stays a normal box with its border, shadow and content flow intact; the silhouette
   is background art. The mask can come from a real `.svg` file in the aesthetic's folder, so the
   shape gets bezier curves rather than polygon corners, and the layer *under* the mask can be an
@@ -211,19 +210,13 @@ practice this never happens — `applyAesthetic()` always sets `data-aesthetic`,
 --radius
 ```
 
-**The ten aesthetics** (`AESTHETIC_GROUP_ORDER = ['Vibrant', 'Contrast', 'Light']`, each
+**The inline aesthetics** (`AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light']`, each
 aesthetic declares its `group` in the `AESTHETICS` object):
 
 | key | label | group | notable touches |
 |---|---|---|---|
 | `terminal` | Retro Terminal | Vibrant | scanline overlay; user picks the phosphor color itself (see below) |
 | `cyberpunk` | Cyberpunk Neon | Vibrant | glow text-shadows, default aesthetic |
-| `gutterslime` | Gutterslime | Vibrant | SVG diamond-plate tread-pattern body background, Wallpoet display font |
-| `spookyscary` | Spooky Scary | Vibrant | Butcherman header / Special Elite body font, vignette overlay |
-| `brutalist` | Neo-Brutalist | Contrast | thick black borders, hard offset box-shadows, `--radius: 0` |
-| `editorial` | Luxury Editorial | Light | Playfair Display serif, single gold accent |
-| `soft` | Soft Minimal | Light | pastel, large `--radius` |
-| `academia` | Dark Academia | Light | parchment + double borders, vignette overlay |
 | `sakura` | Sakura | Light | radial-dot SVG body background, pill-shaped buttons |
 | `honey` | Honey & Bee | Light | tessellating hexagon SVG body background, text halos for legibility on the pattern |
 
@@ -233,7 +226,7 @@ An aesthetic's CSS lives in one of two places, chosen by the `external` flag on 
 entry:
 
 - **Inline (default)** — the token block and any overrides sit in `styles.css`, shipped to every
-  visitor. Right for the original twelve: each is ~40–50 lines of mostly token substitution.
+  visitor. Right for the lighter ones: each is ~40–50 lines of mostly token substitution.
 - **External (`external: true`)** — the CSS lives in `aesthetics/<key>/theme.css` and is fetched
   **only when that aesthetic is actually selected**. Right for maximalist themes, which run
   several hundred lines of gradient stacks, gloss, masks, their own `@keyframes` and often their

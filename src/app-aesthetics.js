@@ -93,58 +93,12 @@ const AESTHETIC_ACCENTS = {
     red:   { label: 'Red Alert',      accent: '#ff3b3b', bg: '#0a0505', surface: '#160a0a', surface2: '#1e0e0e', border: '#4a1c1c', borderSoft: '#2a1212', text: '#ff8a8a', textDim: '#c94040', textFaint: '#7a2626', good: '#ff5b5b', goodSoft: '#240a0a', resetBorder: '#ff8a8a', resetBg: '#261212', resetText: '#ff8a8a' },
     white: { label: 'White Paper',    accent: '#eaeaea', bg: '#07080a', surface: '#121316', surface2: '#181a1e', border: '#3d4247', borderSoft: '#22262a', text: '#eaeaea', textDim: '#a8adb2', textFaint: '#6b7176', good: '#eaeaea', goodSoft: '#1c2024', resetBorder: '#eaeaea', resetBg: '#22262a', resetText: '#eaeaea' },
   },
-  // Four Symbols (Sì Xiàng): each guardian is a full mini-palette, same shape as Retro Terminal's
-  // MAIN COLOR entries above — see FULL_PALETTE_AESTHETICS / applyAccentColor(). --bad, --warn,
-  // --myo, --goldenrod, --savings, fonts and radius stay fixed across all four guardians in the
-  // base :root[data-aesthetic="sixiang"] block below; only the properties listed here swap.
-  sixiang: {
-    dragon:   { label: 'Azure Dragon',      accent: '#22d3ee', bg: '#050f14', surface: '#0a1d24', surface2: '#0f2830', border: '#1c4d55', borderSoft: '#123138', text: '#d8f5f0', textDim: '#7fb8c0', textFaint: '#4a7d85', good: '#4ade80', goodSoft: '#0f2a1c', resetBorder: '#22d3ee', resetBg: '#123138', resetText: '#22d3ee' },
-    phoenix:  { label: 'Vermilion Phoenix', accent: '#ff3b30', bg: '#170505', surface: '#2b0a0a', surface2: '#3a0f0f', border: '#7a1f1f', borderSoft: '#4d1414', text: '#ffe8d6', textDim: '#e0a978', textFaint: '#a06848', good: '#ffb703', goodSoft: '#3a2408', resetBorder: '#ff3b30', resetBg: '#4d1414', resetText: '#ff3b30' },
-    tiger:    { label: 'White Tiger',       accent: '#b8ccdb', bg: '#0e1013', surface: '#191c20', surface2: '#22262b', border: '#4a5058', borderSoft: '#2e3339', text: '#f5f5f5', textDim: '#c2c5c9', textFaint: '#7d8288', good: '#7de2d1', goodSoft: '#122421', resetBorder: '#b8ccdb', resetBg: '#2e3339', resetText: '#b8ccdb' },
-    tortoise: { label: 'Black Tortoise',    accent: '#14b8a6', bg: '#05080a', surface: '#0c1417', surface2: '#121c20', border: '#1f3a3f', borderSoft: '#142428', text: '#d6f0ec', textDim: '#7fb0a8', textFaint: '#4a7570', good: '#34d399', goodSoft: '#0e2620', resetBorder: '#14b8a6', resetBg: '#142428', resetText: '#14b8a6' },
-  },
-  thrash: {
-    yellow: { label: 'Thrash Yellow', value: '#ffd400' },
-    red:    { label: 'Blood Red',     value: '#ff1f3d' },
-    silver: { label: 'Chrome Silver', value: '#c0c0c0' },
-    orange: { label: 'Amp Orange',    value: '#ff6a00' },
-    blue:   { label: 'Riot Blue',     value: '#29b6ff' },
-  },
-  editorial: {
-    gold:     { label: 'Gold',     value: '#b8863a' },
-    burgundy: { label: 'Burgundy', value: '#7a2331' },
-    forest:   { label: 'Forest',   value: '#2f4a3a' },
-    navy:     { label: 'Navy',     value: '#26344d' },
-    blush:    { label: 'Blush',    value: '#b5675a' },
-  },
-  brutalist: {
-    yellow: { label: 'Safety Yellow', value: '#e0d000' },
-    red:    { label: 'Blood Red',     value: '#d61f1f' },
-    blue:   { label: 'Cobalt',        value: '#0044dd' },
-    green:  { label: 'Toxic Green',   value: '#2fae1a' },
-    pink:   { label: 'Hot Pink',      value: '#e6178a' },
-    black:  { label: 'Ink',           value: '#0a0a0a' },
-  },
-  soft: {
-    sage:     { label: 'Sage',       value: '#8fa888' },
-    rose:     { label: 'Dusty Rose', value: '#c98a93' },
-    powder:   { label: 'Powder Blue',value: '#7fa2b8' },
-    lavender: { label: 'Lavender',   value: '#a08fc4' },
-    sand:     { label: 'Sand',       value: '#c2a06f' },
-  },
   cyberpunk: {
     magenta: { label: 'Neon Magenta',    value: '#ff2bd6' },
     cyan:    { label: 'Neon Cyan',       value: '#00e5ff' },
     purple:  { label: 'Electric Purple', value: '#9d4bff' },
     acid:    { label: 'Acid Green',      value: '#c6ff00' },
     orange:  { label: 'Neon Orange',     value: '#ff6b1a' },
-  },
-  academia: {
-    sepia:    { label: 'Sepia',   value: '#8a5a28' },
-    forest:   { label: 'Forest',  value: '#33472e' },
-    brass:    { label: 'Brass',   value: '#a8813c' },
-    navy:     { label: 'Navy',    value: '#22304a' },
-    umber:    { label: 'Umber',   value: '#5a3e2b' },
   },
   sakura: {
     blossom: { label: 'Blossom Pink', value: '#e8749a' },
@@ -160,44 +114,6 @@ const AESTHETIC_ACCENTS = {
     mustard: { label: 'Mustard', value: '#a8841a' },
     clover:  { label: 'Clover',  value: '#63752a' },
   },
-  gutterslime: {
-    slime:       { label: 'Slime Green',       value: '#c6ff1a' },
-    toxic:       { label: 'Toxic Yellow',      value: '#e8ff3d' },
-    radioactive: { label: 'Radioactive',       value: '#9fff5c' },
-    acid:        { label: 'Acid Chartreuse',   value: '#d4ff00' },
-    sludge:      { label: 'Sludge Lime',       value: '#b8d936' },
-  },
-  // C.R.E.A.M is a MAIN COLOR aesthetic, not an accent one: each entry is a full mini-palette
-  // (see FULL_PALETTE_AESTHETICS). Gold stays the accent in both — what swaps is the suit, and
-  // with it `--good`, which is what the primary/confirm buttons are built from. So picking
-  // Dollar Green turns the suit green and flips those buttons to purple, and vice versa.
-  // `swatch` overrides the picker chip, which would otherwise show the identical gold accent
-  // for both options.
-  cream: {
-    purple: {
-      label: 'Regal Purple', swatch: '#7a3fc0', accent: '#e0a512',
-      bg: '#2a0d44', surface: '#3a1560', surface2: '#481c74',
-      border: '#9c7c2a', borderSoft: '#5d3a86',
-      text: '#f6efe0', textDim: '#c9b48f', textFaint: '#9c8a6d',
-      good: '#1fbf6b', goodSoft: '#0f3626',
-      resetBorder: '#f6efe0', resetBg: '#481c74', resetText: '#f6efe0',
-    },
-    green: {
-      label: 'Dollar Green', swatch: '#1f9c5c', accent: '#e0a512',
-      bg: '#0b2a1b', surface: '#123f2b', surface2: '#175236',
-      border: '#9c7c2a', borderSoft: '#245e42',
-      text: '#f6efe0', textDim: '#c9b48f', textFaint: '#8fa389',
-      good: '#8b5cf6', goodSoft: '#251043',
-      resetBorder: '#f6efe0', resetBg: '#175236', resetText: '#f6efe0',
-    },
-  },
-  draconic: {
-    ember:   { label: 'Ember',      value: '#ffb020' },
-    molten:  { label: 'Molten Gold',value: '#ffd24a' },
-    scorch:  { label: 'Scorch',     value: '#ff6b1a' },
-    blood:   { label: 'Wyrm Blood', value: '#e02617' },
-    brass:   { label: 'Old Brass',  value: '#c98a2b' },
-  },
   y2k: {
     cyan:    { label: 'Ice Cyan',   value: '#4de3ff' },
     magenta: { label: 'Oil Slick',  value: '#ff4dd8' },
@@ -209,7 +125,7 @@ const AESTHETIC_ACCENTS = {
   // whole lit room, not a tint. Two tokens do double duty in theme.css — `accent` and `good` are
   // the two ends of the stepped border ramp, and the middle step is color-mix()'d between them,
   // so picking a vibe restyles every frame in the app. That does mean `--good` (the done/confirm
-  // colour) is the second disco hue rather than a green; same trade C.R.E.A.M makes.
+  // colour) is the second disco hue rather than a green.
   millennium: {
     warm: {
       label: 'Warm Vibe', accent: '#ff7a18',
@@ -244,15 +160,6 @@ const AESTHETIC_ACCENTS = {
       resetBorder: '#f4ecff', resetBg: '#281351', resetText: '#f4ecff',
     },
   },
-  // Liminal's accent is the colour of the tube behind the diffuser — it tints the trim, the
-  // panel glow and the primary controls, and deliberately leaves the yellow walls alone.
-  liminal: {
-    sodium: { label: 'Sodium',      value: '#d98b21' },
-    dead:   { label: 'Dead Green',  value: '#8a9a33' },
-    exit:   { label: 'Exit Sign',   value: '#c0392b' },
-    cool:   { label: 'Cool White',  value: '#7fa6b5' },
-    black:  { label: 'Blacklight',  value: '#7c5cc4' },
-  },
   runic: {
     rune:   { label: 'Rune Green',  value: '#4fe08c' },
     ember:  { label: 'Forge Ember', value: '#ff8c3a' },
@@ -273,52 +180,6 @@ const AESTHETIC_ACCENTS = {
     lagoon:  { label: 'Lagoon',    value: '#00c2b2' },
     lime:    { label: 'Lime',      value: '#7cc043' },
     sunbeam: { label: 'Sunbeam',   value: '#f7b731' },
-  },
-  spookyscary: {
-    pumpkin: { label: 'Pumpkin Glow',  value: '#ffb627' },
-    witch:   { label: 'Witch Violet',  value: '#b06aff' },
-    ghoul:   { label: 'Witch Green',   value: '#8aff6a' },
-    blood:   { label: 'Blood Red',     value: '#ff3b3b' },
-    ghost:   { label: 'Candle Cream',  value: '#f5e6c8' },
-  },
-  // Space Highway is a MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS): each entry is the
-  // sector of space the ring-highway is passing through — a whole deep-space palette, not a
-  // tint. `accent` is the dominant nebula hue and `good` a harmonised second light; the road,
-  // Saturn's limb and the cars are baked into scene.svg and stay constant, so what a sector
-  // swaps is the backdrop wash, the star and swirl colour, and every shade of UI chrome.
-  spacehighway: {
-    andromeda: {
-      label: 'Andromeda Blue', accent: '#3fb4e6',
-      bg: '#050912', surface: '#0e1626', surface2: '#141f33',
-      border: '#2c4059', borderSoft: '#1b2a3f',
-      text: '#e6f1fb', textDim: '#93accb', textFaint: '#586d89',
-      good: '#48d0a4', goodSoft: '#0c2a22',
-      resetBorder: '#e6f1fb', resetBg: '#141f33', resetText: '#e6f1fb',
-    },
-    violet: {
-      label: 'Violet Nebula', accent: '#a875f0',
-      bg: '#0a0518', surface: '#180f2e', surface2: '#1f153b',
-      border: '#402f66', borderSoft: '#281b45',
-      text: '#f0eafc', textDim: '#b6a6d6', textFaint: '#7a6aa0',
-      good: '#46cfc6', goodSoft: '#0c2a29',
-      resetBorder: '#f0eafc', resetBg: '#1f153b', resetText: '#f0eafc',
-    },
-    rose: {
-      label: 'Rose Quartz', accent: '#ff6f9c',
-      bg: '#12040d', surface: '#260b1b', surface2: '#331025',
-      border: '#63304a', borderSoft: '#3d1c30',
-      text: '#fdeaf1', textDim: '#dca9c1', textFaint: '#9c6e84',
-      good: '#f2b34c', goodSoft: '#33280c',
-      resetBorder: '#fdeaf1', resetBg: '#331025', resetText: '#fdeaf1',
-    },
-    aurora: {
-      label: 'Aurora', accent: '#3fd992',
-      bg: '#03100c', surface: '#0b2019', surface2: '#102a21',
-      border: '#265041', borderSoft: '#163229',
-      text: '#e4f7ee', textDim: '#9ac4b2', textFaint: '#5f8574',
-      good: '#6fb6ff', goodSoft: '#0d2a3a',
-      resetBorder: '#e4f7ee', resetBg: '#102a21', resetText: '#e4f7ee',
-    },
   },
   // Hedge is a MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS): each entry is a character,
   // and each character is the three colours they're actually drawn in. Colour 1 becomes
@@ -414,7 +275,7 @@ const AESTHETIC_ACCENTS = {
   // the five mana colors, renamed after its philosophy rather than the literal color name
   // (Protection/Control/Death/Rapidity/Growth) — same reason Hedge never says "Sonic": stylistic
   // inspiration, not the trademarked names. All five keep a dark backdrop (no light-theme token
-  // flip, matching every MAIN COLOR aesthetic except Liminal) — the color identity comes through
+  // flip, matching every MAIN COLOR aesthetic) — the color identity comes through
   // accent/--good/panel tint, not a literal bright background.
   cartomancer: {
     protection: { // White — Plains, order, angels
@@ -468,26 +329,14 @@ const AESTHETIC_ACCENTS = {
 const AESTHETICS = {
   terminal:  { label: 'Retro Terminal',   desc: 'Monospace CLI on near-black with scanlines — pick your own phosphor color below.', group: 'Vibrant' },
   cyberpunk: { label: 'Cyberpunk Neon',   desc: 'Glowing neon UI on deep purple-navy, night-city energy.', group: 'Vibrant' },
-  brutalist: { label: 'Neo-Brutalist',    desc: 'Raw concrete, thick black borders, hard offset shadows.', group: 'Contrast' },
-  editorial: { label: 'Luxury Editorial', desc: 'Serif headlines on warm cream, with a single gold accent.', group: 'Light' },
-  soft:      { label: 'Soft Minimal',     desc: 'Airy off-white, muted pastels, rounded hairline edges.', group: 'Light' },
-  academia:  { label: 'Dark Academia',    desc: 'Ornate serif on aged parchment, Vitruvian sepia and brass tones.', group: 'Light' },
   sakura:    { label: 'Sakura',           desc: 'Pale cherry blossom pink and white, soft and airy.', group: 'Light' },
   honey:     { label: 'Hunny',            desc: 'Warm honeycomb amber and cream, cozy and glowing.', group: 'Light' },
-  gutterslime: { label: 'Gutterslime',    desc: 'Matte dark-green industrial shell with glowing toxic neon and a diamond-plate floor.', group: 'Vibrant' },
-  spookyscary: { label: "Jack-o'-Lantern", desc: 'Halloween night carved in pumpkin glow — warm amber light, deep violet shadow, witch-green trim.', group: 'Vibrant' },
-  thrash:    { label: 'Thrash Metal',     desc: 'Studded black leather and amp-stack grit — yellow, chrome and blood red under stage light.', group: 'Vibrant' },
-  sixiang:   { label: 'Four Symbols',     desc: 'Sì Xiàng guardians of the four directions — pick Azure Dragon, Vermilion Phoenix, White Tiger or Black Tortoise below.', group: 'Vibrant' },
   // `external: true` means this one's CSS lives in aesthetics/<key>/theme.css and is fetched
   // only when it's actually selected, instead of riding along in styles.css for everyone.
   // Maximalist themes are heavy enough (gradient stacks, gloss, their own keyframes/fonts)
-  // that this is worth it; the original twelve stay inline. See applyAestheticStylesheet().
+  // that this is worth it; the lighter ones stay inline. See applyAestheticStylesheet().
   frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — sky-to-grass gradient, glossy Aero glass, drifting bubbles.', group: 'Maximalist', external: true },
   y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal on near-black — mirror-chrome bevels, oil-slick iridescence, travelling glints.', group: 'Maximalist', external: true },
-  // `fx: true` additionally loads aesthetics/draconic/fx.js (compiled from fx.ts) for the
-  // tap-ember particle burst — see applyAestheticFX().
-  draconic:     { label: 'Draconic',      desc: 'Scorched black and dragonfire — gilded scale plate, footprint tiles, embers on every hot tap.', group: 'Maximalist', external: true, fx: true },
-  cream:        { label: 'C.R.E.A.M',     desc: 'Pinstripe purple and gold — a set of chaos emeralds for tiles, gilded controls, sharp suiting.', group: 'Maximalist', external: true },
   // Metalheart's fx.js is the odd one out: it draws nothing, it only writes --mh-px/--mh-py for
   // the cable field's parallax. The field renders static without it, so this stays a pure
   // enhancement — see aesthetics/metalheart/fx.ts.
@@ -501,13 +350,6 @@ const AESTHETICS = {
   // --rn-px/--rn-py so theme.css can parallax the sword. The sword still hangs there without
   // it — see aesthetics/runic/fx.ts.
   runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — oak panels, silver filigree, and a rune-lit blade in the dark.', group: 'Maximalist', external: true, fx: true },
-  // Third ambient FX module. fx.js writes one offset pair, --lm-px/--lm-py, and each of the
-  // four wall planes multiplies it by its own depth fraction — see aesthetics/liminal/fx.ts.
-  liminal:      { label: 'Liminal',       desc: 'You have been here before. Mono-yellow wallpaper down four doorways, lit ceiling panels, and one fluorescent that keeps going.', group: 'Maximalist', external: true, fx: true },
-  // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the SECTOR picker swaps the whole
-  // deep-space palette. Fourth ambient FX module: fx.js writes one offset pair --sh-px/--sh-py
-  // and each scene plane multiplies it by its own depth fraction — see aesthetics/spacehighway/fx.ts.
-  spacehighway: { label: 'Space Highway', desc: 'Behind the wheel on a neon highway running into deep space — lane lines streaming past, a cosmic swirl through the windshield, a saucer now and then, and an alien nodding on the dash.', group: 'Maximalist', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the CHARACTER picker swaps the whole
   // palette to whoever you picked. Fifth ambient FX module: fx.js draws nothing, it writes one
   // offset pair --hg-px/--hg-py into the ring's `translate` while the spin stays a CSS
@@ -516,22 +358,22 @@ const AESTHETICS = {
   hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', group: 'Maximalist', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the whole
   // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous
-  // rather than tap-triggered like Draconic's — see aesthetics/cartomancer/fx.ts and
+  // — see aesthetics/cartomancer/fx.ts and
   // checkContinuousParticleModule() in test_aesthetic_fx.js, which needed a third FX shape for it.
   cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and the occasional panel catching a foil shimmer like you just pulled a rare. Pick your color below.', group: 'Maximalist', external: true, fx: true },
 };
-const AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Contrast', 'Light'];
+const AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light'];
 // Which groups are expanded in the settings panel right now — session-only (not persisted).
-// Starts (and is reset by openSetup(), below) all-closed: with 20+ aesthetics across four
+// Starts (and is reset by openSetup(), below) all-closed: with 11 aesthetics across three
 // groups, "everything open" meant a long scroll past every card before reaching anything else in
 // Settings. Collapsed by default trades that for one tap to open whichever group you want.
 function currentAesthetic() {
   const key = STATE.settings && STATE.settings.aesthetic;
-  // Falls back to the default (Cyberpunk Neon) if the stored choice is a retired aesthetic (e.g.
+  // Falls back to the default (Cyberpunk Neon) if the stored choice is a retired aesthetic (twelve went on 2027-01-02, e.g.
   // from a save made before one was removed) rather than rendering with no matching styles at all.
   return (key && AESTHETICS[key]) ? key : 'cyberpunk';
 }
-// The original twelve aesthetics are plain token blocks living in styles.css, so switching to
+// The lighter aesthetics are plain token blocks living in styles.css, so switching to
 // one is just a data-attribute flip. The maximalist ones are big enough (gradients, bevels,
 // masks, their own keyframes) that shipping all of them to render one would be wasteful, so an
 // aesthetic can instead declare `external: true` and keep its CSS in aesthetics/<key>/theme.css,
@@ -664,24 +506,21 @@ function currentAccentKey() {
   if (!key || !pal[key]) key = Object.keys(pal)[0];
   return key;
 }
-// Retro Terminal's MAIN COLOR choice and Four Symbols' guardian choice both re-theme the whole
+// A full-palette choice (Retro Terminal's MAIN COLOR, Hedge's character) re-themes the whole
 // look, not just --accent — these are the custom properties they override via inline style.
 // Cleared on every other aesthetic so a prior full-palette choice never leaks into a different
 // aesthetic's CSS-block colors.
 const TERMINAL_PALETTE_VARS = ['--bg', '--surface', '--surface2', '--border', '--border-soft', '--text', '--text-dim', '--text-faint', '--good', '--good-soft', '--reset-border', '--reset-bg', '--reset-text'];
 // Aesthetics whose accent-palette entries are full mini-palettes (see TERMINAL_PALETTE_VARS above)
-// rather than a single `value` color — Retro Terminal's phosphor colors and Four Symbols' guardians.
-const FULL_PALETTE_AESTHETICS = new Set(['terminal', 'sixiang', 'cream', 'millennium', 'spacehighway', 'hedge', 'cartomancer']);
+// rather than a single `value` color — Retro Terminal's phosphor colors, Hedge's characters.
+const FULL_PALETTE_AESTHETICS = new Set(['terminal', 'millennium', 'hedge', 'cartomancer']);
 // What the picker calls itself for each full-palette aesthetic. Everything else gets the
 // default "ACCENT COLOR" heading — this map is only for aesthetics where the choice repaints
 // the whole app rather than tinting one colour.
 const PALETTE_PICKER_COPY = {
   terminal: { label: 'MAIN COLOR', note: 'Recolors the whole terminal — background, borders and every shade of text.' },
-  sixiang:  { label: 'GUARDIAN',   note: 'Choose your guardian — each recolors the whole app, background, borders and every shade of text.' },
-  cream:    { label: 'MAIN COLOR', note: 'Swap the suit between regal purple and dollar green — gold stays, and the button colour swaps to whichever hue the suit is not.' },
   millennium: { label: 'VIBE', note: 'Relights the whole room — floor, frames, bulbs and every shade of text. Each vibe is a pair of hues, and the stepped frames run between them.' },
   hedge: { label: 'CHARACTER', note: "Pick who you're playing as — each one repaints the whole app in the three colours they're drawn in, from the backdrop and borders to every shade of text." },
-  spacehighway: { label: 'SECTOR', note: "Pick the sector of space the highway runs through — it recolours everything from the deep-space backdrop and the star field to every shade of text. The road, Saturn and the cars stay as they are." },
   cartomancer: { label: 'MANA COLOR', note: "Pick a color's philosophy — each recolors the whole card frame, background, borders and every shade of text." },
 };
 function applyAccentColor() {
