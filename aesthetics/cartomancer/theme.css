@@ -1,55 +1,24 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Spectral:wght@400;500;600;700&display=swap');
 
 /* ============================================================================
-   Aesthetic: Cartomancer — every panel reads as a card in its own frame: a
-   thick colored border, rounded corners, a "rules text box" surface tint, and
-   a small mana pip in the corner. Style inspired by trading-card-game frames
-   in general (five color philosophies, a card "tapping"
-   convention) — original palette/art/copy throughout, no trademarked names,
-   logos, or card art reproduced anywhere in this file or in app.js.
+   Aesthetic: Cartomancer — an altar by candlelight: a wooden table, two candles,
+   a gemmed chalice and a carved disc bearing your colour's symbol, with the cards
+   as parchment scrolls unrolled over it. Style inspired by trading-card games in
+   general (five colour philosophies, "tapping"); all art and copy is original.
 
-   ---- MAIN COLOR: the MANA COLOR picker ----
-   FULL_PALETTE aesthetic (see app.js > FULL_PALETTE_AESTHETICS): --bg /
-   --surface / --surface2 / --border / --border-soft / --text* / --good /
-   --good-soft / --reset-* / --accent all arrive INLINE on <html> from
-   applyAccentColor(), one set per color philosophy (Protection/Control/Death/
-   Rapidity/Growth). Only hue-independent/derived tokens live in the block
-   below — anything hardcoded here would survive the color swap and stick out
-   under the other four. All five keep a DARK backdrop (no light-theme token
-   flip — that machinery is only for light-surfaces-on-dark-backdrop themes
-   like Liminal); the color identity comes through accent/--good/panel tint.
+   MAIN COLOR aesthetic: --accent, --bg, --surface… arrive INLINE on <html>, one set
+   per philosophy (Protection/Control/Death/Rapidity/Growth).
 
-   ---- The sigils ----
-   One symbol per mana colour, glowing behind the cards: sun, water drop, skull,
-   flame, tree. art.gen.js draws them; <html data-accent> picks the file.
-   Just the one, on body::before (z -1), slowly breathing (opacity only).
-   There was a rainbow foil sweep on every fifth panel; removed 2027-01-02, on
-   request.
+   fx.ts canvas (z 0)   the altar, its flames and embers. It needs altar-<colour>.webp,
+                        a render made by altar.gen.py; only Rapidity has one so far.
+   #app::before         the same view as a still, for reduced motion or no WebGL
+   body::before (z -1)  the older glowing sigil, for the colours with no altar yet
 
-   ---- Tap rotation ----
-   Trading-card-game convention: a used card rotates 90° to show it's tapped.
-   Applied here to the small checkmark icon *inside* a "done" indicator, not
-   to a whole panel (rotating body copy 90° would just make it unreadable) —
-   see the TAP ROTATION section near the bottom.
-
-   ---- Particle FX: drifting mana motes ----
-   Continuous ambient drift (aesthetics/cartomancer/fx.ts), not tap-triggered
-   like Draconic's embers — the lesson from C.R.E.A.M.'s removed tap-glitter
-   and Millennium's trimmed marquee is that motion next to constantly-tapped
-   controls gets old fast on a data-entry app. This is a NEW fx shape (a
-   canvas that's already lit before any interaction, and never fully empties)
-   — see checkContinuousParticleModule() in tests/test_aesthetic_fx.js.
-
-   External aesthetic — lazily loaded, everything scoped under
-   [data-aesthetic="cartomancer"]. Fonts @imported here rather than added to
-   the shared <link>: Fraunces (a display serif with real character, used
-   nowhere else — Cinzel is already Draconic's and Runic's fantasy-serif) for
-   headers, Spectral (plain, readable) for body/rules-text panels.
-
-   Picker swatch `.aesthetic-preview-cartomancer` lives in styles.css, not
-   here — the picker renders while a different aesthetic is still active.
-   Positioning of .topbar/.tabbar is never touched; they need their
-   sticky/fixed from styles.css.
+   PARCHMENT: the page is dark with light text, a scroll is light with dark text. The
+   ink colours are re-declared ON the surfaces (see PARCHMENT below), so everything
+   inside inherits them. A new kind of surface means adding it to that list.
+   scroll.webp is the rolled ends, as a border-image that hangs outside the box;
+   parchment.webp is the sheet. Both are made by scroll.gen.py.
    ============================================================================ */
 
 :root[data-aesthetic="cartomancer"] {
@@ -65,27 +34,10 @@
   --font-head: 'Fraunces', 'Georgia', serif;
   --font-body: 'Spectral', 'Georgia', serif;
   --font-mono: 'JetBrains Mono', monospace;
-  --radius: 10px; /* a card's corner, not a phone-app corner — noticeably squarer than most themes */
+  --radius: 3px;
 
-  /* ---- The frame ----
-     A real card frame is a colored border, a thin dark separator line, THEN
-     the rules-text surface. Three inset shadows give exactly that: 0-3 the
-     accent border, 3-4 a dark hairline, 4-5 a faint highlight lifting the
-     text box off the border (first-listed paints on top, so order matters). */
-  --cm-frame:
-      inset 0 0 0 3px var(--accent),
-      inset 0 0 0 4px color-mix(in srgb, var(--bg) 70%, #000000),
-      inset 0 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent),
-      0 6px 16px rgba(0, 0, 0, 0.5);
-  --cm-frame-tight: /* same construction, one step thinner, for grid tiles */
-      inset 0 0 0 2px var(--accent),
-      inset 0 0 0 3px color-mix(in srgb, var(--bg) 70%, #000000),
-      0 4px 12px rgba(0, 0, 0, 0.45);
-  /* The "rules text box" — a faint vellum tint lifted off the surface, never
-     flat surface color, so a card panel is legible as parchment, not a plain box. */
-  --cm-textbox: linear-gradient(180deg,
-      color-mix(in srgb, var(--surface2) 92%, var(--accent)) 0%,
-      var(--surface) 100%);
+  --mana: var(--accent); /* resolved here, so it's still the pick inside a scroll, where --accent is its ink */
+  --cm-wood: linear-gradient(180deg, color-mix(in srgb, #4a2a16 88%, var(--accent)) 0%, #2a160b 60%, #1b0d06 100%);
   --cm-glow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
@@ -110,74 +62,54 @@
 }
 @keyframes cm-breathe { from { opacity: 0.55; } to { opacity: 1; } }
 [data-aesthetic="cartomancer"] #app { position: relative; z-index: 1; }
-
-/* ---------- Card-frame panels ---------- */
-[data-aesthetic="cartomancer"] .panel,
-[data-aesthetic="cartomancer"] .entry-card,
-[data-aesthetic="cartomancer"] .note-card,
-[data-aesthetic="cartomancer"] .chart-wrap,
-[data-aesthetic="cartomancer"] .modal-box,
-[data-aesthetic="cartomancer"] .superset-group,
-[data-aesthetic="cartomancer"] .aesthetic-card,
-[data-aesthetic="cartomancer"] .home-popup,
-[data-aesthetic="cartomancer"] .rest-timer-widget {
-  position: relative;
-  background: var(--cm-textbox);
-  border: none; /* the frame is drawn as inset shadows, not a real border */
-  border-radius: var(--radius);
-  box-shadow: var(--cm-frame);
+[data-aesthetic="cartomancer"][data-accent="rapidity"] body::before,
+[data-aesthetic="cartomancer"][data-fx3d] #app::before { display: none; }
+[data-aesthetic="cartomancer"][data-accent="rapidity"] #app::before {
+  content: ''; position: fixed; inset: 0; height: 100vh; z-index: -1; pointer-events: none;
+  background: url('still-rapidity.webp') 50% 50% / cover no-repeat;
 }
-/* Corner mana pip — a masked glyph (see mana-pip.svg), recolored per palette. */
-[data-aesthetic="cartomancer"] .panel::before,
-[data-aesthetic="cartomancer"] .entry-card::before,
-[data-aesthetic="cartomancer"] .note-card::before,
-[data-aesthetic="cartomancer"] .modal-box::before {
-  content: '';
-  position: absolute; top: 8px; right: 8px; width: 14px; height: 14px;
-  pointer-events: none;
-  background-color: color-mix(in srgb, var(--accent) 80%, transparent);
-  -webkit-mask: url('mana-pip.svg') center / contain no-repeat;
-  mask: url('mana-pip.svg') center / contain no-repeat;
+/* Text straight on the table carries its own dark. Scrolls and buttons switch it off for their subtree. */
+[data-aesthetic="cartomancer"] .screen { text-shadow: 0 0 3px #0d0502, 0 0 6px #0d0502, 0 1px 10px #0d0502; --text-faint: var(--text-dim); }
+[data-aesthetic="cartomancer"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .cal-cell, .log-chip, .btn, .subnav button, .tag-pill, .section-title) { text-shadow: none; }
+
+/* ---------- PARCHMENT: every surface, and the ink on it ---------- */
+[data-aesthetic="cartomancer"] :is(.panel, .modal-box, .entry-card, .note-card, .chart-wrap, .superset-group, .aesthetic-card, .home-popup, .rest-timer-widget, .workout-cell, .cal-cell, .log-chip) {
+  --text: #2b170a; --text-dim: #4d2f14; --text-faint: #62421f;
+  --bg: #f6e6c2; /* what goes on top of a patch of solid ink, and the palest well */
+  --surface: #dcbd88; --surface2: #cfac74; --border: #94693a; --border-soft: #b8935c;
+  --accent: color-mix(in srgb, var(--mana) 52%, #2a0c04); --accent-dim: color-mix(in srgb, var(--mana) 40%, #6a4322);
+  --accent-soft: color-mix(in srgb, var(--mana) 20%, #d9ba85);
+  --good: #35601a; --good-soft: #c3bd80; --bad: #9c1a16; --bad-soft: #dfae87; --warn: #8a4b00; --goldenrod: #8a5a00;
+  --myo: #7a2b78; --savings: #14605a; --savings-soft: #b9bd94;
+  --reset-border: #2b170a; --reset-bg: #cfac74; --reset-text: #2b170a;
+  color: var(--text);
+  background: url('parchment.webp') 50% 0 / 256px 256px;
+  border: 1px solid #7d5529; border-radius: 3px;
+  box-shadow: inset 0 0 14px 1px rgba(104, 58, 16, 0.55), inset 0 0 3px rgba(60, 28, 6, 0.6), 0 5px 14px rgba(0, 0, 0, 0.6);
+}
+/* The full scroll, for cards. One-line rows stay a strip of parchment: a roller at each end of a 50px row is all roller. */
+[data-aesthetic="cartomancer"] :is(.panel, .modal-box):not(.week-day, .builder-row, .past-phase, .stack-card, .skill-item, .up-next-card, .aesthetic-card) {
+  border: 1px solid transparent; background-clip: padding-box;
+  border-image: url('scroll.webp') 120 54 120 54 / 40px 18px / 9px 9px stretch;
+  box-shadow: inset 9px 0 12px -7px rgba(84, 42, 8, 0.75), inset -9px 0 12px -7px rgba(84, 42, 8, 0.75), 0 8px 18px rgba(0, 0, 0, 0.6);
 }
 [data-aesthetic="cartomancer"] .panel-done,
-[data-aesthetic="cartomancer"] .workout-cell.done {
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--good) 24%, var(--surface2)) 0%,
-    color-mix(in srgb, var(--good) 10%, var(--surface)) 100%);
-  box-shadow:
-    inset 0 0 0 3px var(--good),
-    inset 0 0 0 4px color-mix(in srgb, var(--bg) 70%, #000000),
-    0 6px 16px rgba(0, 0, 0, 0.5);
-}
+[data-aesthetic="cartomancer"] .workout-cell.done { background: linear-gradient(rgba(96, 128, 40, 0.34), rgba(96, 128, 40, 0.34)), url('parchment.webp') 50% 0 / 256px 256px; }
 [data-aesthetic="cartomancer"] .modal-overlay {
   background: color-mix(in srgb, var(--bg) 78%, transparent);
-}
-/* Grid tiles: .workout-cell is aspect-ratio:1 inside repeat(3, 1fr). No extra
-   padding here — the square breaks and the third column runs off screen. */
-[data-aesthetic="cartomancer"] .workout-cell,
-[data-aesthetic="cartomancer"] .cal-cell {
-  background: var(--cm-textbox);
-  border: none;
-  border-radius: var(--radius);
-  box-shadow: var(--cm-frame-tight);
 }
 
 /* ---------- Bars ----------
    `position` is never touched on these two — they carry sticky/fixed from
    styles.css and lose their pinning if it is. z-index only. */
 [data-aesthetic="cartomancer"] .topbar {
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--surface2) 80%, var(--accent)) 0%,
-    var(--surface) 70%,
-    color-mix(in srgb, var(--bg) 60%, #000000) 100%);
+  background: var(--cm-wood);
   border-bottom: none;
   box-shadow: inset 0 -3px 0 var(--accent), 0 3px 14px rgba(0, 0, 0, 0.6);
   z-index: 20;
 }
 [data-aesthetic="cartomancer"] .tabbar {
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--surface) 88%, var(--accent)) 0%,
-    color-mix(in srgb, var(--bg) 70%, #000000) 100%);
+  background: var(--cm-wood);
   border-top: none;
   box-shadow: 0 -3px 20px rgba(0, 0, 0, 0.7);
   z-index: 30;
@@ -188,7 +120,7 @@
   pointer-events: none;
   background: var(--accent);
 }
-[data-aesthetic="cartomancer"] .tabbar button { background: none; border-radius: 8px; color: var(--text-faint); }
+[data-aesthetic="cartomancer"] .tabbar button { background: none; border-radius: 8px; color: var(--text-dim); }
 [data-aesthetic="cartomancer"] .tabbar button.active {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -216,12 +148,10 @@
   font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.06em; font-size: 15px;
   color: var(--text);
-  background: linear-gradient(90deg,
-      color-mix(in srgb, var(--accent) 22%, var(--surface)) 0%,
-      color-mix(in srgb, var(--accent) 6%, var(--surface)) 100%);
+  background: linear-gradient(90deg, rgba(24, 10, 4, 0.92) 0%, rgba(24, 10, 4, 0.55) 70%, rgba(24, 10, 4, 0) 100%);
   padding: 8px 12px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 4px;
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 [data-aesthetic="cartomancer"] .section-title::before {
   content: '';
@@ -256,10 +186,11 @@
 [data-aesthetic="cartomancer"] .rt-btn,
 [data-aesthetic="cartomancer"] .rest-timer-fab,
 [data-aesthetic="cartomancer"] .week-selector .cycle-btns button {
-  background: var(--cm-textbox);
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  color: var(--text);
+  /* Dark leather, on the table and on parchment alike, so the label colour is fixed rather than inherited. */
+  background: linear-gradient(180deg, #4b2c19 0%, #331b0d 55%, #28140a 100%);
+  border: 1px solid color-mix(in srgb, var(--mana) 45%, #b98745);
+  border-radius: 6px;
+  color: #f6e3c0; --accent: color-mix(in srgb, var(--mana) 65%, #ffe3b0); --text: #f6e3c0; --text-dim: #d9bd8c; --good: #a9cf6a;
   font-family: var(--font-head);
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -276,37 +207,34 @@
 }
 [data-aesthetic="cartomancer"] .btn-primary {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--accent) 55%, #ffffff) 0%,
-    var(--accent) 60%,
-    color-mix(in srgb, var(--accent) 78%, #000000) 100%);
-  border-color: color-mix(in srgb, var(--accent) 60%, #000000);
-  color: var(--bg);
+    color-mix(in srgb, var(--mana) 72%, #ffffff) 0%,
+    var(--mana) 45%,
+    color-mix(in srgb, var(--mana) 72%, #000000) 100%);
+  border-color: color-mix(in srgb, var(--mana) 50%, #000000);
+  color: #1c0903;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), var(--cm-glow);
 }
 [data-aesthetic="cartomancer"] .btn-good {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--good) 55%, #ffffff) 0%,
-    var(--good) 60%,
-    color-mix(in srgb, var(--good) 78%, #000000) 100%);
-  border-color: color-mix(in srgb, var(--good) 60%, #000000);
-  color: var(--bg);
+#7d9a45 0%, #55752a 55%, #3c561b 100%);
+  border-color: #2b3f12;
+  color: #fdf6df;
 }
 [data-aesthetic="cartomancer"] .btn-danger {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--bad) 55%, #ffffff) 0%,
-    var(--bad) 60%,
-    color-mix(in srgb, var(--bad) 78%, #000000) 100%);
-  border-color: color-mix(in srgb, var(--bad) 60%, #000000);
-  color: #2a0410;
+#b8403a 0%, #8c1f1c 55%, #651311 100%);
+  border-color: #430a08;
+  color: #ffeadb;
 }
 [data-aesthetic="cartomancer"] .btn-ghost {
-  background: none; border-color: transparent; box-shadow: none; color: var(--text-dim);
+  background: none; border-color: transparent; box-shadow: none; color: inherit;
 }
+[data-aesthetic="cartomancer"] .btn-ghost:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: rgba(24, 10, 4, 0.72); }
 [data-aesthetic="cartomancer"] .subnav button.active,
 [data-aesthetic="cartomancer"] .unit-toggle button.active {
-  background: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 60%, #000000);
-  color: var(--bg); font-weight: 800;
+  background: var(--mana);
+  border-color: color-mix(in srgb, var(--mana) 60%, #000000);
+  color: #1c0903; font-weight: 800;
 }
 [data-aesthetic="cartomancer"] .unit-toggle {
   border: 2px solid var(--accent);
@@ -333,20 +261,20 @@
 [data-aesthetic="cartomancer"] select,
 [data-aesthetic="cartomancer"] textarea),
 [data-aesthetic="cartomancer"] .note-editor {
-  background: color-mix(in srgb, var(--bg) 78%, #000000);
-  border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-  border-radius: 6px;
-  color: var(--text);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  background: #ecd6a8;
+  border: 1px solid #8a602f;
+  border-radius: 4px;
+  color: #2b170a;
+  box-shadow: inset 0 1px 5px rgba(84, 42, 8, 0.45);
 }
 [data-aesthetic="cartomancer"] input::placeholder,
-[data-aesthetic="cartomancer"] textarea::placeholder { color: var(--text-faint); }
+[data-aesthetic="cartomancer"] textarea::placeholder { color: #86643a; }
 [data-aesthetic="cartomancer"] input:focus,
 [data-aesthetic="cartomancer"] select:focus,
 [data-aesthetic="cartomancer"] textarea:focus {
   outline-color: var(--accent);
   border-color: var(--accent);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), var(--cm-glow);
+  box-shadow: inset 0 1px 5px rgba(84, 42, 8, 0.45), var(--cm-glow);
 }
 
 /* ---------- MANA COLOR swatches ---------- */

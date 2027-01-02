@@ -49,7 +49,9 @@ export interface StageOptions {
   texture?: () => HTMLCanvasElement;
   /** A picture to fetch for uTex instead. Sides must be powers of two; it mirrors sideways past its
       edges. Nothing is drawn until it arrives. */
-  textureUrl?: string;
+  textureUrl?: string | (() => string);
+  /** With a function for textureUrl, which is asked again as colours change: '' means no picture, and this says whether one is up. */
+  onPicture?(has: boolean): void;
   /** Repeat the texture both ways. Sides must be powers of two. */
   tile?: boolean;
   /** Replaces the vertex shader's `vec3 warp(vec3 p)`, which may bend the mesh. Has uTime, uTint, aMat. */
@@ -177,6 +179,9 @@ export function createStage(opts: StageOptions): AestheticFX {
   let resized = true;
   let blank = false;
   let ready = false;
+  let pictureUrl: string | null = null;
+  let pictured = false;
+  let tex: WebGLTexture | null = null;
 
   function program(g: WebGLRenderingContext, vs: string, fs: string): WebGLProgram | null {
     const p = g.createProgram();
@@ -221,22 +226,40 @@ export function createStage(opts: StageOptions): AestheticFX {
     g.bindBuffer(g.ARRAY_BUFFER, meshBuf);
     g.bufferData(g.ARRAY_BUFFER, new Float32Array(opts.mesh), g.STATIC_DRAW);
     sparkBuf = g.createBuffer();
-    const fill = (picture: TexImageSource): void => {
-      g.bindTexture(g.TEXTURE_2D, g.createTexture());
-      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
-      g.generateMipmap(g.TEXTURE_2D);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
-    };
-    if (opts.texture) fill(opts.texture());
     ready = !opts.textureUrl;
-    if (opts.textureUrl) {
-      const img = new Image();
-      img.onload = () => { if (gl === g && !g.isContextLost()) { fill(img); ready = true; start(); } }; // unless torn down since
-      img.src = opts.textureUrl;
-    }
+    pictured = ready;
+    pictureUrl = null;
+    if (opts.texture) fill(g, opts.texture());
+    loadPicture();
     el.addEventListener('webglcontextlost', onLost);
+  }
+
+  function fill(g: WebGLRenderingContext, picture: TexImageSource): void {
+    if (tex) g.deleteTexture(tex);
+    tex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+  }
+  /** Fetch the picture if there is one and it isn't the one already asked for. */
+  function loadPicture(): void {
+    const g = gl, url = typeof opts.textureUrl === 'function' ? opts.textureUrl() : opts.textureUrl;
+    if (!g || url === undefined || url === pictureUrl) return;
+    pictureUrl = url;
+    const show = (has: boolean): void => {
+      pictured = has;
+      ready = true;
+      if (!has && !opts.noStill) delete document.documentElement.dataset.fx3d;
+      if (opts.onPicture) opts.onPicture(has);
+      start();
+    };
+    if (!url) { show(false); return; }
+    const img = new Image();
+    img.onload = () => { if (gl === g && pictureUrl === url && !g.isContextLost()) { fill(g, img); show(true); } }; // unless torn down or overtaken since
+    img.src = url;
   }
 
   function teardown(): void {
@@ -245,7 +268,7 @@ export function createStage(opts: StageOptions): AestheticFX {
     if (canvas) { canvas.removeEventListener('webglcontextlost', onLost); canvas.remove(); }
     // Browsers allow only a handful of live contexts, so hand this one back now, not at GC.
     if (gl && !gl.isContextLost()) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
-    canvas = null; gl = null; main = spark = null; meshBuf = sparkBuf = null;
+    canvas = null; gl = null; tex = null; main = spark = null; meshBuf = sparkBuf = null;
   }
 
   /** The still fallback shows straight away; the object comes back with a fresh context. */
@@ -338,9 +361,10 @@ export function createStage(opts: StageOptions): AestheticFX {
       const cs = getComputedStyle(document.documentElement);
       accent = parseHex(cs.getPropertyValue('--accent'), accent);
       good = parseHex(cs.getPropertyValue('--good'), good);
+      loadPicture();
     }
     draw();
-    if (!opts.noStill) document.documentElement.dataset.fx3d = opts.key;
+    if (!opts.noStill && pictured) document.documentElement.dataset.fx3d = opts.key;
   }
   function start(): void {
     if (rafId !== 0 || !gl || !ready || document.hidden) return;

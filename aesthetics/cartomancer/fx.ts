@@ -1,216 +1,102 @@
 /**
- * Cartomancer — drifting mana motes.
+ * Cartomancer — an altar by candlelight, behind the cards.
  *
- * A CONTINUOUS particle module: unlike Draconic's tap-triggered embers (which start empty and
- * burst-then-expire), this one is already lit the moment it loads and stays lit for as long as
- * the theme is active — a steady population of small glowing motes drifting slowly upward,
- * recycled forever rather than spawned by an interaction. This is deliberate, not an oversight:
- * the lesson from C.R.E.A.M.'s removed tap-glitter and Millennium Disco's trimmed marquee is that
- * motion tied to taps/constant interaction gets old fast on a data-entry app, so "Particle FX" for
- * this theme means ambient atmosphere, not a reward for pressing buttons.
+ * The table isn't drawn here: altar-<colour>.webp holds one rendered view of it lit four separate ways
+ * (left candle, right candle, the carving's glow, the moon), made by altar.gen.py. This adds the four
+ * up with a flickering amount of each, so light and shadow move together as real candlelight's do,
+ * then draws the flames, the glints on the gems and a few embers on top.
  *
- * This needed a THIRD fx-module shape in the test suite (tests/test_aesthetic_fx.js) —
- * checkParticleModule() asserts the canvas starts empty and returns to empty; neither is true
- * here. See checkContinuousParticleModule() there, detected generically (canvas already has lit
- * pixels before any interaction) rather than by aesthetic name.
- *
- * Color comes from `--accent` on <html>, re-read periodically (not every frame — one
- * getComputedStyle call per ~500ms is plenty) rather than cached once at init(), because
- * switching the MANA COLOR palette (Protection/Control/Death/Rapidity/Growth) does NOT reload
- * this module — setAccentColor() only re-applies the CSS custom properties, so newly spawned
- * motes need to pick the new color up live.
- *
- * Contract notes (see types/app.d.ts > AestheticFX):
- *  - `destroy()` releases the rAF handle, the canvas, and every listener.
- *  - Honours prefers-reduced-motion: never starts, draws nothing (same as Draconic).
- *  - Pauses on `document.hidden` and resumes on return, rather than continuing to draw an
- *    invisible tab.
+ * A colour with no altar yet gets the embers only, over theme.css's glowing sigil.
+ * Under reduced motion theme.css shows still-<colour>.webp. The loop and cleanup are in ../shared/stage.ts.
  *
  * Compiled to fx.js via `npm run build:fx` — the .js is committed; see tsconfig.fx.json.
  */
+import { createStage, facet } from '../shared/stage.js';
+import type { Spark, Vec3 } from '../shared/stage.js';
 
-/** How many motes drift at once. Low on purpose — this runs forever, not for a few seconds like
- *  a tap burst, so per-frame cost has to stay cheap indefinitely. */
-const MOTE_COUNT = 20;
-/** How often (ms) to re-read --accent from the DOM, rather than every frame. */
-const COLOR_REFRESH_MS = 500;
+const ALTARS = new Set(['rapidity']);
+/** Printed by altar.gen.py, as shares of the picture: where each flame's heart is, and every gem that faces us. */
+const FLAMES: [number, number][] = [[0.1686, 0.2000], [0.8470, 0.2360]];
+const GEMS: [number, number][] = [[0.4537, 0.2744], [0.5558, 0.2744], [0.3767, 0.2530], [0.6327, 0.2530], [0.4796, 0.2532], [0.5775, 0.2476], [0.5047, 0.2837], [0.3963, 0.2535],
+  [0.5343, 0.3003], [0.4453, 0.2832], [0.5302, 0.3454], [0.5993, 0.3217], [0.4103, 0.3047], [0.4346, 0.3367]];
+const ASPECT = 390 / 844;
 
-interface Mote {
-  x: number;
-  y: number;
-  vy: number;
-  swayAmp: number;
-  swayFreq: number;
-  phase: number;
-  size: number;
-  /** ms remaining before this mote fades out and respawns at the bottom. */
-  life: number;
-  maxLife: number;
+const mesh: number[] = [];
+facet(mesh, 0, [[-3000, -3000, 0], [3000, -3000, 0], [3000, 3000, 0], [-3000, 3000, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+
+const SHADE = `
+uniform vec4 uData[3];      // picture width and height, px, is there one, unused; then per flame x, y (0..1), brightness, lean
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0;
+  return mix(mix(hash(n), hash(n + 1.0), f.x), mix(hash(n + 57.0), hash(n + 58.0), f.x), f.y); }
+vec3 light(vec2 uv, vec2 cell) {
+  vec3 q = texture2D(uTex, (cell + clamp(uv, 0.003, 0.997)) * 0.5, -0.8).rgb;
+  return -log(max(vec3(0.004), 1.0 - q * q));                                    // undoes altar.gen.py's sqrt(1 - exp(-x))
 }
-
-function rand(min: number, max: number): number {
-  return min + Math.random() * (max - min);
+/** Colour a flame adds at p, px from its heart, y up; u is one flame-width. */
+vec3 flame(vec2 p, float u, vec4 f, float seed) {
+  p /= u;
+  float up = clamp((p.y + 0.9) / 3.5, 0.0, 1.0);                                  // 0 at the wick, 1 at the tip
+  p.x -= f.w * up * up + (noise(vec2(p.y * 0.9 - uTime * 3.2, seed)) - 0.5) * 0.75 * up * up;
+  float tall = 2.75 * (0.84 + 0.22 * f.z), y = (p.y + 0.9) / tall;
+  float w = 1.75 * sqrt(max(0.0, y)) * pow(max(0.0, 1.0 - y), 0.95);
+  float d = abs(p.x) / max(w, 0.001), body = (1.0 - smoothstep(0.55, 1.0, d)) * step(0.0, y) * step(y, 1.0);
+  vec3 c = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.90, 0.56), smoothstep(1.0, 0.15, d + y * 0.42)) * body * (5.5 - 2.0 * y);
+  c *= mix(0.12, 1.0, smoothstep(0.02, 0.30, y));                                 // thin and see-through down by the wick
+  c += vec3(0.10, 0.22, 0.90) * body * 0.7 * smoothstep(0.24, 0.02, y);
+  float r = length(p * vec2(1.0, 0.8) - vec2(0.0, 0.4));
+  return c + vec3(1.0, 0.46, 0.13) * f.z * (0.50 * exp(-r * 0.62) + 0.018 * exp(-r * 0.16));
 }
+vec3 shade(vec3 n, vec3 v) {
+  if (uData[0].z < 0.5) { gAlpha = 0.0; return vec3(0.0); }
+  vec2 size = uData[0].xy, uv = vec2(vPos.x, -vPos.y) / size + 0.5;
+  vec3 x = light(uv, vec2(0.0, 0.0)) * uData[1].z + light(uv, vec2(1.0, 0.0)) * uData[2].z + light(uv, vec2(1.0, 1.0)) * 0.9;
+  // The carving smoulders: brighter places wander slowly through it.
+  float ember = 0.55 + 0.75 * noise(uv * vec2(7.0, 15.0) + vec2(uTime * 0.16, uTime * 0.42)) + 0.12 * sin(uTime * 0.9);
+  x += light(uv, vec2(0.0, 1.0)) * ember;
+  for (int i = 0; i < 2; i++) { vec4 f = uData[1 + i]; x += flame((uv - f.xy) * size * vec2(1.0, -1.0), size.x * 0.030, f, float(i) * 7.0 + 1.0); }
+  x *= smoothstep(-0.10, 0.10, uv.x) * smoothstep(1.10, 0.90, uv.x);              // a wide screen runs off the table's edge into the dark
+  vec3 c = pow(1.0 - exp(-x * 1.25), vec3(1.0 / 2.2));
+  return clamp(mix(c, c * c * (3.0 - 2.0 * c), 0.55), 0.0, 1.0);                   // a little more depth in the shadows
+}`;
 
-/** '#rrggbb' -> [r,g,b]. Falls back to a warm gold if the value can't be parsed (e.g. --accent
- *  briefly unset during a theme switch) so a mote never silently draws as black. */
-function hexToRgb(hex: string): [number, number, number] {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((hex || '').trim());
-  if (!m) return [232, 197, 66];
-  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+/** A candle's brightness: slow breathing, quick shiver, and now and then a dip. Mean about 1. */
+function flicker(t: number, seed: number): number {
+  const s = (f: number, p: number): number => Math.sin(t * f + p + seed * 1.7);
+  const gust = Math.max(0, s(0.37, 0) * s(0.83, 2) - 0.45);
+  return 1 + 0.05 * s(1.3, 0) + 0.035 * s(5.1, 1) * s(0.9, 3) + 0.03 * s(11.3, 2) - gust * (0.35 + 0.25 * s(13, 0));
 }
+const frac = (x: number): number => x - Math.floor(x);
 
-function createCartomancerFX(): AestheticFX {
-  let canvas: HTMLCanvasElement | null = null;
-  let ctx: CanvasRenderingContext2D | null = null;
-  let motes: Mote[] = [];
-  let rafId = 0;
-  let lastFrame = 0;
-  let dpr = 1;
-  let reduceMotion: MediaQueryList | null = null;
-  let color: [number, number, number] = [232, 197, 66];
-  let colorAge = Infinity; // forces a read on the very first frame
-
-  function sizeCanvas(): void {
-    if (!canvas || !ctx) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
-    canvas.style.width = window.innerWidth + 'px';
-    canvas.style.height = window.innerHeight + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function spawnMote(startBelowFold: boolean): Mote {
-    const maxLife = rand(9000, 16000);
-    return {
-      x: rand(0, window.innerWidth),
-      y: startBelowFold ? window.innerHeight + rand(10, 80) : rand(0, window.innerHeight),
-      vy: -rand(0.006, 0.016),
-      swayAmp: rand(6, 22),
-      swayFreq: rand(0.0004, 0.0011),
-      phase: rand(0, Math.PI * 2),
-      size: rand(1.2, 3),
-      life: maxLife,
-      maxLife,
-    };
-  }
-
-  function refreshColorIfStale(dt: number): void {
-    colorAge += dt;
-    if (colorAge < COLOR_REFRESH_MS) return;
-    colorAge = 0;
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent');
-    color = hexToRgb(raw);
-  }
-
-  function step(now: number): void {
-    if (!ctx || !canvas) return;
-    const dt = Math.min(now - lastFrame, 50); // clamp: a backgrounded tab can hand us a huge gap
-    lastFrame = now;
-    refreshColorIfStale(dt);
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.globalCompositeOperation = 'lighter';
-    const [r, g, b] = color;
-
-    for (const m of motes) {
-      m.life -= dt;
-      m.y += m.vy * dt;
-      const sway = Math.sin(now * m.swayFreq + m.phase) * m.swayAmp;
-      const drawX = m.x + sway;
-
-      // Fade in over the first tenth of life, fade out over the last quarter — a mote never
-      // just pops in or out mid-frame.
-      const t = m.life / m.maxLife;
-      let alpha = 1;
-      if (t > 0.9) alpha = (1 - t) / 0.1;
-      else if (t < 0.25) alpha = t / 0.25;
-      alpha *= 0.55; // motes are a background detail, never competing with foreground text
-
-      if (m.life <= 0 || m.y < -20) {
-        Object.assign(m, spawnMote(true));
-        continue; // don't draw a mote the same frame it respawns
-      }
-
-      ctx.beginPath();
-      ctx.arc(drawX, m.y, m.size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-      ctx.fill();
-      // A soft halo, same two-pass trick Draconic's embers use instead of paying for shadowBlur.
-      ctx.beginPath();
-      ctx.arc(drawX, m.y, m.size * 3, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha * 0.14})`;
-      ctx.fill();
+let shown = false;
+const cartomancerFX = createStage({
+  key: 'cartomancer',
+  canvasId: 'cartomancerCanvas',
+  // lvh: the height with the browser's own bars hidden, so it doesn't change as they come and go.
+  css: 'left:0;top:0;width:100%;height:100%;height:100lvh;',
+  mesh, shade: SHADE, eye: 1000, maxDpr: 1.5,
+  textureUrl: () => {
+    const key = document.documentElement.dataset.accent || '';
+    return ALTARS.has(key) ? new URL(`altar-${key}.webp`, import.meta.url).href : '';
+  },
+  onPicture: has => { shown = has; },
+  pose(t, w, h) {
+    // Fills the screen on a phone; on a wide one it stops growing while most of the altar still shows.
+    const ph = Math.max(h, Math.min(w / ASPECT, h * 1.5)), pw = ph * ASPECT;
+    const at = ([x, y]: [number, number]): [number, number] => [w / 2 + (x - 0.5) * pw, h / 2 + (y - 0.5) * ph];
+    const sparks: Spark[] = [];
+    const glow: Vec3 = [1, 0.55, 0.22];
+    if (shown) GEMS.forEach((g, i) => {
+      const a = Math.pow(Math.max(0, Math.sin(t * (0.5 + 0.13 * (i % 5)) + i * 2.4)), 14) * flicker(t, i);
+      if (a > 0.02) { const [x, y] = at(g); sparks.push({ x, y, size: 17 + 9 * (i % 3), alpha: a, color: glow }); }
+    });
+    for (let i = 0; i < 16; i++) {
+      const life = 9 + (i * 3.7) % 8, k = t / life + i * 0.377, n = Math.floor(k), p = k - n, r = frac(Math.sin(n * 12.9 + i * 78.2) * 43758.5);
+      sparks.push({ x: r * w + Math.sin(t * 0.7 + i * 2) * 16, y: h * (0.95 - p * (0.55 + 0.35 * r)), size: 5 + 5 * frac(r * 7), alpha: Math.sin(p * Math.PI) * (0.45 + 0.35 * Math.sin(t * 6 + i)), color: glow });
     }
-
-    ctx.globalCompositeOperation = 'source-over';
-    rafId = requestAnimationFrame(step);
-  }
-
-  function start(): void {
-    if (rafId !== 0) return;
-    if (reduceMotion && reduceMotion.matches) return; // no particles at all, same as Draconic
-    lastFrame = performance.now();
-    rafId = requestAnimationFrame(step);
-  }
-
-  function stop(): void {
-    if (rafId !== 0) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-  }
-
-  function onVisibility(): void {
-    if (document.hidden) stop();
-    else start();
-  }
-
-  function onResize(): void {
-    sizeCanvas();
-  }
-
-  return {
-    key: 'cartomancer',
-
-    init(root: HTMLElement): void {
-      if (canvas) return; // idempotent
-      reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-      canvas = document.createElement('canvas');
-      canvas.id = 'cartomancerMoteCanvas';
-      canvas.setAttribute('aria-hidden', 'true');
-      canvas.style.cssText = 'position:fixed;left:0;top:0;z-index:45;pointer-events:none;';
-      root.appendChild(canvas);
-
-      ctx = canvas.getContext('2d');
-      if (!ctx) { // canvas unavailable — bail cleanly rather than half-installed
-        canvas.remove();
-        canvas = null;
-        return;
-      }
-      sizeCanvas();
-
-      motes = reduceMotion.matches ? [] : Array.from({ length: MOTE_COUNT }, () => spawnMote(false));
-
-      window.addEventListener('resize', onResize);
-      document.addEventListener('visibilitychange', onVisibility);
-      start();
-    },
-
-    destroy(): void {
-      stop();
-      motes = [];
-      window.removeEventListener('resize', onResize);
-      document.removeEventListener('visibilitychange', onVisibility);
-      if (canvas) canvas.remove();
-      canvas = null;
-      ctx = null;
-      reduceMotion = null;
-      colorAge = Infinity;
-    },
-  };
-}
-
-export default createCartomancerFX();
+    const lean = (s: number): number => 0.22 * Math.sin(t * 0.8 + s) + 0.14 * Math.sin(t * 2.3 + s * 2);
+    return { spin: 0, pitch: 0, lean: 0, x: w / 2, y: h / 2, scale: 1, sparks,
+      data: [pw, ph, shown ? 1 : 0, 0, ...FLAMES[0], flicker(t, 0), lean(0), ...FLAMES[1], flicker(t, 5), lean(4)] };
+  },
+});
+export default cartomancerFX;

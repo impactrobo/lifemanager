@@ -134,6 +134,9 @@ export function createStage(opts) {
     let resized = true;
     let blank = false;
     let ready = false;
+    let pictureUrl = null;
+    let pictured = false;
+    let tex = null;
     function program(g, vs, fs) {
         const p = g.createProgram();
         if (!p)
@@ -186,27 +189,50 @@ export function createStage(opts) {
         g.bindBuffer(g.ARRAY_BUFFER, meshBuf);
         g.bufferData(g.ARRAY_BUFFER, new Float32Array(opts.mesh), g.STATIC_DRAW);
         sparkBuf = g.createBuffer();
-        const fill = (picture) => {
-            g.bindTexture(g.TEXTURE_2D, g.createTexture());
-            g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
-            g.generateMipmap(g.TEXTURE_2D);
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
-        };
-        if (opts.texture)
-            fill(opts.texture());
         ready = !opts.textureUrl;
-        if (opts.textureUrl) {
-            const img = new Image();
-            img.onload = () => { if (gl === g && !g.isContextLost()) {
-                fill(img);
-                ready = true;
-                start();
-            } }; // unless torn down since
-            img.src = opts.textureUrl;
-        }
+        pictured = ready;
+        pictureUrl = null;
+        if (opts.texture)
+            fill(g, opts.texture());
+        loadPicture();
         el.addEventListener('webglcontextlost', onLost);
+    }
+    function fill(g, picture) {
+        if (tex)
+            g.deleteTexture(tex);
+        tex = g.createTexture();
+        g.bindTexture(g.TEXTURE_2D, tex);
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
+        g.generateMipmap(g.TEXTURE_2D);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    }
+    /** Fetch the picture if there is one and it isn't the one already asked for. */
+    function loadPicture() {
+        const g = gl, url = typeof opts.textureUrl === 'function' ? opts.textureUrl() : opts.textureUrl;
+        if (!g || url === undefined || url === pictureUrl)
+            return;
+        pictureUrl = url;
+        const show = (has) => {
+            pictured = has;
+            ready = true;
+            if (!has && !opts.noStill)
+                delete document.documentElement.dataset.fx3d;
+            if (opts.onPicture)
+                opts.onPicture(has);
+            start();
+        };
+        if (!url) {
+            show(false);
+            return;
+        }
+        const img = new Image();
+        img.onload = () => { if (gl === g && pictureUrl === url && !g.isContextLost()) {
+            fill(g, img);
+            show(true);
+        } }; // unless torn down or overtaken since
+        img.src = url;
     }
     function teardown() {
         stop();
@@ -224,6 +250,7 @@ export function createStage(opts) {
         }
         canvas = null;
         gl = null;
+        tex = null;
         main = spark = null;
         meshBuf = sparkBuf = null;
     }
@@ -322,9 +349,10 @@ export function createStage(opts) {
             const cs = getComputedStyle(document.documentElement);
             accent = parseHex(cs.getPropertyValue('--accent'), accent);
             good = parseHex(cs.getPropertyValue('--good'), good);
+            loadPicture();
         }
         draw();
-        if (!opts.noStill)
+        if (!opts.noStill && pictured)
             document.documentElement.dataset.fx3d = opts.key;
     }
     function start() {
