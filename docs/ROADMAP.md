@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Programs in a phase (2027-01-02).** PHASES has a PROGRAMS section: + PROGRAM picks one from Builder and opens the usual START form,
+  filled in to begin with the phase (or after the lifting program before it). Runs show with their dates and on the phase bar. They
+  move when the phase's start moves; ending or deleting the phase cancels ones that haven't started (`src/app-phase-runs.js`).
 - **BUILDER overhaul and meal plans (2027-01-02).** One row: TRAINING (Programs, Exercises) and DIET (Meals, Meal plans), each a
   list with one + NEW; an opened item has the page to itself (`src/app-builder.js`). Programs, one-off workouts and stacks share a list
   with search and type / format filters. Workouts in a program show only inside it, or in a search. "New workout…" on a program's day

@@ -11,6 +11,7 @@
 //   orders         [{ from, order }]: which program day each slot of the loop holds, from a date on.
 //                  Dated, so moving a weekday today doesn't rewrite last month's calendar.
 //   rp             an RP program's goal, pushes, early deload and starting sets (app-rp-program.js).
+//   phaseId        the Phase it started in, so it moves with that Phase (app-phase-runs.js).
 //   endedOn        last day, when stopped early.   closed: the "what's next?" card was dismissed.
 //   wids           only once its program is deleted: the workouts it held, so a fresh start survives.
 //
@@ -264,7 +265,6 @@ function openRunForm(programId) {
   if (!p.days.some(d => d.length)) { showToast('Add a workout to this program first'); return; }
   const prev = latestRun(programId), today = todayStr(), ids = wpWorkouts(p).map(w => w.id);
   if (prev && runEnd(prev) >= today) { showToast('This program is already running'); return; }
-  const inPhase = Array.from({ length: 14 }, (_, i) => phaseWorkoutIdsOn(shiftDate(today, i))).flat();
   const recent = ids.some(id => logsForWorkout(id).some(s => s.log.date && daysBetween(s.log.date, today) <= RUN_CARRY_DAYS));
   const block = p.rp ? rpNextBlock(p, prev) : null;
   VIEW.runForm = {
@@ -273,12 +273,20 @@ function openRunForm(programId) {
     goal: p.rp ? p.rp.goal : null, comeback: !!(p.rp && p.rp.comeback),
     deload: p.rp ? true : prev ? !!prev.deload : wpLifts(p) && !wpMain531(p) && !wpWorkouts(p).some(w => w.t1 || isGzWorkout(w)),
     fresh: !!prev || !recent, canCarry: !prev && recent,
-    // Starting the plan you're already on would list everything twice.
-    replacesPhase: ids.some(id => inPhase.includes(id)), hasPhase: inPhase.length > 0,
+    // Starting the plan you're already on would list everything twice: see runFormPhaseFields().
+    replacesPhase: false, hasPhase: false,
     order: prev ? runOrderOn(prev, p, today).slice() : p.days.map((_, i) => i), weights: {},
   };
+  runFormPhaseFields(VIEW.runForm);
   if (block) rpFreshBlock(p, VIEW.runForm);
   render();
+}
+// What the Phase itself has planned in the run's first two weeks.
+function runFormPhaseFields(f) {
+  const mine = wpWorkouts(workoutProgramById(f.programId)).map(w => w.id);
+  const inPhase = Array.from({ length: 14 }, (_, i) => phaseWorkoutIdsOn(shiftDate(f.startDate, i))).flat();
+  f.hasPhase = inPhase.length > 0;
+  f.replacesPhase = f.hasPhase && (!!f.replacesPhase || mine.some(id => inPhase.includes(id)));
 }
 function setRunForm(field, value) {
   const f = VIEW.runForm;
@@ -287,7 +295,7 @@ function setRunForm(field, value) {
   else if (field === 'pair') { f.pairs[value[0]] = value[1]; if (!f.touched) rpFillSets(workoutProgramById(f.programId), f); }
   else if (field === 'goal') { f.goal = value; if (rpSetsUp(f.block)) rpFillSets(workoutProgramById(f.programId), f); }
   else if (field === 'weeks') { const n = Math.round(Number(value)); f.weeks = n > 0 ? Math.min(WP_WEEKS_MAX, n) : null; }
-  else if (field === 'startDate') f.startDate = value || todayStr();
+  else if (field === 'startDate') { f.startDate = value || todayStr(); runFormPhaseFields(f); }
   else if (field === 'order') f.order = swapRunDay(f.order, value[0], value[1]);
   else f[field] = value;
   render();
@@ -316,11 +324,12 @@ function startRun() {
   allProgramRuns().push({
     id: uid(), programId: p.id, startDate: f.startDate, weeks: f.weeks, deload: !!(f.deload && f.weeks > 1 && (p.rp || !wpMain531(p))), fresh: f.fresh,
     replacesPhase: f.replacesPhase, orders: [{ from: f.startDate, order: f.order }], endedOn: null, closed: false,
+    phaseId: (phaseForRun(f.startDate) || { id: null }).id,
     rp: p.rp ? { goal: f.goal, comeback: f.comeback, pushes: 0, deloadFrom: null, start: rpStartShift(p, f.goal), block: f.block,
       pairs: Object.fromEntries(Object.entries(f.pairs).filter(x => x[1]).map(([w, v]) => [w, v.split('|')])),
       ex: Object.fromEntries(Object.entries(f.ex).map(([id, o]) => [id, Object.assign({}, o)])) } : null,
   });
-  VIEW.runForm = null;
+  VIEW.runForm = null; UI.phaseAddRun = null;
   saveState(); render();
   showToast(f.startDate > todayStr() ? `${p.name} starts ${fmtGoalDate(f.startDate)}` : `${p.name} is running`);
 }
@@ -364,6 +373,7 @@ function renderRunForm(p) {
       <label class="field" style="flex:2;"><span class="lbl">Day 1 is</span><input type="date" value="${f.startDate}" onchange="setRunForm('startDate',this.value)"></label>
       <label class="field" style="flex:1;"><span class="lbl">Weeks</span>${p.rp ? rpWeeksSelect(f.weeks, "setRunForm('weeks',this.value)", f.block) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" placeholder="Ongoing" value="${f.weeks || ''}" onchange="setRunForm('weeks',this.value)">`}</label>
     </div>
+    ${renderRunPhaseNote(f)}
     ${runDayPickers(p, f.startDate, f.order, k => `setRunForm('order',[${k},Number(this.value)])`)}
     ${f.canCarry ? `<label class="field"><span class="lbl">You\u2019ve done some of these lately</span><select onchange="setRunForm('fresh',this.value==='1')">
       <option value="0" ${f.fresh ? '' : 'selected'}>Carry on from where I am</option><option value="1" ${f.fresh ? 'selected' : ''}>Start at week 1</option></select></label>` : ''}
