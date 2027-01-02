@@ -65,12 +65,14 @@ const REQUIRED_TOKENS = [
     // here isn't fatal — it falls through to the real assertions below, which say what's wrong.
     await page.waitForFunction((args) => {
       const link = document.getElementById('aestheticCss');
-      if (!link || link.getAttribute('href') !== args.href) return false;
+      if (!link || (link.getAttribute('href') || '').split('?')[0] !== args.href) return false;
       const cs = getComputedStyle(document.documentElement);
       return args.tokens.every(t => cs.getPropertyValue(t).trim());
     }, { href: `aesthetics/${key}/theme.css`, tokens: REQUIRED_TOKENS }, { timeout: 8000 }).catch(() => {});
 
-    const href = await page.evaluate(() => document.getElementById('aestheticCss').getAttribute('href'));
+    const stamped = await page.evaluate(() => document.getElementById('aestheticCss').getAttribute('href'));
+    if (!/\?v=.+/.test(stamped)) throw new Error(`'${key}' theme.css is not stamped with the build, so an update can show a saved copy: '${stamped}'`);
+    const href = stamped.split('?')[0];
     if (href !== `aesthetics/${key}/theme.css`) {
       throw new Error(`expected href 'aesthetics/${key}/theme.css' for '${key}', got '${href}'`);
     }
@@ -154,7 +156,7 @@ const REQUIRED_TOKENS = [
   }));
   console.log('after reload with an external aesthetic saved:', afterReload);
   if (afterReload.aesthetic !== 'frutigeraero') throw new Error('external aesthetic did not persist across reload');
-  if (afterReload.href !== 'aesthetics/frutigeraero/theme.css') {
+  if (afterReload.href.split('?')[0] !== 'aesthetics/frutigeraero/theme.css') {
     throw new Error(`stylesheet slot not restored on boot, got '${afterReload.href}'`);
   }
 

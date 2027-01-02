@@ -342,11 +342,11 @@ const AESTHETICS = {
   metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', external: true, fx: true },
   // fx.js draws the turning mirrorball; the rest of the motion is CSS. ball.svg stands in without it.
   millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true, fx: true },
-  // fx.js draws the sword in 3D (WebGL, via aesthetics/shared/gl.js); sword.webp stands in without it.
+  // fx.js draws the sword in 3D (WebGL, via aesthetics/shared/stage.js); sword.webp stands in without it.
   runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — cracked shield-wood panels edged in riveted iron, and a rune-lit sword in the dark.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the CHARACTER picker swaps the whole
   // palette to whoever you picked. fx.js draws the gold ring in 3D
-  // (WebGL, via aesthetics/shared/gl.js); ring.webp stands in without it.
+  // (WebGL, via aesthetics/shared/stage.js); ring.webp stands in without it.
   hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the whole
   // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous
@@ -371,10 +371,18 @@ function applyAestheticStylesheet(key) {
   const link = document.getElementById('aestheticCss');
   if (!link) return;
   const meta = AESTHETICS[key];
-  const href = (meta && meta.external) ? `aesthetics/${key}/theme.css` : null;
+  const href = (meta && meta.external) ? assetUrl(`aesthetics/${key}/theme.css`) : null;
   if (!href) { link.removeAttribute('href'); return; }
   // Re-setting an identical href would re-trigger a load and flash the theme; skip that.
   if (link.getAttribute('href') !== href) link.setAttribute('href', href);
+}
+/** An aesthetic's file, stamped with this build. Without the stamp a phone that looked at the theme in
+ *  the last ten minutes keeps using its saved copy after an update, because GitHub Pages marks files
+ *  fresh for that long and reloading the page doesn't re-check lazily loaded ones. */
+function assetUrl(path) {
+  const meta = document.querySelector('meta[name="app-build"]');
+  const build = meta && meta.getAttribute('content');
+  return build ? `${path}?v=${build}` : path;
 }
 // Some aesthetics need behaviour CSS can't express (particles, pointer-reactive effects). Those
 // declare `fx: true` and ship aesthetics/<key>/fx.js — a real ES module, compiled from fx.ts by
@@ -398,7 +406,7 @@ function applyAestheticFX(key) {
   // failed import is caught below and the theme still renders without its effects. Going through
   // document.baseURI makes it location-independent and keeps working under a project subpath
   // (GitHub Pages serves this from /lifemanager/), which a leading-slash path would not.
-  import(new URL(`aesthetics/${key}/fx.js`, document.baseURI).href).then((m) => {
+  import(new URL(assetUrl(`aesthetics/${key}/fx.js`), document.baseURI).href).then((m) => {
     const fx = m && m.default;
     // Bail if the user has moved on since, or the module isn't shaped like the contract.
     if (seq !== FX_LOAD_SEQ || currentAesthetic() !== key) return;

@@ -131,12 +131,23 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   // Network-first for the HTML itself, so you get updates when online;
   // falls back to the cached copy when offline.
+  //
+  // "Network" has to mean the server, not the browser's own HTTP cache: GitHub Pages marks every
+  // file fresh for ten minutes, so a plain fetch() inside that window hands back the previous
+  // deploy's copy. Hedge's ring stayed in its old spot that way (2027-01-02). 'no-cache' asks the
+  // server each time and is answered with a tiny 304 when nothing moved. Navigations are left alone:
+  // re-issuing one with options throws, and autoUpdate() in app-boot.js already covers index.html.
+  const req = event.request;
+  const own = req.url.startsWith(self.registration.scope);
+  // '?v=<build>' (see assetUrl() in app-aesthetics.js) is dropped from the key, so each file has one
+  // offline copy, replaced by every deploy rather than added to.
+  const key = own && req.url.includes('?v=') ? req.url.split('?')[0] : req;
   event.respondWith(
-    fetch(event.request)
+    (own && req.mode !== 'navigate' ? fetch(req, { cache: 'no-cache' }) : fetch(req))
       .then((response) => {
         const copy = response.clone();
         // Best-effort: a rejected cache write must never take the live response down with it.
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        caches.open(CACHE_NAME).then((cache) => cache.put(key, copy)).catch(() => {});
         return response;
       })
       .catch(() =>
@@ -144,7 +155,7 @@ self.addEventListener('fetch', (event) => {
         // "Returned response is null" error above. Offline with nothing cached is an ordinary
         // situation, so it answers with a real Response and the caller gets an honest failure it
         // can report -- rather than an error about service worker plumbing.
-        caches.match(event.request).then((hit) => hit || new Response('', {
+        caches.match(key).then((hit) => hit || new Response('', {
           status: 503, statusText: 'Offline and not cached',
         }))
       )

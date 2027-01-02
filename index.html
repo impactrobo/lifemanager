@@ -19,6 +19,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>
+// A new sw.js taking over means this page was loaded by the old one, possibly with saved copies of
+// scripts from the last deploy. Load once more so everything matches. Inline because index.html is
+// the one file an update always fetches fresh. Skipped on a first visit, and while you're typing.
+if ('serviceWorker' in navigator && navigator.serviceWorker && navigator.serviceWorker.controller) {
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    var el = document.activeElement;
+    if (window._lmSwReload || (el && /^(INPUT|TEXTAREA)$/.test(el.tagName))) return;
+    window._lmSwReload = true;
+    location.reload();
+  });
+}
+</script>
 <!-- Swapped by applyAesthetic() to aesthetics/<key>/theme.css for aesthetics flagged
      `external` in the AESTHETICS registry; stays empty for the built-in ones whose blocks
      live in styles.css. See docs/ARCHITECTURE.md > "Aesthetic file layout". -->

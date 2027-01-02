@@ -13,7 +13,7 @@
  * still fallback picture. Under prefers-reduced-motion, or with no WebGL, nothing is drawn, the
  * attribute never appears, and the still stays.
  *
- * Compiled to gl.js by `npm run build:fx`; the .js is committed, as with every fx.js.
+ * Compiled to stage.js by `npm run build:fx`; the .js is committed, as with every fx.js.
  */
 const FPS = 30;
 const MAX_DPR = 2;

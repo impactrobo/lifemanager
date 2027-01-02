@@ -6,14 +6,14 @@
  * it gold. The studio stays put while the ring turns, so the highlights slide round the metal.
  *
  * It floats low and centred, the same spot as Cartomancer's symbol. Everything about
- * running the loop and cleaning up is in ../shared/gl.ts. ring.webp is a still of this same ring,
+ * running the loop and cleaning up is in ../shared/stage.ts. ring.webp is a still of this same ring,
  * shown by theme.css for reduced motion or when WebGL isn't available.
  *
  * Every so often seven cut gems also fly across the top of the backdrop together: see GEMS below.
  *
  * Compiled to fx.js via `npm run build:fx` — the .js is committed; see tsconfig.fx.json.
  */
-import { createStage, facet, surface, rotate } from '../shared/gl.js';
+import { createStage, facet, surface, rotate } from '../shared/stage.js';
 const R = 70, TUBE = 20; // ring radius and thickness, px
 const SCALE = 1.35;
 const TURN_S = 13;

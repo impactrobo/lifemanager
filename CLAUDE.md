@@ -145,7 +145,7 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
   (the import failure is caught and the theme still renders). FX tests must serve over HTTP.
 
 **One real 3D object behind the app** (Hedge's ring, Runic's sword): build it on
-`aesthetics/shared/gl.ts`, which owns the WebGL setup, the loop, lost contexts and cleanup; the
+`aesthetics/shared/stage.ts`, which owns the WebGL setup, the loop, lost contexts and cleanup; the
 theme's `fx.ts` supplies a mesh, a `shade()` function and a pose. Ship a still `.webp` of it on
 `#app::before`, hidden by `[data-fx3d]`, for reduced motion and no WebGL.
 
@@ -375,6 +375,10 @@ foreground, compares the stamp, and reloads if it moved (deferring while a field
 a one-time "Updated to the latest version" toast after). Without a bump, an installed iOS PWA
 can stay on a stale build indefinitely (iOS resumes it from a snapshot without re-navigating).
 `window._lmCheckForUpdate()` forces a check from the console.
+
+The server marks files fresh for ten minutes, so `sw.js` fetches the app's own files with
+`cache: 'no-cache'`. Don't go back to a plain `fetch()`: an update inside that window then runs the
+new `index.html` against saved scripts from the last deploy.
 
 `sw.js` is network-first and only for offline caching — `CACHE_NAME` is NOT a per-deploy bump
 (see the comment in that file). Cross-device sync is opt-in Cloud Sync (above); manual JSON

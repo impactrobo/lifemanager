@@ -11,13 +11,13 @@
  * canvas texture, and a pulse of light travels up them.
  *
  * The green is fixed, not --accent, because the wall's lit runes are fixed green SVGs and the two
- * have to agree. Running the loop and cleaning up is all in ../shared/gl.ts. sword.webp is a still
+ * have to agree. Running the loop and cleaning up is all in ../shared/stage.ts. sword.webp is a still
  * of this same sword, shown by theme.css for reduced motion or when WebGL isn't available.
  *
  * Compiled to fx.js via `npm run build:fx` — the .js is committed; see tsconfig.fx.json.
  */
-import { createStage, facet, rotate, surface } from '../shared/gl.js';
-import type { Pose, Vec3 } from '../shared/gl.js';
+import { createStage, facet, rotate, surface } from '../shared/stage.js';
+import type { Pose, Vec3 } from '../shared/stage.js';
 
 // Mesh units: the guard is y = 0, the point is y = BLADE, the pommel's foot is about -235.
 const BLADE = 960;
