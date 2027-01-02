@@ -146,7 +146,7 @@ const frame = (page) => page.evaluate(() => new Promise(r => requestAnimationFra
   await frame(page);
   const banners = await page.evaluate(async () => {
     const onPhases = !!document.querySelector('.out-of-phase');
-    NAV.fitnessSubtab = 'workouts'; NAV.trainLogTab = 'exercise'; resetTrainViewForSubtab('workouts'); render();
+    NAV.fitnessSubtab = 'workouts'; resetTrainViewForSubtab('workouts'); render();
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const onWorkouts = !!document.querySelector('.out-of-phase') && /PLAN NEXT PHASE/.test(document.getElementById('app').innerText);
     return { onPhases, onWorkouts };

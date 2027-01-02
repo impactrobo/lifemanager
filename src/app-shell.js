@@ -157,6 +157,7 @@ function defaultTransientUi() {
     phaseOpen: null,
     blockOpen: null,
     retestEditing: false,           // the retest card's EDIT TESTS mode (app-retest.js)
+    addWorkoutOn: null, mealSheet: null,   // the WEEK screen's + sheets (app-week.js)
     daySheet: null, daySheetForm: null, daySheetSwap: null,   // the Daily screen's day sheet (app-day-off.js)
     newPhaseOpen: false,            // the NEW PHASE sheet (app-phase-screen.js)                // the Phases-screen block editor (app-phase-screen.js)
   };
@@ -211,6 +212,7 @@ let VIEW = {
   assistTab531: {},    // workoutId -> which cycle's accessories the 5/3/1 builder shows
   tpl531: null,        // the 5/3/1 template form (app-531-templates.js)
   wpWeeksOpen: new Set(),   // weeks open in a long program loop, as 'programId:week'
+  weekOpen: {}, weekOutputOpen: false, mealNow: null,   // the WEEK screen (app-week.js)
   blockStatsOpen: false,   // STARTING OUTPUT on a training block (app-block-stats.js)
   rpCheck: null,       // the CHECK-IN being filled in before an RP workout (app-rp-program.js)
   runForm: null,       // the START / RUN AGAIN form being filled in (app-program-runs.js)
@@ -273,7 +275,7 @@ let VIEW = {
 const NAV_SNAPSHOT_KEYS = [
   'currentTab', 'fitnessSubtab', 'skillId', 'skillSubtab', 'setupPanel', 'setupSubtab', 'setupContext',
   'notesSubtab', 'scheduleSubtab', 'budgetSubtab', 'scheduleSetupSubtab', 'healthSetupSubtab',
-  'phasesSubtab', 'trainLogTab',
+  'phasesSubtab',
 ];
 // Which tab to boot into. Validated rather than read straight out of settings, because this runs
 // at NAV's declaration -- top-level, in source order -- which is BEFORE loadState()'s migrations
@@ -290,7 +292,8 @@ const NAV_SNAPSHOT_KEYS = [
 // RETIRED_SECTION_TILES: has a HOME_SECTION_META entry (its link chips need the colour) but no Home
 // tile and can't be a landing page. Both members qualify. Filtered out of saved layouts by name in
 // migrateState(), since the stale-id guard there can't drop an id whose entry deliberately survives.
-const RETIRED_SECTION_TILES = ['health'];
+// 'hobbies' retired 2027-01-02: no button, but its data stays and planned practice still opens it.
+const RETIRED_SECTION_TILES = ['health', 'hobbies'];
 // MERGED_TABS: a tab id with NO render branch left, mapped to where its content actually went.
 // Only 'health' qualifies -- `schedule` is still a perfectly live tab that goSchedule() navigates
 // to on purpose; it just isn't a tile, because Home shows the day itself.
@@ -311,9 +314,6 @@ let NAV = {
   trainView: { mode: 'grid', workoutId: null, cardioId: null, date: null, cycle: null },
   // The Monday of the week the WORKOUTS screen is showing. null = this week.
   trainWeekStart: null,
-  // D&E's own strip: 'exercise' | 'meals'. Both are LOGS of the same day, which is why they share
-  // a tab; what you're planning against lives in PHASES.
-  trainLogTab: 'exercise',
   // The one subtab key for the whole Health & Wellness tab: 'workouts' | 'phases' | 'builder' |
   // 'body'. Replaced trainTopSubtab + healthSubtab when Exercise and Health & Diet merged
   // -- they described a split that no longer exists. 'goal', 'setup', 'longevity' and 'diet' are
@@ -740,12 +740,9 @@ const SECTION_BARS = {
     nav: 'fitnessSubtab', set: 'setFitnessSubtab',
     alias: { goal: 'phases', setup: 'builder', longevity: 'builder', diet: 'workouts' },
     buttons: [
-      // DAILY, not "DIET & EXERCISE" (renamed 2026-09-18). The old label named the screen's two
-      // subjects, which made it the longest button on a four-button bar and forced a <br> the other
-      // three don't need. It names WHEN instead of WHAT: this is the today screen — today's
-      // workout, today's meals — and its three neighbours are all things you set up once and
-      // revisit. That is the distinction worth carrying in the bar.
-      { key: 'workouts', icon: 'exercise', label: 'DAILY' },
+      // WEEK (was DAILY until 2027-01-02, "DIET & EXERCISE" before that): today on top, then the week's days, workouts
+      // and meals together. It names WHEN; its three neighbours are things you set up once and revisit.
+      { key: 'workouts', icon: 'exercise', label: 'WEEK' },
       // PHASES sets the goal and maps workouts and meals onto time; BUILDER constructs the things
       // those plans point at. Split by what you are DOING, not by subject.
       { key: 'phases',   icon: 'planner',  label: 'PHASES' },
@@ -832,7 +829,7 @@ const SECTION_BARS = {
 // come out (see the section sheet below). Hiding it is the point: once you are in Wellness, the
 // buttons worth spending the strip on are Wellness's.
 //
-// The order is the user's: PRODUCTIVITY, WELLNESS, HOBBIES, FINANCIAL, NOTES.
+// The order is the user's: PRODUCTIVITY, WELLNESS, FINANCIAL, NOTES. (HOBBIES retired 2027-01-02.)
 //
 // `tab` is the NAV id, which is NOT the display name in two cases: 'schedule' is PRODUCTIVITY and
 // 'train' is WELLNESS. Renaming either id would orphan every stored link chip's colour, so the id
@@ -842,7 +839,6 @@ const SECTION_BARS = {
 const SECTION_TABS = [
   { tab: 'schedule', label: 'PROD' },
   { tab: 'train',    label: 'WELLNESS' },
-  { tab: 'hobbies',  label: 'HOBBIES' },
   { tab: 'budget',   label: 'FINANCIAL' },
   { tab: 'notes',    label: 'NOTES' },
 ];
@@ -1144,7 +1140,6 @@ function _doRender() {
       // week they govern is planned, and its log went to D&E / MEALS beside the session log. A stale
       // subtab lands on the log, which is what someone tapping DIET was usually after.
       NAV.fitnessSubtab = 'workouts';
-      NAV.trainLogTab = 'meals';
       resetTrainViewForSubtab('workouts');
       app.innerHTML = renderTrainScreen();
     } else if (NAV.fitnessSubtab === 'longevity') {

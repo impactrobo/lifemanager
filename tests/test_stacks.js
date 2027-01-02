@@ -75,10 +75,10 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
 
   await page.evaluate(() => { NAV.fitnessSubtab = 'workouts'; NAV.trainView = GRID_VIEW(); render(); });
   await settle(page);
-  const tiles = await page.locator('.train-day .stack-cell').count();
-  check(tiles === 1, 'the WORKOUTS grid draws a stack tile', failures);
-  check(await page.locator('.train-day .stack-cell .stack-mark').count() === 1, 'the stack tile carries the burger mark', failures);
-  const loneMemberTiles = await page.evaluate((ids) => [...document.querySelectorAll('.train-day .workout-cell:not(.stack-cell) .wname')]
+  const tiles = await page.locator('.today-panel .day-item:has(.stack-mark)').count();
+  check(tiles === 1, 'TODAY draws the stack as one button', failures);
+  check(await page.locator('.today-panel .day-item .stack-mark').count() === 1, 'the stack button carries the burger mark', failures);
+  const loneMemberTiles = await page.evaluate((ids) => [...document.querySelectorAll('.day-item:not(:has(.stack-mark)) > span')]
     .filter(n => ['Warm A', 'Hips', 'Lower', 'Zone 2'].includes(n.textContent.trim())).length, ids);
   check(loneMemberTiles === 0, 'members are not also drawn as their own tiles: ' + loneMemberTiles, failures);
 

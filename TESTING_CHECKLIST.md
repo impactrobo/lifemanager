@@ -1244,3 +1244,8 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Metabolite: the superset is easy to follow, and the rest timer runs 1 minute after the pair.
 - [ ] Swap a lift when starting Metabolite: it shows in the workout as SWAP, and the old one is back in the next block.
 - [ ] In the gym: the grey arrows beside weight, sets and RIR are readable, and the 5 3 1 D icons fit beside long lift names.
+
+## WEEK screen (2027-01-02)
+- [ ] TODAY: the meal tick boxes and thin workout buttons are easy to hit with a thumb, and long names still read well.
+- [ ] + meal: with the keyboard open you can still search, pick a food and reach ADD TO TODAY.
+- [ ] Tick a meal on one device with Cloud Sync on: it shows ticked on the other.

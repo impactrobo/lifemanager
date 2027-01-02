@@ -379,6 +379,12 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **WEEK, and HOBBIES retired (2027-01-02).** The DAILY tab is now WEEK (`src/app-week.js`): TODAY on top, then the week's
+  days as headers that open, past ones greyed. Each day has two columns of thin buttons, Exercise and Meals, with a + under
+  each. Ticking a planned meal logs it, so its calories count. + workout picks from Builder for that day only
+  (`STATE.extraWorkouts`); + meal adds foods and counts them, and saving it as a meal is optional. The EXERCISE / MEALS strip,
+  the big squares and the All Workouts list are gone. WEEK'S OUTPUT at the bottom shows logged sets and days per muscle and
+  HIIT / LISS minutes for the week on screen. HOBBIES has no button; skill data is kept and planned practice still opens it.
 - **What changed since last time, and 5/3/1 week icons.** In the workout log a small grey arrow sits beside a target weight,
   set count, RIR or training max that moved since the last full session (`changeMark()`, `rpLastTargets()`). Deloads, light
   sessions and swapped days don't count as last time. 5/3/1 lifts show 5 3 1 D like GZCL's stages (`renderWeeks531()`):

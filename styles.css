@@ -4261,3 +4261,44 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-mix .now.over { color: color-mix(in srgb, #ff8a00 78%, var(--text)); }
 .rp-mix .now.far { color: color-mix(in srgb, #f0202f 78%, var(--text)); }
 .rp-ex .icon-btn:disabled { opacity: 0.35; }
+
+/* ---------- WEEK (app-week.js): today, the week's days, two columns a day ---------- */
+.today-panel { padding: 12px; margin-bottom: 18px; border-color: var(--accent); }
+.day-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.day-top > b { font-size: 15px; color: var(--text); }
+.day-top > span { flex: 1; min-width: 0; font-size: 12px; color: var(--text-dim); }
+.day-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.day-cols .subtle-label { margin-bottom: 6px; }
+.wk-row { display: flex; align-items: stretch; gap: 4px; margin-bottom: 6px; }
+.day-item { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm, 6px); background: var(--surface2); color: var(--text); font: inherit; font-size: 12px; line-height: 1.25; text-align: left; cursor: pointer; }
+.day-item > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.day-item small { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.day-item.done { border-color: var(--good); }
+.day-item.partial { border-color: var(--warn); }
+.day-mark { flex: none; display: inline-flex; }
+.day-mark.done { color: var(--good); }
+.day-mark.partial { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+.day-item .swap-mark { color: var(--accent); }
+.day-tick { flex: none; width: 30px; padding: 0; border: 0; background: none; color: var(--good); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.day-tick > i { width: 20px; height: 20px; border: 1.5px solid var(--text-dim); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.day-tick[aria-checked="true"] > i { border-color: var(--good); }
+.day-tick, .day-mark { --accent: var(--good); --accent2: var(--good); }   /* icons draw in --accent, faint on pale themes */
+.day-x { flex: none; width: 30px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+.day-add { width: 100%; min-height: 36px; padding: 0; border: 1px dashed var(--border); border-radius: var(--radius-sm, 6px); background: none; color: var(--text-dim); font-size: 18px; line-height: 1; cursor: pointer; }
+.day-rest { margin-bottom: 8px; font-size: 12px; color: var(--text-dim); }
+.day-total { display: block; width: 100%; margin-top: 8px; padding: 4px 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 12px; text-align: left; }
+button.day-total { min-height: 32px; cursor: pointer; }
+.day-total b { color: var(--text); }
+.day-total i { font-style: normal; margin-left: 5px; }
+.week-days { margin-bottom: 8px; }
+.week-day { padding: 0 12px; margin-bottom: 6px; }
+.week-day-top { display: flex; align-items: center; gap: 6px; }
+.week-day-head { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.week-day-head > b { flex: none; width: 46px; font-size: 13px; }
+.week-day-head > span { flex: 1; min-width: 0; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week-day-head > i, .week-day-head > em { flex: none; font-style: normal; font-size: 11px; }
+.week-day.past .week-day-head { opacity: 0.55; }
+.week-day .day-cols { padding: 2px 0 12px; }
+.meal-sum { margin: 12px 0; font-size: 12px; color: var(--text-dim); }
+.meal-sum b { margin-right: 6px; font-size: 14px; color: var(--text); }
+.meal-keep { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; }

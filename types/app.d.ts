@@ -227,7 +227,7 @@ interface DietState {
   macro: DietMacroInputs;
   meals: Meal[];
   customFoods: CustomFood[];
-  foodLog: Record<string, Array<{ id: string; foodId: string; qty: number | string; unit: string }>>;
+  foodLog: Record<string, Array<{ id: string; foodId: string; qty: number | string; unit: string; g?: string; gname?: string; pid?: string }>>;
   /** How many weeks of weight-log data rollingTdeeEstimate() averages over (default 12) —
    *  adjustable under Diet -> Setup -> TDEE. */
   tdeeWindowWeeks: number;
@@ -817,6 +817,7 @@ interface AppState {
   programs: Program[];
   /** One-off workout swaps: on `date`, planned workout `fromId` is replaced by `toId`. */
   workoutSwaps: { id: string; date: string; fromId: string; toId: string }[];
+  extraWorkouts: { id: string; date: string; kind: 'workout' | 'stack'; refId: string }[];
   /** The retest checklist; null = shipped defaults (DEFAULT_RETEST_TESTS). */
   retestTests: { id: string; group: string; name: string; kind: 'reps' | 'sec' | 'len' | 'deg'; lower?: boolean; hint?: string }[] | null;
   /** Retest results; lengths in cm. testId 'ladder:<id>' for skills (step = the step tested). */

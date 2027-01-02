@@ -147,7 +147,7 @@ const DEFAULT_DAILY_ANCHORS = [
   { id: 'breakfast',   start: '06:45', end: '07:15', label: 'Shower + breakfast', detail: 'Protein-forward; vitamin D / omega-3 here if supplementing.' },
   { id: 'evlight',     start: '18:00', end: '18:30', label: 'Evening light anchor', detail: '5-10 min outside if daylight allows (seasonal).' },
   { id: 'dinner',      start: '18:30', end: '19:15', label: 'Dinner', detail: 'Protein at this meal too; magnesium pairs well here or near bed.' },
-  { id: 'guitarpractice', start: '19:15', end: '19:35', label: 'Guitar practice', detail: "15-20 min, current tier — see the Hobbies tab." },
+  { id: 'guitarpractice', start: '19:15', end: '19:35', label: 'Guitar practice', detail: "15-20 min." },
   { id: 'sauna',       start: '19:35', end: '19:55', label: 'Sauna (optional)', detail: '15-20 min if you have access.' },
   // No longer points at a Longevity screen to look the night up on: an anchor can rotate now, so
   // the night lives on this anchor itself -- see ANCHOR_PRESETS.skinCycling.
@@ -978,11 +978,11 @@ function defaultWorkouts() {
 // rather than storing per-item objects, so re-ordering is just an array splice.
 function defaultHomeLayout() {
   return {
-    // No 'schedule' tile: Home *is* the schedule now. No 'health' tile either: Health & Diet
-    // merged into Health & Wellness, which is the 'train' tile. BOTH keep their HOME_SECTION_META
+    // No 'health' tile: Health & Diet merged into Health & Wellness, which is the 'train' tile. No 'hobbies' tile:
+    // retired 2027-01-02. BOTH keep their HOME_SECTION_META
     // entries -- LINKABLE_TYPES colours every reminder, habit, meal and workout link chip from it,
     // so deleting an entry would silently drop those chips back to an unstyled fallback.
-    sectionOrder: ['schedule', 'train', 'hobbies', 'notes', 'budget'],
+    sectionOrder: ['schedule', 'train', 'notes', 'budget'],
     sectionHidden: [],
     boxOrder: ['reminders', 'day', 'wakeup', 'calories', 'review'],
     boxHidden: [],
@@ -1103,6 +1103,7 @@ function defaultState() {
     programs: [],
     // One-off swaps on the Daily screen: [{ id, date, fromId, toId }] (app-day-off.js).
     workoutSwaps: [],
+    extraWorkouts: [],   // added to a day with + (app-week.js)
     // The retest checklist (app-retest.js): null = the shipped defaults; results are history.
     retestTests: null,
     retestResults: [],

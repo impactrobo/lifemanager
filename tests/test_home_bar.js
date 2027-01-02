@@ -1,4 +1,4 @@
-// test_home_bar.js — Home's bar is the five SECTIONS; every other screen's bar is its own subtabs.
+// test_home_bar.js — Home's bar is the four SECTIONS; every other screen's bar is its own subtabs.
 //
 // THE HISTORY MATTERS, because this file has now asserted three different answers, and the third
 // is a real change of model rather than another shuffle. Home originally had no bar and you reached
@@ -43,16 +43,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     active: (document.querySelector('#tabbar button.active') || {}).textContent,
   }));
   console.log('Home bar:', bar);
-  // The five sections, in the order asked for on 2026-09-18, with PRODUCTIVITY truncated to PROD
-  // because five full labels clip below 390px.
-  if (bar.labels.join('/') !== 'PROD/WELLNESS/HOBBIES/FINANCIAL/NOTES') {
-    throw new Error(`Home's bar is the five sections, in order. Got ${JSON.stringify(bar.labels)}`);
+  // The four sections, in the order asked for on 2026-09-18, with PRODUCTIVITY truncated to PROD
+  // because the full labels clip below 390px.
+  if (bar.labels.join('/') !== 'PROD/WELLNESS/FINANCIAL/NOTES') {
+    throw new Error(`Home's bar is the four sections, in order. Got ${JSON.stringify(bar.labels)}`);
   }
   if (!bar.revealed) throw new Error('...and it shows — Home is where you pick a section now');
-  // Nothing is lit: Home is not one of the five, so none of them is where you are.
+  // Nothing is lit: Home is not one of the four, so none of them is where you are.
   if (bar.active) throw new Error('No section reads as active from Home itself, got ' + bar.active);
   // Each carries its own identity colour, the same one its link chips and its Home tile use. A bar
-  // of five identical greys would make the colours decorative rather than the point.
+  // of identical greys would make the colours decorative rather than the point.
   const colours = await page.evaluate(() => Array.from(document.querySelectorAll('#tabbar .section-tab'))
     .map(b => ({ tab: b.getAttribute('data-section'), sc: b.style.getPropertyValue('--sc').trim() })));
   console.log('section colours:', JSON.stringify(colours));
@@ -200,19 +200,19 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   const cases = [
     { name: 'schedule already ordered, health still retired',
       order: ['schedule', 'train', 'hobbies', 'health', 'notes', 'budget'], hidden: [],
-      want: ['schedule', 'train', 'hobbies', 'notes', 'budget'], wantHidden: [] },
+      want: ['schedule', 'train', 'notes', 'budget'], wantHidden: [] },
     // The case the one-time migration exists for: every save from the retired era had 'schedule'
     // pushed into sectionHidden, and the generic "append anything new" rule skips hidden ids — so
     // to that rule this looks like a section the person chose to hide. It has to be named once.
     { name: 'schedule was hidden by the retirement, and comes back',
       order: ['train', 'hobbies', 'notes', 'budget'], hidden: ['schedule', 'health'],
-      want: ['schedule', 'train', 'hobbies', 'notes', 'budget'], wantHidden: [] },
+      want: ['schedule', 'train', 'notes', 'budget'], wantHidden: [] },
     { name: 'reordered, health retired mid-list',
       order: ['budget', 'notes', 'health'], hidden: ['train', 'hobbies'],
-      want: ['schedule', 'budget', 'notes'], wantHidden: ['train', 'hobbies'] },
+      want: ['schedule', 'budget', 'notes'], wantHidden: ['train'] },
     { name: 'a stale section id is dropped',
       order: ['train', 'gremlin', 'notes'], hidden: ['hobbies', 'health', 'budget'],
-      want: ['schedule', 'train', 'notes'], wantHidden: ['hobbies', 'budget'] },
+      want: ['schedule', 'train', 'notes'], wantHidden: ['budget'] },
   ];
   for (const c of cases) {
     await page.evaluate((c) => {

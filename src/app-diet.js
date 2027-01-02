@@ -269,7 +269,9 @@ function renderFoodSearchResults(query, addFn) {
     </div>`).join('')}
   </div>`;
 }
-function renderMealItemRow(item) {
+function renderMealItemRow(item) { return renderFoodAmountRow(item, 'updateMealItemQty', 'updateMealItemUnit', 'removeMealItem'); }
+// One food with its amount, for a saved meal, a day's log or a meal made on the spot: each names its own handlers.
+function renderFoodAmountRow(item, onQty, onUnit, onRemove) {
   const food = foodById(item.foodId);
   if (!food) return '';
   const macro = computeItemMacro(item);
@@ -278,13 +280,13 @@ function renderMealItemRow(item) {
     <div class="field-row">
       <label class="field" style="flex:2;"><span class="lbl">${escapeHtml(food.name)}</span>
         <div style="display:flex; gap:6px;">
-          <input type="number" min="0" step="any" value="${item.qty}" style="flex:1;" onchange="updateMealItemQty('${item.id}',this.value)">
+          <input type="number" min="0" step="any" value="${item.qty}" style="flex:1;" onchange="${onQty}('${item.id}',this.value)">
           ${isCount
             ? `<span style="font-size:12px; color:var(--text-dim); flex:1; display:flex; align-items:center;">${escapeHtml(food.itemLabel)}${(Number(item.qty)||0)===1?'':'s'}</span>`
-            : `<select onchange="updateMealItemUnit('${item.id}',this.value)" style="flex:1;">${foodUnitOptionsHtml(food, item.unit)}</select>`}
+            : `<select onchange="${onUnit}('${item.id}',this.value)" style="flex:1;">${foodUnitOptionsHtml(food, item.unit)}</select>`}
         </div>
       </label>
-      <button class="icon-btn" style="align-self:flex-end; margin-bottom:10px; color:var(--bad);" onclick="removeMealItem('${item.id}')" title="Remove">${icon('close')}</button>
+      <button class="icon-btn" style="align-self:flex-end; margin-bottom:10px; color:var(--bad);" onclick="${onRemove}('${item.id}')" title="Remove">${icon('close')}</button>
     </div>
     <div style="font-size:11px; color:var(--text-dim);">${Math.round(macro.cal)} cal &middot; P ${roundMacro(macro.protein)}g &middot; C ${roundMacro(macro.carb)}g &middot; F ${roundMacro(macro.fat)}g &middot; Fiber ${roundMacro(macro.fiber)}g</div>
   </div>`;
@@ -782,25 +784,8 @@ function dietLogEntriesFor(dateStr) {
   if (!STATE.diet.foodLog[dateStr]) STATE.diet.foodLog[dateStr] = [];
   return STATE.diet.foodLog[dateStr];
 }
-function goToLogDate(delta) {
-  ensureDietLogState();
-  const d = new Date(NAV.dietLogDate + 'T00:00:00');
-  d.setDate(d.getDate() + delta);
-  NAV.dietLogDate = dateKeyOf(d);
-  VIEW.dietLogActiveCategory = null; VIEW.dietLogSearchQuery = '';
-  render();
-}
 function toggleLogCategory(catId) {
   VIEW.dietLogActiveCategory = VIEW.dietLogActiveCategory === catId ? null : catId;
-  render();
-}
-function addFoodToLog(foodId) {
-  ensureDietLogState();
-  const food = foodById(foodId);
-  if (!food) return;
-  dietLogEntriesFor(NAV.dietLogDate).push({ id: uid(), foodId, ...startingPortion(food) });
-  VIEW.dietLogActiveCategory = null; VIEW.dietLogSearchQuery = '';
-  saveState();
   render();
 }
 // Expands every item of a saved Meal into today's (or whatever date is showing) log at once —
@@ -809,17 +794,17 @@ function logSavedMeal(mealId) {
   ensureDietLogState();
   const meal = STATE.diet.meals.find(m => m.id === mealId);
   if (!meal) return;
-  const entries = dietLogEntriesFor(NAV.dietLogDate);
-  // Every item from one logging carries the same group id, so the day reads as "Chicken bowl"
-  // rather than the six loose foods it happens to be made of. The NAME is copied in rather than
-  // looked up later: renaming or deleting the meal tomorrow must not rewrite what you ate today.
-  const g = uid();
-  meal.items.forEach(it => entries.push({
-    id: uid(), foodId: it.foodId, qty: it.qty, unit: it.unit, g: g, gname: meal.name,
-  }));
+  logMealItems(meal.items, meal.name);
   saveState();
   showToast(`Logged "${meal.name}"`);
   render();
+}
+// Every item from one logging carries the same group id, so the day reads as "Chicken bowl" rather than the six loose
+// foods it's made of. The NAME is copied in rather than looked up later: renaming or deleting the meal tomorrow must
+// not rewrite what you ate today. `pid`: the planned slot it was ticked off from (app-week.js).
+function logMealItems(items, name, pid) {
+  const g = uid();
+  items.forEach(it => dietLogEntriesFor(NAV.dietLogDate).push(Object.assign({ id: uid(), foodId: it.foodId, qty: it.qty, unit: it.unit, g, gname: name }, pid ? { pid } : {})));
 }
 // Entries in log order, with anything sharing a group id folded into one row. An entry with no `g`
 // is a single food and stays exactly as it was -- which is also why no migration is needed: every
@@ -834,13 +819,6 @@ function dietLogGroups(entries) {
   });
   return out;
 }
-function dietLogGroupOpen(g) { return !!(VIEW.dietLogGroupOpen && VIEW.dietLogGroupOpen[g]); }
-function toggleDietLogGroup(g) {
-  if (!VIEW.dietLogGroupOpen) VIEW.dietLogGroupOpen = {};
-  if (VIEW.dietLogGroupOpen[g]) delete VIEW.dietLogGroupOpen[g];
-  else VIEW.dietLogGroupOpen[g] = true;
-  render();
-}
 function removeLogGroup(g) {
   ensureDietLogState();
   const entries = dietLogEntriesFor(NAV.dietLogDate);
@@ -849,26 +827,6 @@ function removeLogGroup(g) {
     STATE.diet.foodLog[NAV.dietLogDate] = entries.filter(e => e.g !== g);
     saveState(); render();
   });
-}
-function renderLogGroupRow(group) {
-  const open = dietLogGroupOpen(group.id);
-  const macro = computeMealTotals(group.items);
-  const n = group.items.length;
-  return `
-    <div class="panel">
-      <div class="row" style="margin-bottom:0;">
-        <button class="disclose" style="flex:1; min-width:0;" onclick="toggleDietLogGroup('${group.id}')" aria-expanded="${open}">
-          <span class="disclose-caret">${open ? '&#9662;' : '&#9656;'}</span>
-          <span class="disclose-label" style="color:var(--text); font-size:13px; letter-spacing:0.02em; text-transform:none;">${escapeHtml(group.name)}</span>
-          <span class="disclose-value mono">${Math.round(macro.cal)} cal</span>
-        </button>
-        <button class="icon-btn" style="color:var(--bad); flex:none;" onclick="removeLogGroup('${group.id}')" title="Remove meal">${icon('close')}</button>
-      </div>
-      <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">
-        ${n} item${n === 1 ? '' : 's'} &middot; P ${roundMacro(macro.protein)}g &middot; C ${roundMacro(macro.carb)}g &middot; F ${roundMacro(macro.fat)}g
-      </div>
-      ${open ? `<div class="stack" style="margin-top:10px;">${group.items.map(renderLogItemRow).join('')}</div>` : ''}
-    </div>`;
 }
 function updateLogItemQty(itemId, val) {
   ensureDietLogState();
@@ -900,76 +858,21 @@ function onLogSearchInput(val) {
   VIEW.dietLogSearchQuery = val;
   const container = document.getElementById('dietLogFoodPicker');
   if (!container) return;
-  container.innerHTML = (val && val.trim()) ? renderFoodSearchResults(val, 'addFoodToLog') : renderLogCategoryPicker();
+  container.innerHTML = (val && val.trim()) ? renderFoodSearchResults(val, 'addFoodToMealNow') : renderLogCategoryPicker();
 }
 function renderLogCategoryPicker() {
   return `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:${VIEW.dietLogActiveCategory ? '8px' : '4px'};">
       ${MEAL_CATEGORIES.map(c => `<button class="btn btn-sm ${VIEW.dietLogActiveCategory===c.id?'btn-primary':''}" onclick="toggleLogCategory('${c.id}')">${escapeHtml(c.label)}</button>`).join('')}
     </div>
-    ${VIEW.dietLogActiveCategory ? renderCategoryFoodList(VIEW.dietLogActiveCategory, 'addFoodToLog') : ''}`;
+    ${VIEW.dietLogActiveCategory ? renderCategoryFoodList(VIEW.dietLogActiveCategory, 'addFoodToMealNow') : ''}`;
 }
-function renderLogItemRow(item) {
-  const food = foodById(item.foodId);
-  if (!food) return '';
-  const macro = computeItemMacro(item);
-  const isCount = food.unit === 'count' && !food.sizes;
-  return `<div class="panel">
-    <div class="field-row">
-      <label class="field" style="flex:2;"><span class="lbl">${escapeHtml(food.name)}</span>
-        <div style="display:flex; gap:6px;">
-          <input type="number" min="0" step="any" value="${item.qty}" style="flex:1;" onchange="updateLogItemQty('${item.id}',this.value)">
-          ${isCount
-            ? `<span style="font-size:12px; color:var(--text-dim); flex:1; display:flex; align-items:center;">${escapeHtml(food.itemLabel)}${(Number(item.qty)||0)===1?'':'s'}</span>`
-            : `<select onchange="updateLogItemUnit('${item.id}',this.value)" style="flex:1;">${foodUnitOptionsHtml(food, item.unit)}</select>`}
-        </div>
-      </label>
-      <button class="icon-btn" style="align-self:flex-end; margin-bottom:10px; color:var(--bad);" onclick="removeLogItem('${item.id}')" title="Remove">${icon('close')}</button>
-    </div>
-    <div style="font-size:11px; color:var(--text-dim);">${Math.round(macro.cal)} cal &middot; P ${roundMacro(macro.protein)}g &middot; C ${roundMacro(macro.carb)}g &middot; F ${roundMacro(macro.fat)}g &middot; Fiber ${roundMacro(macro.fiber)}g</div>
-  </div>`;
-}
-function renderDietLog() {
-  ensureDietLogState();
-  const entries = dietLogEntriesFor(NAV.dietLogDate);
-  const totals = computeMealTotals(entries);
-  // Per-day, not global: an active phase's calorie target takes over from STATE.diet.tdee, and this
-  // screen can be paged back into days a different phase covered. calorieTargetForDate() in
-  // app-phases.js is the only place that decides which number wins.
-  const calTarget = calorieTargetForDate(NAV.dietLogDate);
-  const d = new Date(NAV.dietLogDate + 'T00:00:00');
-  const label = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  const isToday = NAV.dietLogDate === todayStr();
-  // No "DIET LOG" heading: the MEALS tab above it already said so, and a screen that names itself
-  // twice reads as two sections with nothing between them.
+function renderLogItemRow(item) { return renderFoodAmountRow(item, 'updateLogItemQty', 'updateLogItemUnit', 'removeLogItem'); }
+// A day's calories, macros and micronutrients against its targets.
+function renderDietTotals(dateStr) {
+  const totals = computeMealTotals(foodLogOn(dateStr));
+  // Per-day, not global: calorieTargetForDate() in app-phases.js is the only place that decides which number wins.
+  const calTarget = calorieTargetForDate(dateStr);
   return `
-    <div class="week-selector" style="margin:18px 0 12px;">
-      <div class="cycle-label" style="font-size:16px;">${label}${isToday ? ' (Today)' : ''}</div>
-      <div class="cycle-btns">
-        <button onclick="goToLogDate(-1)">&#8249;</button>
-        <button onclick="goToLogDate(1)">&#8250;</button>
-      </div>
-    </div>
-    ${STATE.diet.meals.length ? `
-      <label class="field" style="margin-bottom:12px;"><span class="lbl">Log a saved meal at once</span>
-        <select onchange="if(this.value){logSavedMeal(this.value); this.value='';}">
-          <option value="">Choose a saved meal…</option>
-          ${STATE.diet.meals.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}
-        </select>
-      </label>` : ''}
-    ${/* "Or" only if there was a first option. With no saved meals the select above doesn't render,
-          and the label was offering an alternative to nothing. */''}
-    <label class="field" style="margin-bottom:8px;"><span class="lbl">${STATE.diet.meals.length ? 'Or log one food' : 'Log one food'}</span>
-      <input type="text" placeholder="Search foods…" value="${escapeHtml(VIEW.dietLogSearchQuery)}" oninput="onLogSearchInput(this.value)">
-    </label>
-    <div id="dietLogFoodPicker">
-      ${VIEW.dietLogSearchQuery.trim() ? renderFoodSearchResults(VIEW.dietLogSearchQuery, 'addFoodToLog') : renderLogCategoryPicker()}
-    </div>
-    <div class="stack" style="margin-bottom:16px;">
-      ${entries.length
-        ? dietLogGroups(entries).map(x => x.group ? renderLogGroupRow(x.group) : renderLogItemRow(x.single)).join('')
-        : emptyState('Nothing logged for this day yet.')}
-    </div>
-    ${entries.length ? `
       <div class="panel">
         <div class="subtle-label" style="margin-bottom:8px;">TOTALS FOR THIS DAY</div>
         <div class="row"><span style="font-size:13px;color:var(--text-dim)">Calories</span><span class="mono" style="font-weight:700">${Math.round(totals.cal)}${calTarget ? ` / ${calTarget.calories}` : ''}</span></div>
@@ -982,8 +885,7 @@ function renderDietLog() {
         <div class="row"><span style="font-size:13px;color:var(--text-dim)">Fiber (g)</span><span class="mono" style="font-weight:700">${roundMacro(totals.fiber)}</span></div>
         <div class="subtle-label" style="margin:14px 0 8px;">MICRONUTRIENTS</div>
         ${renderMicronutrientRows(totals)}
-      </div>` : ''}
-  `;
+      </div>`;
 }
 
 function renderAllMeals() {

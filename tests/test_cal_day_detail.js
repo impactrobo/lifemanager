@@ -131,7 +131,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // on Home — the sections, which Home's bar has carried since 2026-09-18. What matters here is
   // only that AGENDA is on neither.
   if (gone.scheduleBar !== 2) throw new Error('PRODUCTIVITY carries CALENDAR and SETUP: ' + JSON.stringify(gone));
-  if (gone.homeBar !== 5) throw new Error("Home's bar carries the five sections: " + JSON.stringify({ ...gone, barText: undefined }));
+  if (gone.homeBar !== 4) throw new Error("Home's bar carries the four sections: " + JSON.stringify({ ...gone, barText: undefined }));
   // NAV.scheduleSubtab rides in nav snapshots and has now outlived two of its own values ('today',
   // then 'agenda'), so an unknown one must render the calendar rather than nothing at all.
   if (!gone.staleRenders || !gone.staleIsCalendar) throw new Error('A stale subtab value must fall back to the calendar, not render an empty screen');

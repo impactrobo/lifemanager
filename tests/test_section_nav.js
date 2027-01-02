@@ -14,7 +14,7 @@
 // did mean it. One gesture now — hold — on either kind of bar.
 //
 // What's pinned:
-//   1. Home's bar is the five sections in order; every other screen's is that section's subtabs,
+//   1. Home's bar is the four sections in order; every other screen's is that section's subtabs,
 //      exactly as before. Same height on both, and neither selects its own labels.
 //   2. A swipe does NOTHING; a hold opens the sections menu.
 //   3. The hold does not also fire the button it was on — the whole risk of putting a gesture on a
@@ -74,8 +74,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
   const home = await bar();
   console.log('1. Home:', JSON.stringify(home));
-  if (home.labels.join('/') !== 'PROD/WELLNESS/HOBBIES/FINANCIAL/NOTES') {
-    throw new Error('Home carries the five sections in order, got ' + JSON.stringify(home.labels));
+  if (home.labels.join('/') !== 'PROD/WELLNESS/FINANCIAL/NOTES') {
+    throw new Error('Home carries the four sections in order, got ' + JSON.stringify(home.labels));
   }
   if (!home.noSelect) throw new Error('The bar carries a hold gesture, so it must not select its own labels');
 
@@ -83,7 +83,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
   const inSection = await bar();
   console.log('1. inside Wellness:', JSON.stringify(inSection));
-  if (inSection.labels.join('/') !== 'DAILY/PHASES/BUILDER/PROGRESS') {
+  if (inSection.labels.join('/') !== 'WEEK/PHASES/BUILDER/PROGRESS') {
     throw new Error("Inside a section the bar is that section's subtabs, unchanged: " + JSON.stringify(inSection.labels));
   }
   if (inSection.height !== home.height) {
@@ -116,8 +116,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (!opened.open) throw new Error('Holding the bar opens the section sheet');
   // Hoisted like every other overlay, or it renders under the bars in all eleven themed aesthetics.
   if (!opened.hoisted) throw new Error('...and it has to leave #app, or it paints under the bars');
-  if (opened.sections.join('/') !== 'PROD/WELLNESS/HOBBIES/FINANCIAL/NOTES') {
-    throw new Error('...holding the same five in the same order: ' + JSON.stringify(opened.sections));
+  if (opened.sections.join('/') !== 'PROD/WELLNESS/FINANCIAL/NOTES') {
+    throw new Error('...holding the same four in the same order: ' + JSON.stringify(opened.sections));
   }
   if (opened.lit.join(',') !== 'WELLNESS') throw new Error('...with the section you are in lit: ' + JSON.stringify(opened.lit));
 
@@ -172,7 +172,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     hoisted: !!document.querySelector('#overlayRoot .section-sheet'),
   }));
   console.log('4. holding WELLNESS:', JSON.stringify(held));
-  if (held.items.join('/') !== 'DAILY/PHASES/BUILDER/PROGRESS') {
+  if (held.items.join('/') !== 'WEEK/PHASES/BUILDER/PROGRESS') {
     throw new Error("Holding a section offers its subtabs: " + JSON.stringify(held.items));
   }
   if (!held.hoisted) throw new Error('...and it is an overlay like any other');
@@ -214,7 +214,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     houseHidden: document.getElementById('homeBtn').classList.contains('hidden'),
   }));
   console.log('5. house button from inside a section:', JSON.stringify(viaHouse));
-  if (viaHouse.tab !== 'home' || viaHouse.sections !== 5) {
+  if (viaHouse.tab !== 'home' || viaHouse.sections !== 4) {
     throw new Error('The house reaches Home, where the sections are plain buttons: ' + JSON.stringify(viaHouse));
   }
   if (!viaHouse.houseHidden) throw new Error('...and hides once you are there, rather than doing nothing');
