@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap');
 
 /* ============================================================================
-   Aesthetic: Frutiger Aero — 2006-era optimism. An island under the aurora with
+   Aesthetic: Frutiger Aero — 2006-era optimism. Open sea under the aurora with
    live water, fish and glass bubbles (fx.ts; the painting is art.gen.js), glossy
    "Aero glass" panels with dew on them, wet-looking buttons.
 
@@ -58,7 +58,7 @@
   --aero-lift: 0 6px 18px rgba(12, 74, 110, 0.16);
 }
 
-/* ---------- Backdrop: an island under the aurora, and the water below it ----------
+/* ---------- Backdrop: open sea under the aurora, and the water below it ----------
    fx.ts draws the live one on canvases at z-index 0 (waterline, bubbles, fish). This is the still of
    it, which shows until that starts and stays for reduced motion or no WebGL. A fixed
    pseudo-element, because `background-attachment: fixed` is broken on iOS Safari. */
@@ -81,7 +81,7 @@
 /* ---------- Aero glass: panels, cards, cells, modals ----------
    A clear slab with a thick bright rim and one curved sheet of light across the top. No
    backdrop-filter: the scene behind never stops moving, so the phone would blur it again for every
-   card on every frame. The glass is milky instead, which also keeps text readable over a palm tree. */
+   card on every frame. The glass is milky instead, which also keeps text readable over a fish. */
 [data-aesthetic="frutigeraero"] :is(.panel, .entry-card, .workout-cell, .modal-box, .aesthetic-card, .log-chip) {
   --aero-milk: linear-gradient(180deg, rgba(247, 253, 255, 0.86) 0%, rgba(226, 245, 254, 0.80) 45%, rgba(214, 241, 252, 0.84) 100%);
   background:
@@ -101,7 +101,7 @@
 [data-aesthetic="frutigeraero"] :is(.panel-done, .workout-cell.done) { --aero-milk: linear-gradient(180deg, rgba(240, 253, 240, 0.92), rgba(206, 241, 212, 0.88)); border-color: rgba(120, 200, 145, 0.85); }
 [data-aesthetic="frutigeraero"] .log-chip-set { border-color: color-mix(in srgb, var(--accent) 55%, #ffffff); }
 
-/* Text straight on the scene can have a palm tree or a fish behind it, so it carries its own haze.
+/* Text straight on the scene can have a fish or a bubble behind it, so it carries its own haze.
    Anything with glass under it switches that off. */
 [data-aesthetic="frutigeraero"] .screen { text-shadow: 0 0 2px #f2fbff, 0 0 4px #f2fbff, 0 0 8px #f2fbff, 0 0 12px rgba(242, 251, 255, 0.9); }
 [data-aesthetic="frutigeraero"] :is(.panel, .entry-card, .workout-cell, .modal-box, .aesthetic-card, .log-chip) { text-shadow: none; }

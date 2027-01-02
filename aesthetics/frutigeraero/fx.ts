@@ -1,7 +1,7 @@
 /**
  * Frutiger Aero — a whole little world behind the app, in two layers.
  *
- * THE SCENE. scene.webp is painted in two halves (see art.gen.js): the sky and island, and the same
+ * THE SCENE. scene.webp is painted in two halves (see art.gen.js): the sky and sea, and the same
  * view from under the water. The shader joins them at a waterline that rolls by itself, with moving caustics and light shafts below and aurora ribbons above. Glass
  * bubbles rise through both halves. Each one looks the scene up again along a bent ray, so what you
  * see in a bubble really is what's behind it, upside down at the rim.
