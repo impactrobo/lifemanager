@@ -380,7 +380,7 @@ before starting any of these.
 ## Recently shipped (changelog)
 
 - **Frutiger Aero is a live scene (2027-01-02).** An island under aurora ribbons, joined at a rolling waterline to a reef with five 3D fish.
-  Scrolling sloshes the water. Glass bubbles rise through both halves and bend whatever is behind them. Panels are clear slabs with dew.
+  Scrolling pans the view down toward the reef and back up. Glass bubbles rise through both halves and bend whatever is behind them. Panels are clear slabs with dew.
 - **Y2K flicker fixed (2027-01-02).** Cards were being redrawn on every scroll step, with reflections running faster than the scroll. The
   chrome is a still now, and one glare layer slides over it by transform alone.
 - **Hedge's gems come from anywhere (2027-01-02).** Each pass picks a random side, height and curve, or dives in from the top.

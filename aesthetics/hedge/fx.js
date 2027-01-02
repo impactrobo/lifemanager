@@ -84,7 +84,7 @@ const COLORS = [[0.95, 0.10, 0.02], [1.0, 0.80, 0.06], [0.16, 0.74, 0.06], [0.08
     [0.04, 0.16, 1.0], [0.84, 0.05, 0.88], [0.80, 0.84, 0.88]];
 const FIRST_S = 2.5; // after the theme comes on
 const EVERY_S = 24;
-const SPEED = 112; // px a second, on average
+const SPEED = 170; // px a second, on average
 const GAP = 52; // spacing along the line
 const gemMesh = [];
 const hex = (i, r, y) => [r * Math.cos(i * Math.PI / 3), y, r * Math.sin(i * Math.PI / 3)];

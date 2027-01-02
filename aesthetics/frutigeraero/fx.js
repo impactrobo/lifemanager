@@ -2,10 +2,12 @@
  * Frutiger Aero — a whole little world behind the app, in two layers.
  *
  * THE SCENE. scene.webp is painted in two halves (see art.gen.js): the sky and island, and the same
- * view from under the water. The shader joins them at a waterline that rolls by itself and sloshes
- * when you scroll, with moving caustics and light shafts below and aurora ribbons above. Glass
+ * view from under the water. The shader joins them at a waterline that rolls by itself, with moving caustics and light shafts below and aurora ribbons above. Glass
  * bubbles rise through both halves. Each one looks the scene up again along a bent ray, so what you
  * see in a bubble really is what's behind it, upside down at the rim.
+ *
+ * THE PAN. Scrolling tilts the view: down the page looks down toward the reef, back up toward the
+ * sky. It's a gentle fraction of the scroll, and nearer things (bubbles) shift a little more.
  *
  * THE FISH. Real meshes, in three species built from one body plan; the vertex shader bends them to
  * swim and the fragment shader paints the stripes.
@@ -17,8 +19,10 @@
  */
 import { createStage, facet, surface } from '../shared/stage.js';
 // ---- THE SCENE ----
-/** Where the water meets the air, as a share of the screen from the top. */
+/** Where the water meets the air, as a share of the painting from the top. */
 const WATER = 0.635;
+/** How much of the painting's height is in view, where the view starts, and how far it can pan. */
+const VIEW = 0.88, PAN_FROM = 0.03, PAN = 0.12;
 /** Glass: across (share of width), radius px, seconds to rise, head start. */
 const BUBBLES = [
     [0.80, 44, 46, 0.86], [0.14, 30, 38, 0.52], [0.52, 20, 30, 0.97], [0.93, 24, 34, 0.30], [0.33, 13, 25, 0.16],
@@ -27,13 +31,12 @@ const BUBBLES = [
 const quad = [];
 facet(quad, 0, [[-3000, -3000, 0], [3000, -3000, 0], [3000, 3000, 0], [-3000, 3000, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
 const SCENE_SHADE = `
-uniform vec4 uData[${BUBBLES.length + 1}];   // first: waterline, tilt, chop, screen height. Then bubbles: x, y, radius
-// Everything below works in screen heights: x from the middle, y down from the top.
+uniform vec4 uData[${BUBBLES.length + 1}];   // first: waterline, tilt, top of the view, screen height. Then bubbles: x, y, radius
+// Everything below works in heights of the painting: x from the middle, y down from the top.
 vec3 above(vec2 q) { return texture2D(uTex, vec2(q.x / 0.576 + 0.5, min(q.y / 0.72 * 0.625, 0.6235))).rgb; }
 vec3 below(vec2 q) { return texture2D(uTex, vec2(q.x / 0.576 + 0.5, clamp(0.625 + (q.y - 0.568) / 0.432 * 0.375, 0.6265, 0.999))).rgb; }
 float wave(float x, float s) {
-  float chop = uData[0].z;
-  return 0.0055 * sin(x * 11.0 + uTime * 0.9 + s) + 0.0032 * sin(x * 23.0 - uTime * 1.4 + s * 2.3) + chop * sin(x * 17.0 - uTime * 4.0 + s);
+  return 0.0055 * sin(x * 11.0 + uTime * 0.9 + s) + 0.0032 * sin(x * 23.0 - uTime * 1.4 + s * 2.3);
 }
 vec3 aurora(vec3 c, vec2 q) {
   for (int i = 0; i < 3; i++) {
@@ -73,7 +76,7 @@ vec3 scene(vec2 q) {
     c = below(q + vec2(0.0035 * sin(q.y * 60.0 + uTime * 1.3), 0.0022 * sin(q.x * 50.0 - uTime)));
     float shaft = pow(0.5 + 0.5 * sin((q.x + q.y * 0.45) * 21.0 + 1.5 * sin(uTime * 0.25) + 2.0 * sin(q.x * 7.0 - uTime * 0.2)), 3.0);
     c += vec3(0.75, 0.95, 0.85) * shaft * 0.34 * exp(-d * 6.0);
-    c += vec3(0.9, 1.0, 0.85) * clamp(caustic(vec2(q.x, (q.y - 0.5) * 1.8) * 30.0 - 250.0), 0.0, 1.2) * (0.10 + 0.42 * smoothstep(0.84, 0.90, q.y));
+    c += vec3(0.9, 1.0, 0.85) * clamp(caustic(vec2(q.x, (q.y - 0.5) * 1.8) * 30.0 - 250.0), 0.0, 1.2) * (0.10 + 0.10 * smoothstep(0.80, 0.88, q.y));
     // The skin of the water: a hard white line, then thick glass thinning out below it.
     c = mix(c, vec3(0.62, 0.93, 1.0), 0.75 * exp(-d * 90.0));
     c += vec3(0.95) * smoothstep(0.0030, 0.0008, d) + vec3(0.5) * exp(-pow((d - 0.011 - 0.003 * sin(q.x * 31.0 + uTime)) * 480.0, 2.0));
@@ -82,7 +85,7 @@ vec3 scene(vec2 q) {
 }
 vec3 shade(vec3 n0, vec3 v0) {
   float h = uData[0].w;
-  vec2 q = vec2(vPos.x / h, 0.5 - vPos.y / h);
+  vec2 q = vec2(vPos.x / h, 0.5 - vPos.y / h) * ${VIEW} + vec2(0.0, uData[0].z);
   vec3 c; vec3 hit = vec3(0.0); float turn = 0.0;
   for (int i = 1; i <= ${BUBBLES.length}; i++) {
     vec2 d = (q - uData[i].xy) / uData[i].z;
@@ -103,9 +106,7 @@ vec3 shade(vec3 n0, vec3 v0) {
   float px = 1.5 / (hit.z * h);
   return mix(c, scene(q), smoothstep(1.0 - px, 1.0, r));                                                   // soft edge
 }`;
-let lastScroll = 0;
-let level = 0, speed = 0; // how far the water has been sloshed, in screen heights, and how fast it's moving
-let chop = 0;
+let pan = 0; // 0 at the top of a page, easing toward 1 as you go down
 const scene = createStage({
     key: 'frutigeraero',
     canvasId: 'aeroSceneCanvas',
@@ -113,16 +114,13 @@ const scene = createStage({
     mesh: quad, shade: SCENE_SHADE, eye: 1000, maxDpr: 1.5,
     textureUrl: new URL('scene.webp', import.meta.url).href,
     pose(t, w, h) {
-        const y = window.scrollY, moved = Math.abs(y - lastScroll) > h ? 0 : (y - lastScroll) / h; // a new screen isn't a shove
-        lastScroll = y;
-        // A weight on a spring: scrolling kicks it, and it rocks back to level.
-        speed = (speed - moved * 0.10 - level * 0.035) * 0.93;
-        level = Math.max(-0.035, Math.min(0.035, level + speed));
-        chop = Math.min(0.007, Math.max(chop * 0.96, Math.abs(moved) * 0.06));
-        const data = [WATER + level, 0.016 * Math.sin(t * 0.31) + level * 1.2, chop, h];
+        // Levels off, so a long page doesn't run out of painting. Eased, so a new screen glides there.
+        pan += (1 - Math.exp(-Math.max(0, window.scrollY) / (h * 1.2)) - pan) * 0.16;
+        const top = PAN_FROM + PAN * pan;
+        const data = [WATER, 0.016 * Math.sin(t * 0.31), top, h];
         for (const [cx, r, rise, start] of BUBBLES) {
             const k = (t / rise + start) % 1;
-            data.push((w * (cx - 0.5 + 0.05 * Math.sin(t * 0.5 + start * 20))) / h, 1.08 - 1.18 * k + level * 1.5, (r * (1 + 0.02 * Math.sin(t * 1.7 + start * 9))) / h, 0);
+            data.push((w * VIEW * (cx - 0.5 + 0.05 * Math.sin(t * 0.5 + start * 20))) / h, 1.10 - 1.18 * k - PAN * pan * r / 60, (r * VIEW * (1 + 0.02 * Math.sin(t * 1.7 + start * 9))) / h, 0);
         }
         return { spin: 0, pitch: 0, lean: 0, x: w / 2, y: h / 2, scale: 1, sparks: [], data };
     },
@@ -206,29 +204,33 @@ const WARP = `vec3 warp(vec3 p) {
   p.z += back * back * 17.0 * sin(uTime * uTint.z + uTint.y + p.x * 0.045);
   return p;
 }`;
+/** Their canvas is the bottom of the screen, this much of it. */
+const FISH_BOX = 0.5;
 /** species, size, depth down the water (0-1), px a second, head start */
 const SHOAL = [[0, 0.72, 0.20, 34, 0.35], [1, 0.86, 0.50, 25, 0.62], [2, 0.64, 0.34, 40, 0.10], [0, 0.44, 0.62, 29, 0.85], [2, 0.42, 0.12, 31, 0.55]];
 const chance = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
 const fish = createStage({
     key: 'frutigeraero',
     canvasId: 'aeroFishCanvas',
-    css: 'left:0;bottom:0;width:100%;height:33%;',
+    css: `left:0;bottom:0;width:100%;height:${FISH_BOX * 100}%;`,
     mesh: fishMesh, shade: FISH_SHADE, warp: WARP, eye: 620, noStill: true,
     pose(t, w, h) {
         return SHOAL.map(([kind, size, depth, pace, start], i) => {
             const across = w + 260, k = (t * pace) / across + start, lap = Math.floor(k), dir = chance(lap * 7 + i) < 0.5 ? -1 : 1;
             const x = -130 + (k - lap) * across + 14 * Math.sin(t * 0.6 + i * 2);
-            const deep = (h - 74) * Math.min(0.86, Math.max(0.12, depth + 0.3 * (chance(lap * 13 + i + 50) - 0.5)));
+            // Depth in the painting, then through the view onto this canvas, so they pan with the water.
+            const deep = WATER + 0.045 + 0.19 * Math.min(1, Math.max(0, depth + 0.3 * (chance(lap * 13 + i + 50) - 0.5)));
+            const y = ((deep - PAN_FROM - PAN * pan) / VIEW - (1 - FISH_BOX)) * (h / FISH_BOX);
             const bob = t * 0.5 + i * 1.9;
             const tint = [kind, i * 2.3, 4.2 + pace * 0.09];
             return { spin: (dir > 0 ? 0 : Math.PI) + 0.38 * Math.sin(t * 0.33 + i * 1.3), pitch: 0.06, lean: dir * 0.10 * Math.cos(bob),
-                x: dir > 0 ? x : w - x, y: 18 + deep - 9 * Math.sin(bob) + level * h * 2, scale: size, tint, sparks: [] };
+                x: dir > 0 ? x : w - x, y: y - 9 * Math.sin(bob), scale: size, tint, sparks: [] };
         });
     },
 });
 const aeroFX = {
     key: 'frutigeraero',
     init(root) { scene.init(root); fish.init(root); },
-    destroy() { fish.destroy(); scene.destroy(); level = speed = chop = 0; },
+    destroy() { fish.destroy(); scene.destroy(); pan = 0; },
 };
 export default aeroFX;
