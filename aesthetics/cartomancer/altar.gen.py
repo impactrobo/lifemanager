@@ -459,8 +459,8 @@ def set_gem(cut, ang, size, rr, z, slope, lift=0.0):
     if nrm.y < 0.1: SPARKLE.append(at_(rnd.choice(o), 0.5, 0.33))
 FRONT = -math.pi / 2
 for k in range(6): set_gem('radiant', FRONT + k * math.pi / 3, 0.122, *(lambda q: (q[0], 1.335, q[1]))(radius_at(1.335)), lift=0.004)
-for k in range(4): set_gem('trillion', FRONT + k * math.pi / 2, 0.088, 0.215, 0.55, 0.0, lift=0.004)
-for k in range(6): set_gem('marquise', FRONT + k * math.pi / 3, 0.105, 0.385, 0.108, -3.0, lift=0.006)
+for k in range(4): set_gem('trillion', FRONT + (k + 0.5) * math.pi / 2, 0.082, 0.209, 0.575, 0.15, lift=-0.005)
+for k in range(6): set_gem('marquise', FRONT + k * math.pi / 3, 0.158, 0.400, 0.102, -2.8, lift=0.006)
 lathe('wine', [(0.0, 1.43), (0.50, 1.43), (0.545, 1.44)], mat('wine', plain(tuple(c * 0.25 for c in L['wax']), 0.05)), (CX, CY, 0.05))
 
 # A coil of cord and a bundle of cinnamon at the foot.

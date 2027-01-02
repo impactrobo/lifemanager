@@ -15,8 +15,8 @@ import { createStage, facet } from '../shared/stage.js';
 const ALTARS = new Set(['rapidity']);
 /** Printed by altar.gen.py, as shares of the picture: where each flame's heart is, and every gem that faces us. */
 const FLAMES = [[0.1449, 0.1970], [0.8706, 0.2345]];
-const GEMS = [[0.4934, 0.2659], [0.6308, 0.2398], [0.3786, 0.2398], [0.5141, 0.3000], [0.5600, 0.2783], [0.4491, 0.2864],
-    [0.4998, 0.3432], [0.5728, 0.3275], [0.4361, 0.3275]];
+const GEMS = [[0.4934, 0.2659], [0.6308, 0.2398], [0.3786, 0.2398], [0.5481, 0.2902], [0.4688, 0.2964],
+    [0.4974, 0.3445], [0.5727, 0.3276], [0.4362, 0.3276]];
 const ASPECT = 390 / 844;
 const mesh = [];
 facet(mesh, 0, [[-3000, -3000, 0], [3000, -3000, 0], [3000, 3000, 0], [-3000, 3000, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
