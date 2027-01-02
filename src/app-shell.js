@@ -176,7 +176,6 @@ let UI = defaultTransientUi();
 // slice A drew, now made explicit by which object a field lives on.
 let VIEW = {
   warm531: new Set(),                // 5/3/1 warm-up dropdowns open, by session + lift
-  aestheticGroupsOpen: new Set(),    // which Settings aesthetic groups are expanded
   builderType: 'weights',            // 'weights' | 'cardio' | 'mobility' | 'warmup'
   builderSelected: { weights: null, cardio: null, mobility: null, warmup: null },
   scheduleBuilderEditing: null,
@@ -495,7 +494,6 @@ function openSetup(context) {
   NAV.setupContext = context;
   resetTransientUi(); // sets the tab directly, bypassing switchTab()
   NAV.currentTab = 'setup';
-  VIEW.aestheticGroupsOpen.clear(); // every fresh visit to Settings starts with all groups collapsed — see the VIEW.aestheticGroupsOpen declaration
   render();
 }
 // Back/Forward mirror a browser's: goBack() undoes the last switchTab()/openSetup() transition

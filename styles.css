@@ -2150,17 +2150,12 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 .aesthetic-card-name { font-weight: 700; font-size: 13px; }
 .aesthetic-card-desc { font-size: 11px; color: var(--text-faint); margin-top: 2px; line-height: 1.4; }
 .aesthetic-card-check { position: absolute; right: 10px; top: 10px; }
-.aesthetic-group { margin-top: 4px; }
-.aesthetic-group-header {
-  display: flex; align-items: center; justify-content: space-between; width: 100%;
-  background: none; border: none; padding: 8px 2px; cursor: pointer;
-  font: inherit; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; color: var(--text-dim);
-  text-transform: uppercase;
-}
-.aesthetic-group-header svg { width: 14px; height: 14px; }
-.aesthetic-group-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-/* The accent/palette picker, inlined right after the active card in its group instead of one
-   fixed spot at the bottom of Settings — see aestheticGroupCardsHtml() in app.js. Indented +
+.aesthetic-list { display: flex; flex-direction: column; gap: 8px; }
+/* All of them show at once, so only the chosen one spells its description out in full. */
+.aesthetic-card > div:nth-child(2) { min-width: 0; }
+.aesthetic-card:not(.active) .aesthetic-card-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The accent/palette picker, inlined right after the active card instead of one
+   fixed spot at the bottom of Settings — see renderAestheticOptions(). Indented +
    accent-bordered so it reads as attached to the card above it, not just another list item. */
 .accent-picker-inline { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px; margin-left: 14px; }
 .disabled-block { opacity: 0.35; pointer-events: none; }

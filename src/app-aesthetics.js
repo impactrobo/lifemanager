@@ -324,49 +324,43 @@ const AESTHETIC_ACCENTS = {
 // own curated accent palette in AESTHETIC_ACCENTS above, plus a fixed backdrop, font stack and
 // corner radius via a `:root[data-aesthetic]` CSS block, deliberately ignoring the device's
 // light/dark system setting so switching to one always looks the same regardless of device theme.
-// Every aesthetic belongs to exactly one named group, and groups render as collapsible sections in
-// that same declared order (see AESTHETIC_GROUP_ORDER / renderAestheticOptions).
+// The settings picker lists them in this order.
 const AESTHETICS = {
-  terminal:  { label: 'Retro Terminal',   desc: 'A CRT in a dark room — scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', group: 'Vibrant', external: true },
-  cyberpunk: { label: 'Cyberpunk Neon',   desc: 'A rain-soaked skyline at night — hologram signs, cut-corner plates and flickering neon.', group: 'Vibrant' },
-  sakura:    { label: 'Sakura',           desc: 'Hanami — a blossom branch over misty hills, gold-edged washi cards and drifting petals.', group: 'Light', external: true, fx: true },
-  honey:     { label: 'Hunny',            desc: 'Inside the hive — honey running off the header, wax cards and a comb full of it.', group: 'Light', external: true },
+  terminal:  { label: 'Retro Terminal',   desc: 'A CRT in a dark room — scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', external: true },
+  cyberpunk: { label: 'Cyberpunk Neon',   desc: 'A rain-soaked skyline at night — hologram signs, cut-corner plates and flickering neon.' },
+  sakura:    { label: 'Sakura',           desc: 'Hanami — a blossom branch over misty hills, gold-edged washi cards and drifting petals.', external: true, fx: true },
+  honey:     { label: 'Hunny',            desc: 'Inside the hive — honey running off the header, wax cards and a comb full of it.', external: true },
   // `external: true` means this one's CSS lives in aesthetics/<key>/theme.css and is fetched
   // only when it's actually selected, instead of riding along in styles.css for everyone.
   // Maximalist themes are heavy enough (gradient stacks, gloss, their own keyframes/fonts)
   // that this is worth it. Cyberpunk stays inline: it's the default and the fallback. See applyAestheticStylesheet().
-  frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — sky-to-grass gradient, glossy Aero glass, drifting bubbles.', group: 'Maximalist', external: true },
-  y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal on near-black — mirror-chrome bevels, oil-slick iridescence, travelling glints.', group: 'Maximalist', external: true },
+  frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — sky-to-grass gradient, glossy Aero glass, drifting bubbles.', external: true },
+  y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal on near-black — mirror-chrome bevels, oil-slick iridescence, travelling glints.', external: true },
   // Metalheart's fx.js is the odd one out: it draws nothing, it only writes --mh-px/--mh-py for
   // the cable field's parallax. The field renders static without it, so this stays a pure
   // enhancement — see aesthetics/metalheart/fx.ts.
-  metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', group: 'Maximalist', external: true, fx: true },
+  metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', external: true, fx: true },
   // No `fx: true` here on purpose: everything that moves (the ball, its light spots, the floor
   // sweep, the chase bulbs) is a CSS animation. A mirror ball never stops, and an always-on rAF
   // loop would break the demand-driven rule every FX module is held to — CSS is the right tool
   // for permanent ambient motion, and it pauses itself when the tab is hidden.
-  millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', group: 'Maximalist', external: true },
+  millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true },
   // Second ambient FX module (after Metalheart): fx.js draws nothing, it only writes
   // --rn-px/--rn-py so theme.css can parallax the sword. The sword still hangs there without
   // it — see aesthetics/runic/fx.ts.
-  runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — oak panels, silver filigree, and a rune-lit blade in the dark.', group: 'Maximalist', external: true, fx: true },
+  runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — oak panels, silver filigree, and a rune-lit blade in the dark.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the CHARACTER picker swaps the whole
   // palette to whoever you picked. Fifth ambient FX module: fx.js draws nothing, it writes one
   // offset pair --hg-px/--hg-py into the ring's `translate` while the spin stays a CSS
   // animation on `rotate`, so the ring still hangs and still turns with the module absent —
   // see aesthetics/hedge/fx.ts.
-  hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', group: 'Maximalist', external: true, fx: true },
+  hedge:        { label: 'Hedge',         desc: 'Gotta go fast — a gold ring turning over a drift of out-of-focus lights, menu bars scanned with stripes inside a bright inner border, and hard italic headers. Pick your character below and the whole scene changes colour.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the MANA COLOR picker swaps the whole
   // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous
   // — see aesthetics/cartomancer/fx.ts and
   // checkContinuousParticleModule() in test_aesthetic_fx.js, which needed a third FX shape for it.
-  cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and the occasional panel catching a foil shimmer like you just pulled a rare. Pick your color below.', group: 'Maximalist', external: true, fx: true },
+  cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and the occasional panel catching a foil shimmer like you just pulled a rare. Pick your color below.', external: true, fx: true },
 };
-const AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light'];
-// Which groups are expanded in the settings panel right now — session-only (not persisted).
-// Starts (and is reset by openSetup(), below) all-closed: with 11 aesthetics across three
-// groups, "everything open" meant a long scroll past every card before reaching anything else in
-// Settings. Collapsed by default trades that for one tap to open whichever group you want.
 function currentAesthetic() {
   const key = STATE.settings && STATE.settings.aesthetic;
   // Falls back to the default (Cyberpunk Neon) if the stored choice is a retired aesthetic (twelve went on 2027-01-02, e.g.
@@ -456,45 +450,20 @@ function aestheticCardHtml(key) {
     ${active ? `<span class="aesthetic-card-check">${icon('check')}</span>` : ''}
   </button>`;
 }
-function toggleAestheticGroup(name) {
-  if (VIEW.aestheticGroupsOpen.has(name)) VIEW.aestheticGroupsOpen.delete(name);
-  else VIEW.aestheticGroupsOpen.add(name);
-  renderAestheticOptions();
-  // The group just opened (or closed) may be the one holding the active aesthetic's inline
-  // accent picker (see aestheticGroupCardsHtml()) — repopulate it now that its container has
-  // just been freshly created (or discarded). renderAccentSwatches() no-ops safely if the
-  // #accentSwatchGrid it looks for isn't currently in the DOM (group collapsed).
-  renderAccentSwatches();
-}
-// Cards for one group, with the ACCENT COLOR / MAIN COLOR / etc. picker inlined directly after
+// One plain list, with the ACCENT COLOR / MAIN COLOR / etc. picker inlined directly after
 // whichever card is the currently active aesthetic — instead of one picker in a fixed spot at
 // the bottom of the whole screen, it now travels with the selection so there's no separate
 // scroll down to it. See renderAccentSwatches() for what fills the (initially empty) picker ids.
-function aestheticGroupCardsHtml(keys) {
+function renderAestheticOptions() {
+  const wrap = document.getElementById('aestheticOptions');
+  if (!wrap) return;
   const active = currentAesthetic();
-  return keys.map(key => aestheticCardHtml(key) + (key === active ? `
+  wrap.innerHTML = `<div class="aesthetic-list">${Object.keys(AESTHETICS).map(key => aestheticCardHtml(key) + (key === active ? `
     <div class="accent-picker-inline">
       <div class="subtle-label" id="accentColorLabel" style="margin-bottom:6px;">ACCENT COLOR</div>
       <div id="accentColorNote" style="font-size:11px; color:var(--text-faint); margin-bottom:10px;"></div>
       <div class="accent-swatch-grid" id="accentSwatchGrid"></div>
-    </div>` : '')).join('');
-}
-function renderAestheticOptions() {
-  const wrap = document.getElementById('aestheticOptions');
-  if (!wrap) return;
-  let html = '';
-  for (const groupName of AESTHETIC_GROUP_ORDER) {
-    const keys = Object.keys(AESTHETICS).filter(k => AESTHETICS[k].group === groupName);
-    if (!keys.length) continue;
-    const open = VIEW.aestheticGroupsOpen.has(groupName);
-    html += `<div class="aesthetic-group">
-      <button class="aesthetic-group-header" onclick="toggleAestheticGroup('${groupName}')">
-        <span>${groupName}</span>${open ? icon('up') : icon('down')}
-      </button>
-      ${open ? `<div class="aesthetic-group-list">${aestheticGroupCardsHtml(keys)}</div>` : ''}
-    </div>`;
-  }
-  wrap.innerHTML = html;
+    </div>` : '')).join('')}</div>`;
 }
 // Which accent key is selected within the CURRENT aesthetic's own palette. Falls back to that
 // palette's first entry, so a fresh aesthetic always has a sane color picked already.

@@ -379,6 +379,7 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Aesthetic groups removed (2027-01-02).** Settings lists all eleven in one plain list; only the chosen one shows its full description.
 - **The four lighter aesthetics rebuilt as full scenes (2027-01-02).** Cyberpunk Neon: a rainy skyline with hologram signs and cut-corner
   plates. Retro Terminal: a CRT with a memory dump crawling up the tube, in whichever phosphor is picked. Sakura: a blossom branch over
   hills, gold-edged washi cards, petals falling behind them. Hunny: a filled comb, honey running off the header, wax cards. Faint text
