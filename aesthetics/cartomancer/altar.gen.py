@@ -407,7 +407,7 @@ candle(1.52, 1.52, 0.43, 1.42, 11)
 CX, CY = 0.02, 1.95
 SPARKLE = []
 cup = [(0.56, 0.0), (0.56, 0.0), (0.58, 0.035), (0.53, 0.07), (0.40, 0.10), (0.22, 0.17), (0.115, 0.30), (0.10, 0.42), (0.17, 0.47), (0.215, 0.55), (0.17, 0.63), (0.10, 0.68), (0.11, 0.78), (0.24, 0.87), (0.43, 1.02), (0.545, 1.25), (0.565, 1.50), (0.60, 1.66), (0.612, 1.685), (0.590, 1.69), (0.545, 1.50), (0.52, 1.28), (0.40, 1.07), (0.20, 0.96), (0.0, 0.94)]
-lathe('cup', cup, GOLD, (CX, CY, 0.05), 200)
+CUP = lathe('cup', cup, GOLD, (CX, CY, 0.05), 200)
 def radius_at(z):
     o = cup[:19]
     for a, b in zip(o, o[1:]):
@@ -419,7 +419,7 @@ CUTS = {
     'trillion': [(0.0, -1.0), (0.56, -0.33), (0.95, 0.55), (0.0, 0.67), (-0.95, 0.55), (-0.56, -0.33)],
     'marquise': [(0.0, 1.0), (-0.27, 0.58), (-0.40, 0.0), (-0.27, -0.58), (0.0, -1.0), (0.27, -0.58), (0.40, 0.0), (0.27, 0.58)],
 }
-def set_gem(cut, ang, size, rr, z, slope, lift=0.0):
+def set_gem(cut, ang, size, rr, z, slope, lift=0.0, sunk=False):
     """Cut as a brilliant: a flat table, kites down to each corner of the girdle, triangles between."""
     nrm = Vector((math.cos(ang), math.sin(ang), -slope)).normalized()
     p = Vector((CX + rr * math.cos(ang), CY + rr * math.sin(ang), 0.05 + z)) + nrm * lift
@@ -447,7 +447,14 @@ def set_gem(cut, ang, size, rr, z, slope, lift=0.0):
     ring = []
     for a, b in zip(o, o[1:] + o[:1]):
         for t in np.linspace(0, 1, 6, endpoint=False): ring.append(at_((a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t), 1.05, 0.03))
-    tube('bezel', ring, 0.011, GOLD, True, 8)
+    if nrm.y < 0.1: SPARKLE.append(at_(rnd.choice(o), 0.5, 0.33))
+    if sunk:                                                                             # a pocket cut into the gold, so the stone sits in it rather than on it
+        m = len(ring); lo = [at_(((a - p).dot(side) / size * 1.07, (a - p).dot(up) / size * 1.07), 1, -0.12) for a in ring]; hi = [q + nrm * 0.12 for q in lo]
+        cut = obj('pocket', lo + hi, [tuple(range(m))[::-1], tuple(range(m, 2 * m))] + [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)], GOLD, False)
+        cut.hide_render = cut.hide_viewport = True
+        b = CUP.modifiers.new('pocket', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = cut; b.solver = 'EXACT'
+    tube('bezel', ring, 0.008 if sunk else 0.011, GOLD, True, 8)
+    if sunk: return
     foot = []                                                                            # the setting's wall, down to wherever the cup is
     for q in ring:
         q = q.copy()
@@ -456,11 +463,10 @@ def set_gem(cut, ang, size, rr, z, slope, lift=0.0):
             q -= nrm * 0.003
         foot.append(q)
     m = len(ring); obj('collet', ring + foot, [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)], GOLD)
-    if nrm.y < 0.1: SPARKLE.append(at_(rnd.choice(o), 0.5, 0.33))
 FRONT = -math.pi / 2
-for k in range(6): set_gem('radiant', FRONT + k * math.pi / 3, 0.122, *(lambda q: (q[0], 1.335, q[1]))(radius_at(1.335)), lift=0.004)
-for k in range(4): set_gem('trillion', FRONT + (k + 0.5) * math.pi / 2, 0.082, 0.209, 0.575, 0.15, lift=-0.005)
-for k in range(6): set_gem('marquise', FRONT + k * math.pi / 3, 0.158, 0.400, 0.102, -2.8, lift=0.006)
+for k in range(6): set_gem('radiant', FRONT + k * math.pi / 3, 0.140, *(lambda q: (q[0], 1.35, q[1]))(radius_at(1.35)), lift=0.004)
+for k in range(4): set_gem('trillion', FRONT + (k + 0.5) * math.pi / 2, 0.082, 0.209, 0.575, 0.15, lift=-0.017, sunk=True)
+for k in range(6): set_gem('marquise', FRONT + k * math.pi / 3, 0.158, 0.380, 0.108, -2.8, lift=0.006)
 lathe('wine', [(0.0, 1.43), (0.50, 1.43), (0.545, 1.44)], mat('wine', plain(tuple(c * 0.25 for c in L['wax']), 0.05)), (CX, CY, 0.05))
 
 # A coil of cord and a bundle of cinnamon at the foot.

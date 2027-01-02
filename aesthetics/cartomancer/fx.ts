@@ -17,8 +17,8 @@ import type { Spark, Vec3 } from '../shared/stage.js';
 const ALTARS = new Set(['rapidity']);
 /** Printed by altar.gen.py, as shares of the picture: where each flame's heart is, and every gem that faces us. */
 const FLAMES: [number, number][] = [[0.1449, 0.1970], [0.8706, 0.2345]];
-const GEMS: [number, number][] = [[0.4934, 0.2659], [0.6308, 0.2398], [0.3786, 0.2398], [0.5481, 0.2902], [0.4688, 0.2964],
-  [0.4974, 0.3445], [0.5727, 0.3276], [0.4362, 0.3276]];
+const GEMS: [number, number][] = [[0.4917, 0.2647], [0.6330, 0.2379], [0.3764, 0.2379], [0.5462, 0.2894], [0.4707, 0.2956],
+  [0.4974, 0.3425], [0.5688, 0.3265], [0.4401, 0.3265]];
 const ASPECT = 390 / 844;
 
 const mesh: number[] = [];
