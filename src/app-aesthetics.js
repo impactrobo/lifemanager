@@ -326,7 +326,7 @@ const AESTHETIC_ACCENTS = {
 // light/dark system setting so switching to one always looks the same regardless of device theme.
 // The settings picker lists them in this order.
 const AESTHETICS = {
-  terminal:  { label: 'Retro Terminal',   desc: 'A CRT in a dark room — scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', external: true },
+  terminal:  { label: 'Retro Terminal',   desc: 'A curved CRT in a dark room — heavy scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', external: true, fx: true },
   cyberpunk: { label: 'Cyberpunk Neon',   desc: 'A rain-soaked skyline at night — hologram signs, cut-corner plates and flickering neon.' },
   sakura:    { label: 'Sakura',           desc: 'Hanami — a blossom branch over misty hills, gold-edged washi cards and drifting petals.', external: true, fx: true },
   honey:     { label: 'Hunny',            desc: 'Inside the hive — honey running off the header, wax cards and a comb full of it.', external: true },

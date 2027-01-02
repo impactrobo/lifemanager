@@ -50,6 +50,8 @@ export interface StageOptions {
   /** A picture to fetch for uTex instead. Sides must be powers of two; it mirrors sideways past its
       edges. Nothing is drawn until it arrives. */
   textureUrl?: string;
+  /** Repeat the texture both ways. Sides must be powers of two. */
+  tile?: boolean;
   /** Replaces the vertex shader's `vec3 warp(vec3 p)`, which may bend the mesh. Has uTime, uTint, aMat. */
   warp?: string;
   /** One pose, or several to draw the mesh more than once. An empty list draws nothing. */
@@ -222,8 +224,8 @@ export function createStage(opts: StageOptions): AestheticFX {
     const fill = (picture: TexImageSource): void => {
       g.bindTexture(g.TEXTURE_2D, g.createTexture());
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
       g.generateMipmap(g.TEXTURE_2D);
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
     };

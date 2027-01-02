@@ -1,16 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
 
 /* ============================================================================
-   Aesthetic: Retro Terminal — a CRT in a dark room. A memory dump crawls up the
-   tube behind everything, panels are bracketed text windows, the bottom bar is a
-   status line, and the glass has scanlines, a rolling band and dark corners.
+   Aesthetic: Retro Terminal — a curved CRT in a dark room. A memory dump crawls up
+   the tube behind everything, under heavy scanlines and a rolling refresh bar; panels
+   are bracketed text windows and the bottom bar is a status line.
 
    MAIN COLOR aesthetic: everything here derives from the swappable tokens, so each
    phosphor repaints the whole tube. dump.svg is used as a MASK for that reason.
 
+   fx.ts canvas (z 0)   the whole tube, bent like its glass. The next three are a flat
+                        version, for reduced motion or no WebGL (no [data-fx3d]):
    body::before (z -1)  the dump, tinted, drifting one tile     transform
-   body::after  (z 999) scanlines + corner falloff, over all    static
-   #app::after  (z 998) the rolling refresh band                transform
+   #app::before (behind the content) scanlines + corner falloff static
+   #app::after  (behind the content) the rolling refresh bar    transform
+   body::after  (z 999) a faint set of scanlines over everything, so the cards belong too
    VT323 is only for titles and the bottom bar: it runs small, so it's sized up there and
    never used for body text.
    ============================================================================ */
@@ -67,16 +70,25 @@
 [data-aesthetic="terminal"] #app { position: relative; z-index: 1; }
 [data-aesthetic="terminal"] body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
-  background:
-    radial-gradient(135% 105% at 50% 50%, transparent 62%, rgba(0,0,0,0.62) 100%),
-    repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.13) 0 1px, transparent 1px 3px);
 }
+[data-aesthetic="terminal"] #app::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(115% 80% at 50% 50%, transparent 45%, rgba(0,0,0,0.85) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 4px);
+}
+
 [data-aesthetic="terminal"] #app::after {
-  content: ''; position: fixed; left: 0; right: 0; top: -160px; height: 160px; z-index: 998; pointer-events: none;
+  content: ''; position: fixed; left: 0; right: 0; top: -160px; height: 160px; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 11%, transparent) 85%, transparent);
   animation: tt-roll 8s linear infinite; will-change: transform;
 }
 @keyframes tt-roll { 0%, 20% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(0, calc(100vh + 160px), 0); } }
+
+[data-aesthetic="terminal"][data-fx3d] body::before,
+[data-aesthetic="terminal"][data-fx3d] #app::before,
+[data-aesthetic="terminal"][data-fx3d] #app::after { display: none; }
 
 /* Text with no card behind it gets a halo of the backdrop's own tone. Inherited from .screen, so
    it needs no list of every bare label; cards and buttons switch it back off for their subtree. */

@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Retro Terminal on curved glass (2027-01-02).** The background is a bulging CRT: the memory dump, heavy scanlines and the rolling refresh bar
+  all bend with it, and the corners fall into a dark bezel. All of it is behind the cards now; the bar used to pass over them.
+
 - **Metalheart rebuilt in 3D (2027-01-02).** The same cable paths as dark chrome, with signals running through them and candy-glass pods that
   flare as one passes. Behind: stacked plates with outlines and hex mesh, in the accent. Panels sit on a second outlined plate.
 

@@ -1271,3 +1271,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Y2K Chrome: cards no longer flicker while scrolling, slow or fast
 - [ ] Frutiger Aero: scrolling stays smooth with the water, bubbles and fish running, and the view pans gently with the page
 - [ ] Metalheart: cables and signals run smoothly while scrolling, and labels are readable over the cables
+- [ ] Retro Terminal: the curved scanlines look even (no shimmer or wavy bands) and the rolling bar is smooth while scrolling

@@ -189,8 +189,8 @@ export function createStage(opts) {
         const fill = (picture) => {
             g.bindTexture(g.TEXTURE_2D, g.createTexture());
             g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.tile ? g.REPEAT : opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
+            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, opts.tile ? g.REPEAT : g.CLAMP_TO_EDGE);
             g.generateMipmap(g.TEXTURE_2D);
             g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
         };
