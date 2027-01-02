@@ -5,7 +5,7 @@
  * (a bright overhead panel, a side strip in the character's accent colour, a dark floor) and tints
  * it gold. The studio stays put while the ring turns, so the highlights slide round the metal.
  *
- * It hangs top right, where the strip above the first card leaves it visible. Everything about
+ * It floats low and centred, the same spot as Cartomancer's symbol. Everything about
  * running the loop and cleaning up is in ../shared/gl.ts. ring.webp is a still of this same ring,
  * shown by theme.css for reduced motion or when WebGL isn't available.
  *
@@ -13,7 +13,8 @@
  */
 import { createStage, surface, rotate } from '../shared/gl.js';
 const R = 70, TUBE = 20; // ring radius and thickness, px
-const TURN_S = 6.5;
+const SCALE = 1.35;
+const TURN_S = 13;
 /** Where the key light's highlight sits: halfway between the light and the eye. */
 const HALF = [-0.36, 0.5, 0.79];
 const mesh = [];
@@ -54,19 +55,19 @@ function sparks(pose, t) {
         const twinkle = Math.pow(0.5 + 0.5 * Math.sin(t * (side > 0 ? 1.9 : 2.7) + side), 3);
         if (side < 0 && Math.abs(h[2]) < 0.45)
             continue; // hidden behind the near side
-        out.push({ x: pose.x + p[0], y: pose.y - p[1], size: side > 0 ? 62 : 38, alpha: 0.25 + 0.75 * twinkle, color: [1, 0.85, 0.45] });
+        out.push({ x: pose.x + p[0] * SCALE, y: pose.y - p[1] * SCALE, size: side > 0 ? 78 : 48, alpha: 0.25 + 0.75 * twinkle, color: [1, 0.85, 0.45] });
     }
     return out;
 }
 export default createStage({
     key: 'hedge',
     canvasId: 'hedgeRingCanvas',
-    css: 'right:-14px;top:40px;width:250px;height:250px;'
+    css: 'left:50%;bottom:64px;width:340px;height:340px;margin-left:-170px;'
         + 'background:radial-gradient(closest-side, rgba(255,196,72,0.30), rgba(255,170,40,0.10) 55%, rgba(255,170,40,0) 100%);',
     mesh, shade: SHADE, eye: 620,
     pose(t) {
         const pose = { spin: (t / TURN_S) * Math.PI * 2, pitch: 0.16, lean: -0.14 + 0.04 * Math.sin(t * 0.7),
-            x: 130, y: 116 + 4 * Math.sin(t * 1.1), scale: 1, sparks: [] };
+            x: 170, y: 170 + 5 * Math.sin(t * 0.8), scale: SCALE, sparks: [] };
         pose.sparks = sparks(pose, t);
         return pose;
     },

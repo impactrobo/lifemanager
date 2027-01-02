@@ -163,13 +163,13 @@
 [data-aesthetic="hedge"] #app { position: relative; z-index: 1; }
 
 /* ---------- The ring (ref 10) ----------
-   fx.ts draws the real one: a 3D gold ring turning top right, on its own canvas. This is a still of
+   fx.ts draws the real one: a 3D gold ring turning low and centred, on its own canvas. This is a still of
    it in the same place, for reduced motion or when WebGL isn't available; <html data-fx3d> is only
    there while the 3D one is being drawn. */
 [data-aesthetic="hedge"] #app::before {
   content: '';
   position: fixed; z-index: -1; pointer-events: none;
-  right: -14px; top: 40px; width: 250px; height: 250px;
+  left: 50%; bottom: 64px; width: 340px; height: 340px; margin-left: -170px;
   background: url('ring.webp') center / contain no-repeat;
 }
 [data-aesthetic="hedge"][data-fx3d] #app::before { display: none; }

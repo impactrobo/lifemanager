@@ -379,7 +379,7 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
-- **3D ring and sword (2027-01-02).** Hedge's gold ring and Runic's sword are real 3D meshes, lit live with WebGL through a small shared
+- **3D ring and sword (2027-01-02).** Hedge's gold ring and Runic's sword are real 3D meshes, lit live with WebGL (the ring sits low and centred) through a small shared
   stage (`aesthetics/shared/gl.ts`). The sword is longer than the screen, so neither end looks cut off, and scrolling slides it up. Runic's
   wall is now a baked slate texture (`stone.gen.js`). Sakura stays flat, on request.
 - **Aesthetic tuning (2027-01-02).** Cyberpunk's scene is dimmed by half. Retro Terminal's boxes are near-black. Cartomancer loses the
