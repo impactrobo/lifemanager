@@ -379,7 +379,7 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
-- **Metalheart rebuilt in 3D (2027-01-02).** The same cable paths as real chrome, with signals running through them and candy-glass pods that
+- **Metalheart rebuilt in 3D (2027-01-02).** The same cable paths as dark chrome, with signals running through them and candy-glass pods that
   flare as one passes. Behind: stacked plates with outlines and hex mesh, in the accent. Panels sit on a second outlined plate.
 
 - **Frutiger Aero is a live scene (2027-01-02).** An island under aurora ribbons, joined at a rolling waterline to a reef with five 3D fish.

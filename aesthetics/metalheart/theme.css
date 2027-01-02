@@ -67,18 +67,15 @@
   /* ---- Metal recipes ----
      Same "horizon" idea as Y2K (the hard stop where a reflected sky meets
      reflected ground is what separates metal from a plain gradient), but
-     inverted for a dark UI. Y2K's lesson was to keep every stop of a button
-     LIGHT enough for its dark label; here the labels are light, so every stop
-     has to stay DARK enough for them. The polish therefore comes from a thin
-     specular line at the horizon and a bright rim in box-shadow, never from a
-     bright band running through the middle of the plate where the text sits. */
+     inverted for a dark UI: labels are light, so every stop stays dark. The
+     polish comes from a lit top edge and the rim in box-shadow. Never run a
+     bright line through the middle of a plate; it strikes out the label. */
   --mh-plate: linear-gradient(180deg,
-      #55676f 0%, #35444c 5%, #223037 46%,
-      #8fa6b0 47.5%, #131d23 49%, #1d2b32 78%, #33434b 100%);
+      #3a464d 0%, #1a2126 9%, #0d1215 52%, #090d10 54%, #161d22 100%);
   /* Panels are a shade translucent, so the brightest of the scene reads through. */
   --mh-glass: linear-gradient(180deg,
-      rgba(44, 58, 66, 0.95) 0%, rgba(24, 35, 42, 0.93) 46%,
-      rgba(13, 21, 26, 0.94) 49%, rgba(27, 38, 45, 0.94) 100%);
+      rgba(34, 43, 49, 0.96) 0%, rgba(17, 24, 29, 0.95) 46%,
+      rgba(9, 14, 18, 0.95) 49%, rgba(18, 26, 31, 0.95) 100%);
   /* Candy gel in the accent, for the few controls that should read as lit: a wet highlight over
      the top half and light pooling at the bottom. Light enough throughout for a dark legend. */
   --mh-chrome-accent:
@@ -299,11 +296,11 @@
   100%    { transform: translateX(600%) skewX(-20deg); }
 }
 [data-aesthetic="metalheart"] .btn-danger {
-  background: linear-gradient(180deg, #7d2130 0%, #4a121c 46%, #ff8a9a 47.5%, #2c0810 49%, #47131d 78%, #6d1f2c 100%);
+  background: linear-gradient(180deg, #a83345 0%, #5c1724 10%, #3c0e17 52%, #2c0810 54%, #641a28 100%);
   border-color: #8e1b2c; color: #ffd9df;
 }
 [data-aesthetic="metalheart"] .btn-good {
-  background: linear-gradient(180deg, #12735a 0%, #0b4638 46%, #7bf0cc 47.5%, #06281f 49%, #0d4b3b 78%, #106a54 100%);
+  background: linear-gradient(180deg, #1f9a78 0%, #0c5442 10%, #083a2e 52%, #062c23 54%, #0f5f4a 100%);
   border-color: #17a37c; color: #d4fdef;
 }
 [data-aesthetic="metalheart"] .btn-ghost {

@@ -100,12 +100,13 @@ const SHADE = `
 uniform vec4 uData[${PODS.length + 1}];    // first: how far the page has scrolled, 0-1. Then one a pod: how lit it is
 vec3 dark() { return uAccent * 0.16 + vec3(0.004, 0.010, 0.014); }
 vec3 candy(vec3 a) { return clamp(mix(vec3(dot(a, vec3(0.33))), a, 1.25), 0.0, 1.0); }
-// A studio: dark room, a wide softbox above, a strip to one side, accent light from below.
+// Black chrome: a dark room with a few thin lights in it, so the metal is mostly deep reflection
+// and reads as polished from a few clean lines, not from how much white there is.
 vec3 room(vec3 r) {
-  vec3 c = mix(vec3(0.015, 0.02, 0.026), vec3(0.20, 0.24, 0.27), smoothstep(-0.3, 0.9, r.y));
-  c += vec3(1.35) * smoothstep(0.50, 0.66, r.y + 0.10 * r.x) * smoothstep(1.02, 0.84, r.y);
-  c += vec3(0.8) * smoothstep(0.10, 0.03, abs(r.y - 0.18 + 0.2 * r.x));
-  c += candy(uAccent) * (0.95 * smoothstep(-0.15, -0.70, r.y) * smoothstep(-1.02, -0.70, r.y) + 0.16 * smoothstep(0.1, -0.5, r.y));
+  vec3 c = mix(vec3(0.004, 0.006, 0.009), vec3(0.050, 0.062, 0.074), smoothstep(-0.1, 1.0, r.y));
+  float y = r.y + 0.10 * r.x, key = (y - 0.64) / 0.13, low = (y + 0.72) / 0.14;
+  c += vec3(0.85) * exp(-key * key) + vec3(0.08, 0.10, 0.12) * smoothstep(0.0, 0.7, y);
+  c += candy(uAccent) * 0.55 * exp(-low * low);
   return c;
 }
 float hexLine(vec2 p, float size, float wide) {
@@ -170,17 +171,19 @@ vec3 shade(vec3 n, vec3 v) {
     c = mix(c, mix(body, vec3(1.0), 0.62) * (0.55 + 0.6 * pool), cell * 0.80);
     c += mix(body, vec3(1.0), 0.35) * lit * (0.55 + 0.9 * cell);
     c += vec3(1.0) * smoothstep(0.90, 0.95, dot(n, normalize(vec3(-0.34, 0.66, 0.66)))) * 0.80;          // the wet highlight
-    c += vec3(0.35) * smoothstep(0.55, 0.85, r.y) + hot * 0.9 * pow(1.0 - face, 3.0);
+    c += hot * 0.9 * pow(1.0 - face, 3.0);
     return c;
   }
-  vec3 steel = room(r) * vec3(0.86, 0.93, 0.97);
-  if (kind > 1.5) return 1.0 - exp(-steel * 1.9);
+  if (kind > 1.5) return 1.0 - exp(-room(r) * 2.0);
   float speed = id < 0.5 ? ${CABLES[0].speed}.0 : id < 1.5 ? ${CABLES[1].speed}.0 : id < 2.5 ? ${CABLES[2].speed}.0 : id < 3.5 ? ${CABLES[3].speed}.0 : id < 4.5 ? ${CABLES[4].speed}.0 : ${CABLES[5].speed}.0;
   // How far behind the last signal this point is.
   float behind = mod(uTime * speed + id * 290.0 - vUv.y, ${PERIOD}.0);
   float pulse = exp(-behind / 62.0) * smoothstep(0.0, 9.0, behind);
-  if (mod(id, 2.0) < 0.5) steel *= 0.55 + 0.45 * smoothstep(0.0, 0.22, abs(fract(vUv.y / 17.0) - 0.5));  // ribbed hose
-  vec3 c = 1.0 - exp(-steel * 1.7);
+  // The cables' lines are placed by position round the tube instead of by reflection. Reflected ones
+  // are thinner than a pixel on a cable this slim and break up into dots.
+  float q = cos(vUv.x * 6.28319) * (abs(id - 3.0) < 0.5 ? -1.0 : 1.0), key = (q - 0.60) / 0.13, low = (q + 0.84) / 0.10;
+  vec3 c = vec3(0.012, 0.016, 0.021) + vec3(0.085, 0.100, 0.115) * smoothstep(-0.2, 0.55, q) * smoothstep(1.0, 0.7, q);
+  c += vec3(0.80, 0.86, 0.90) * exp(-key * key) * (0.72 + 0.28 * sin(vUv.y * 0.006 + id * 2.0)) + tone * 0.50 * exp(-low * low);
   float groove = smoothstep(0.052, 0.040, abs(vUv.x - 0.30)), well = smoothstep(0.075, 0.055, abs(vUv.x - 0.30));
   c = mix(c, vec3(0.01), well * 0.85);
   c = mix(c, tone * 0.45, groove);
