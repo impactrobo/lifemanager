@@ -23,7 +23,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('ironlog_state_v1', JSON.stringify({
-      settings: { aesthetic: 'brutalist' },
+      settings: { aesthetic: 'terminal' },
       diet: { meals: [null] },
     }));
   });
@@ -41,7 +41,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   console.log(JSON.stringify({ ...r, banner: r.banner.slice(0, 160) }));
 
   const fail = [];
-  if (r.aesthetic !== 'brutalist') fail.push(`aesthetic not applied (got "${r.aesthetic}")`);
+  if (r.aesthetic !== 'terminal') fail.push(`aesthetic not applied (got "${r.aesthetic}")`);
   if (!r.gear) fail.push('settings gear icon missing');
   if (!r.clock) fail.push('debug clock icon missing');
   if (!r.appHtml) fail.push('#app never rendered');
@@ -77,7 +77,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     sessionStorage.setItem('mixedSeeded', '1');
     const gz = (liftId) => ({ enabled: !!liftId, liftId: liftId || null });
     localStorage.setItem('ironlog_state_v1', JSON.stringify({
-      settings: { aesthetic: 'brutalist' },
+      settings: { aesthetic: 'terminal' },
       workouts: [
         { id: 'hyp1', name: 'Push', type: 'weights', style: 'Hypertrophy (RP Strength)', exercises: [{ id: 'e1', name: 'Bench', muscle: 'chest' }] },
         { id: 'run1', name: 'Run', type: 'cardio', style: 'Time/Dist/Cal', targetMinutes: 30 },

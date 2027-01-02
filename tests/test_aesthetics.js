@@ -10,7 +10,7 @@ const path = require('path');
 const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
 // Update this number whenever an aesthetic is added or removed — that's the point of this test.
-const EXPECTED_AESTHETIC_COUNT = 23;
+const EXPECTED_AESTHETIC_COUNT = 11;
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined });
@@ -44,19 +44,19 @@ const EXPECTED_AESTHETIC_COUNT = 23;
 
   // 3. Switching applies the data-aesthetic attribute and changes the resolved --accent value
   const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
-  await page.evaluate(() => setAesthetic('editorial'));
+  await page.evaluate(() => setAesthetic('sakura'));
   await settle(page);
   const domAttr = await page.evaluate(() => document.documentElement.dataset.aesthetic);
   const after = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
   console.log('data-aesthetic after switch:', domAttr, '| --accent before/after:', before, '/', after);
-  if (domAttr !== 'editorial') throw new Error(`Expected data-aesthetic="editorial", got "${domAttr}"`);
-  if (before === after) throw new Error('Expected --accent to change when switching aesthetic (editorial has its own accent)');
+  if (domAttr !== 'sakura') throw new Error(`Expected data-aesthetic="sakura", got "${domAttr}"`);
+  if (before === after) throw new Error('Expected --accent to change when switching aesthetic (sakura has its own accent)');
 
   // 4. Persists across reload
   await page.reload();
   await settle(page);
   const persisted = await page.evaluate(() => STATE.settings.aesthetic);
-  if (persisted !== 'editorial') throw new Error(`Expected aesthetic to persist as "editorial" after reload, got "${persisted}"`);
+  if (persisted !== 'sakura') throw new Error(`Expected aesthetic to persist as "sakura" after reload, got "${persisted}"`);
 
   // 5. Retired/unknown key falls back to default (cyberpunk) instead of breaking
   await page.evaluate(() => { STATE.settings.aesthetic = 'some_retired_key_that_no_longer_exists'; saveState(); });

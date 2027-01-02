@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Twelve aesthetics retired (2027-01-02).** Draconic, C.R.E.A.M, Liminal, Space Highway, Gutterslime, Jack-o'-Lantern, Thrash Metal,
+  Four Symbols, Neo-Brutalist, Luxury Editorial, Soft Minimal and Dark Academia. Eleven remain and the Contrast group is gone. A save
+  using a retired one falls back to Cyberpunk Neon. Their files, including C.R.E.A.M's source gem art, are in git before this change.
 - **Programs in a phase (2027-01-02).** PHASES has a PROGRAMS section: + PROGRAM picks one from Builder and opens the usual START form,
   filled in to begin with the phase (or after the lifting program before it). Runs show with their dates and on the phase bar. They
   move when the phase's start moves; ending or deleting the phase cancels ones that haven't started (`src/app-phase-runs.js`).

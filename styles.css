@@ -128,8 +128,8 @@ input, select, textarea { font-family: var(--font-body); }
    keep their size. */
 @media (max-width: 380px) {
   .topbar .icon-btn { width: 26px; height: 26px; }
-  /* Group is 3 x 26 + 2 x 6 = 90. The type ramps down harder here too: five aesthetics ship a
-     display --font-head wide enough (honey, draconic, metalheart, liminal, spacehighway) to
+  /* Group is 3 x 26 + 2 x 6 = 90. The type ramps down harder here too: two aesthetics ship a
+     display --font-head wide enough (honey, metalheart) to
      overrun even the widened space at 320px, and a wordmark that fits is worth more than one
      rendered at a uniform size. */
   /* 3.5vw lands at 11.2px on a 320 screen; honey's Fredoka — the widest --font-head shipped —
@@ -2132,32 +2132,17 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 .aesthetic-card.active { border-color: var(--accent); }
 .aesthetic-card-preview { width: 42px; height: 42px; border-radius: 5px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); }
 .aesthetic-preview-terminal { background: linear-gradient(135deg, #0a0f0a 55%, #39ff6a 55%); }
-.aesthetic-preview-editorial { background: linear-gradient(135deg, #f4ecdd 55%, #b8863a 55%); }
-.aesthetic-preview-brutalist { background: linear-gradient(135deg, #7c8791 55%, #f5e400 55%); border-color: #0a0a0a; }
-.aesthetic-preview-soft { background: linear-gradient(135deg, #faf8f5 55%, #8fa888 55%); }
 .aesthetic-preview-cyberpunk { background: linear-gradient(135deg, #0d0221 55%, #ff2bd6 55%); }
-.aesthetic-preview-academia { background: linear-gradient(135deg, #e6d9ba 55%, #8a5a28 55%); }
 .aesthetic-preview-sakura { background: linear-gradient(135deg, #fdf1f4 55%, #e8749a 55%); }
 .aesthetic-preview-honey { background: linear-gradient(135deg, #fdf3dd 55%, #e8940c 55%); }
-.aesthetic-preview-gutterslime { background: linear-gradient(135deg, #0c130b 55%, #c6ff1a 55%); }
-.aesthetic-preview-spookyscary { background: linear-gradient(100deg, #0a0612 35%, #ffb627 58%, #b06aff 76%, #8aff6a 92%); }
-.aesthetic-preview-thrash { background: linear-gradient(100deg, #0a0a0a 40%, #ffd400 62%, #ff1f3d 82%, #c0c0c0 96%); }
-.aesthetic-preview-sixiang { background: linear-gradient(100deg, #050f14 25%, #22d3ee 42%, #ff3b30 58%, #b8ccdb 76%, #14b8a6 94%); }
 /* Picker swatches must live here, NOT in an external aesthetic's own theme.css — the picker
    renders while some *other* aesthetic is active, so a lazily-loaded theme file isn't there. */
 .aesthetic-preview-frutigeraero { background: linear-gradient(160deg, #2ea8e0 8%, #7fd0f0 34%, #d8f2fb 56%, #9fd47a 78%, #5aa844 96%); }
 .aesthetic-preview-y2k { background: linear-gradient(180deg, #0a0d11 4%, #8fb9c9 26%, #ffffff 45%, #1a1620 53%, #8f5f9e 78%, #e2b6ee 96%); }
-.aesthetic-preview-draconic { background: linear-gradient(160deg, #0a0405 6%, #7d0d0e 30%, #e02617 52%, #ff6b1a 74%, #ffd24a 96%); }
-.aesthetic-preview-cream { background: linear-gradient(100deg, #2a0d44 18%, #562a8c 36%, #f5c518 58%, #1fbf6b 78%, #a855f7 96%); }
 .aesthetic-preview-metalheart { background: linear-gradient(160deg, #04080a 6%, #35454e 26%, #eaf6fa 46%, #131d23 54%, #1fa8e0 76%, #18d6a8 96%); }
 /* Hard stops, not a blend — this one's whole motif is stepped bands of solid colour. */
 .aesthetic-preview-millennium { background: linear-gradient(135deg, #1a0511 0 18%, #ff2d95 18% 38%, #ff7a18 38% 55%, #ffe23d 55% 68%, #2f9dff 68% 84%, #a855f7 84% 100%); }
 .aesthetic-preview-runic { background: linear-gradient(150deg, #14181a 6%, #34251a 30%, #7a5c39 48%, #c8d2d8 62%, #4fe08c 84%, #12331f 98%); }
-/* Nested bands, not a blend — the swatch is the corridor seen end-on. */
-.aesthetic-preview-liminal { background: linear-gradient(180deg, #fffdf0 0 10%, #d9cf9c 10% 30%, #d3c88a 30% 48%, #cdc079 48% 66%, #c6b96b 66% 86%, #86793f 86% 100%); }
-/* The view out of the windshield, top to bottom: deep space, nebula, the lit horizon, neon
-   asphalt, then the black dash. Retinted per SECTOR at runtime; this is the default. */
-.aesthetic-preview-spacehighway { background: linear-gradient(180deg, #05070f 0 20%, #a875f0 20% 34%, #3fb4e6 34% 44%, #cfe8ff 44% 50%, #262e3a 50% 74%, #05070b 74% 100%); }
 /* The Sanic default, read as a run left to right: night sky, the blue itself, his white
    glove, a ring, then the red of the shoes. Retinted per CHARACTER at runtime; this is the default. */
 .aesthetic-preview-hedge { background: linear-gradient(150deg, #050d22 6%, #3d82ff 32%, #eef4ff 50%, #ffce3a 68%, #ef4b23 88%, #150404 100%); }
@@ -2221,117 +2206,6 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
   mix-blend-mode: multiply; opacity: 0.55;
 }
 
-/* ---------- Aesthetic: Luxury Editorial — serif headlines on warm cream, single gold accent ---------- */
-:root[data-aesthetic="editorial"] {
-  --bg: #f4ecdd;
-  --surface: #fbf6ec;
-  --surface2: #f0e6d2;
-  --border: #d8c8a8;
-  --border-soft: #e6dac0;
-  --text: #241d13;
-  --text-dim: #6b5f47;
-  --text-faint: #a3936f;
-  --accent: #b8863a;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #4c6b3a;
-  --good-soft: #e6ecd9;
-  --bad: #97392f;
-  --bad-soft: #f3e0dc;
-  --warn: #b8863a;
-  --reset-border: #241d13;
-  --reset-bg: #ece0c8;
-  --reset-text: #241d13;
-  --myo: #7a3a6b;
-  --goldenrod: #b8863a;
-  --savings: #2f6b6b;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Playfair Display', serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 0px;
-}
-[data-aesthetic="editorial"] .topbar { border-bottom: 2px solid var(--accent); }
-[data-aesthetic="editorial"] .tabbar { border-top: 2px solid var(--accent); }
-[data-aesthetic="editorial"] .btn-primary { letter-spacing: 0.04em; }
-
-/* ---------- Aesthetic: Neo-Brutalist — raw concrete, thick black borders, hard offset shadows ---------- */
-:root[data-aesthetic="brutalist"] {
-  --bg: #7c8791;
-  --surface: #ffffff;
-  --surface2: #a7b1b9;
-  --border: #0a0a0a;
-  --border-soft: #0a0a0a;
-  --text: #0a0a0a;
-  --text-dim: #3a3a3a;
-  --text-faint: #6b6b6b;
-  --accent: #f5e400;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 22%, var(--surface));
-  --good: #1a7a1a;
-  --good-soft: #d4ecd4;
-  --bad: #d61f1f;
-  --bad-soft: #f5d4d4;
-  --warn: #f5e400;
-  --reset-border: #0a0a0a;
-  --reset-bg: #a7b1b9;
-  --reset-text: #0a0a0a;
-  --myo: #ff1a8c;
-  --goldenrod: #f5e400;
-  --savings: #1a4fd6;
-  --savings-soft: color-mix(in srgb, var(--savings) 22%, var(--surface));
-  --font-head: 'Archivo Black', sans-serif;
-  --font-body: 'Space Grotesk', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 0px;
-}
-[data-aesthetic="brutalist"] .panel,
-[data-aesthetic="brutalist"] .entry-card,
-[data-aesthetic="brutalist"] .modal-box,
-[data-aesthetic="brutalist"] .workout-cell,
-[data-aesthetic="brutalist"] .aesthetic-card { border: 3px solid var(--border); box-shadow: 5px 5px 0 var(--border); }
-[data-aesthetic="brutalist"] .btn { border: 3px solid var(--border); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; box-shadow: 3px 3px 0 var(--border); }
-[data-aesthetic="brutalist"] .btn:active { box-shadow: 1px 1px 0 var(--border); transform: translate(2px, 2px); }
-[data-aesthetic="brutalist"] .btn-primary { color: #0a0a0a; }
-[data-aesthetic="brutalist"] .section-title, [data-aesthetic="brutalist"] .brand { text-transform: uppercase; }
-[data-aesthetic="brutalist"] .topbar { border-bottom: 3px solid var(--border); }
-[data-aesthetic="brutalist"] .tabbar { border-top: 3px solid var(--border); }
-
-/* ---------- Aesthetic: Soft Minimal — airy off-white, pastel accent, rounded hairlines ---------- */
-:root[data-aesthetic="soft"] {
-  --bg: #faf8f5;
-  --surface: #ffffff;
-  --surface2: #f3f0ea;
-  --border: #e6e1d8;
-  --border-soft: #eeebe4;
-  --text: #3a362f;
-  --text-dim: #8a8378;
-  --text-faint: #bab3a6;
-  --accent: #8fa888;
-  --accent-dim: color-mix(in srgb, var(--accent) 45%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  --good: #7a9e6e;
-  --good-soft: #eaf1e4;
-  --bad: #c98a8a;
-  --bad-soft: #f6e6e4;
-  --warn: #d9b46a;
-  --reset-border: #d8d2c4;
-  --reset-bg: #f3f0ea;
-  --reset-text: #3a362f;
-  --myo: #b09bc9;
-  --goldenrod: #d9b46a;
-  --savings: #7ea3c9;
-  --savings-soft: color-mix(in srgb, var(--savings) 14%, var(--surface));
-  --font-head: 'Quicksand', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 16px;
-}
-[data-aesthetic="soft"] .panel, [data-aesthetic="soft"] .entry-card, [data-aesthetic="soft"] .modal-box, [data-aesthetic="soft"] .workout-cell { border-width: 1px; box-shadow: 0 1px 3px rgba(58,54,47,0.06); }
-[data-aesthetic="soft"] .btn { border-radius: var(--radius); }
-[data-aesthetic="soft"] .btn-primary { font-weight: 600; letter-spacing: 0.01em; }
-[data-aesthetic="soft"] .section-title { font-weight: 600; }
-
 /* ---------- Aesthetic: Cyberpunk Neon — glowing UI on deep purple-navy, angular accents ---------- */
 :root[data-aesthetic="cyberpunk"] {
   --bg: #0d0221;
@@ -2370,59 +2244,6 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 [data-aesthetic="cyberpunk"] .btn-primary { box-shadow: 0 0 12px var(--accent); text-shadow: 0 0 6px rgba(0,0,0,0.4); }
 [data-aesthetic="cyberpunk"] .topbar { border-bottom: 1px solid var(--accent); box-shadow: 0 1px 12px -2px var(--accent); }
 [data-aesthetic="cyberpunk"] .tabbar { border-top: 1px solid var(--accent); box-shadow: 0 -1px 12px -2px var(--accent); }
-
-/* ---------- Aesthetic: Dark Academia — ornate serif on aged parchment, brass and oxblood ---------- */
-:root[data-aesthetic="academia"] {
-  --bg: #e6d9ba;
-  --surface: #f1e6c9;
-  --surface2: #ddceac;
-  --border: #a68f5c;
-  --border-soft: #c4b384;
-  --text: #2b1f14;
-  --text-dim: #5c4a34;
-  --text-faint: #8a7550;
-  --accent: #8a5a28;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  --good: #33472e;
-  --good-soft: #dbe4d2;
-  --bad: #7a3020;
-  --bad-soft: #e8d2ce;
-  --warn: #a8813c;
-  --reset-border: #2b1f14;
-  --reset-bg: #ddceac;
-  --reset-text: #2b1f14;
-  --myo: #4a2b5c;
-  --goldenrod: #a8813c;
-  --savings: #1f3a5c;
-  --savings-soft: color-mix(in srgb, var(--savings) 14%, var(--surface));
-  --font-head: 'Cormorant Garamond', serif;
-  --font-body: 'EB Garamond', serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 2px;
-}
-[data-aesthetic="academia"] body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(43,31,20,0.16) 100%);
-}
-/* A medieval apothecary's worktable instead of a bare parchment ground — flasks, a mortar and
-   pestle, a balance scale and a sprig of dried herb, faint and low-contrast, tiled large so it
-   reads as texture rather than decoration. Mask+tint over --text-faint so it always matches the
-   palette; body is a positioning context so this ::before layer sits behind the real content
-   (which, as ordinary in-flow markup after it in tree order, always paints on top). */
-[data-aesthetic="academia"] body { position: relative; }
-[data-aesthetic="academia"] body::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  background-color: var(--text-faint); opacity: 0.22;
-  -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjAwIDIwMCI+Cgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0Niw1MikiPgogIDxwYXRoIGQ9Ik0gLTIsLTMwIEwgLTIsLTMwIEwgLTIsLTEwIEwgLTEzLDEwIEMgLTE2LDE2IC0xMywyMiAtNiwyMiBMIDYsMjIgQyAxMywyMiAxNiwxNiAxMywxMAogICAgICAgICAgIEwgMiwtMTAgTCAyLC0zMCBaIiBmaWxsPSIjZmZmIi8+CiAgPHJlY3QgeD0iLTQiIHk9Ii0zNCIgd2lkdGg9IjgiIGhlaWdodD0iNiIgcng9IjEuNSIgZmlsbD0iI2ZmZiIvPgogIDxyZWN0IHg9Ii0xMSIgeT0iNyIgd2lkdGg9IjIyIiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNzUiLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUwLDE0MCkiPgogIDxwYXRoIGQ9Ik0gLTIwLDAgQyAtMjAsMTQgLTExLDIyIDAsMjIgQyAxMSwyMiAyMCwxNCAyMCwwIFoiIGZpbGw9IiNmZmYiLz4KICA8ZWxsaXBzZSBjeD0iMCIgY3k9IjAiIHJ4PSIyMCIgcnk9IjUiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNiIvPgogIDxyZWN0IHg9Ii0zIiB5PSItMjQiIHdpZHRoPSI2IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoMjggMCAtOCkiLz4KICA8ZWxsaXBzZSBjeD0iMTMiIGN5PSItMjciIHJ4PSI1IiByeT0iNCIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoMjggMCAtOCkiLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUwLDQ0KSI+CiAgPHJlY3QgeD0iLTEuNiIgeT0iLTI2IiB3aWR0aD0iMy4yIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZmZmIi8+CiAgPHBvbHlnb24gcG9pbnRzPSIwLC0yNiAtNSwtMTkgNSwtMTkiIGZpbGw9IiNmZmYiLz4KICA8bGluZSB4MT0iLTMyIiB5MT0iLTE4IiB4Mj0iMzIiIHkyPSItMTgiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSItMzIiIHkxPSItMTgiIHgyPSItMzIiIHkyPSItNCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxsaW5lIHgxPSIzMiIgeTE9Ii0xOCIgeDI9IjMyIiB5Mj0iLTQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICA8cGF0aCBkPSJNIC00MCwtNCBBIDgsNiAwIDAgMCAtMjQsLTQgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxwYXRoIGQ9Ik0gNDAsLTQgQSA4LDYgMCAwIDAgMjQsLTQgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxyZWN0IHg9Ii0xNCIgeT0iMTMiIHdpZHRoPSIyOCIgaGVpZ2h0PSI1IiByeD0iMS41IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjciLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYsMTUwKSByb3RhdGUoLTEyKSI+CiAgPGxpbmUgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjI2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHBhdGggZD0iTSAwLDQgQyAtOCwwIC0xMywtOCAtMTIsLTE2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNIDAsMTAgQyA4LDYgMTMsLTIgMTIsLTExIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNIDAsMTYgQyAtNywxMyAtMTEsNyAtMTAsMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iLTQiIHk9IjIyIiB3aWR0aD0iOCIgaGVpZ2h0PSI1IiByeD0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC43NSIvPgo8L2c+Cgo8L3N2Zz4=");
-  mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiB2aWV3Qm94PSIwIDAgMjAwIDIwMCI+Cgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0Niw1MikiPgogIDxwYXRoIGQ9Ik0gLTIsLTMwIEwgLTIsLTMwIEwgLTIsLTEwIEwgLTEzLDEwIEMgLTE2LDE2IC0xMywyMiAtNiwyMiBMIDYsMjIgQyAxMywyMiAxNiwxNiAxMywxMAogICAgICAgICAgIEwgMiwtMTAgTCAyLC0zMCBaIiBmaWxsPSIjZmZmIi8+CiAgPHJlY3QgeD0iLTQiIHk9Ii0zNCIgd2lkdGg9IjgiIGhlaWdodD0iNiIgcng9IjEuNSIgZmlsbD0iI2ZmZiIvPgogIDxyZWN0IHg9Ii0xMSIgeT0iNyIgd2lkdGg9IjIyIiBoZWlnaHQ9IjQiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNzUiLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUwLDE0MCkiPgogIDxwYXRoIGQ9Ik0gLTIwLDAgQyAtMjAsMTQgLTExLDIyIDAsMjIgQyAxMSwyMiAyMCwxNCAyMCwwIFoiIGZpbGw9IiNmZmYiLz4KICA8ZWxsaXBzZSBjeD0iMCIgY3k9IjAiIHJ4PSIyMCIgcnk9IjUiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuNiIvPgogIDxyZWN0IHg9Ii0zIiB5PSItMjQiIHdpZHRoPSI2IiBoZWlnaHQ9IjI2IiByeD0iMyIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoMjggMCAtOCkiLz4KICA8ZWxsaXBzZSBjeD0iMTMiIGN5PSItMjciIHJ4PSI1IiByeT0iNCIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJyb3RhdGUoMjggMCAtOCkiLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTUwLDQ0KSI+CiAgPHJlY3QgeD0iLTEuNiIgeT0iLTI2IiB3aWR0aD0iMy4yIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZmZmIi8+CiAgPHBvbHlnb24gcG9pbnRzPSIwLC0yNiAtNSwtMTkgNSwtMTkiIGZpbGw9IiNmZmYiLz4KICA8bGluZSB4MT0iLTMyIiB5MT0iLTE4IiB4Mj0iMzIiIHkyPSItMTgiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxsaW5lIHgxPSItMzIiIHkxPSItMTgiIHgyPSItMzIiIHkyPSItNCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxsaW5lIHgxPSIzMiIgeTE9Ii0xOCIgeDI9IjMyIiB5Mj0iLTQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KICA8cGF0aCBkPSJNIC00MCwtNCBBIDgsNiAwIDAgMCAtMjQsLTQgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxwYXRoIGQ9Ik0gNDAsLTQgQSA4LDYgMCAwIDAgMjQsLTQgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogIDxyZWN0IHg9Ii0xNCIgeT0iMTMiIHdpZHRoPSIyOCIgaGVpZ2h0PSI1IiByeD0iMS41IiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjciLz4KPC9nPgoKPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYsMTUwKSByb3RhdGUoLTEyKSI+CiAgPGxpbmUgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjI2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS44Ii8+CiAgPHBhdGggZD0iTSAwLDQgQyAtOCwwIC0xMywtOCAtMTIsLTE2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNIDAsMTAgQyA4LDYgMTMsLTIgMTIsLTExIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNIDAsMTYgQyAtNywxMyAtMTEsNyAtMTAsMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iLTQiIHk9IjIyIiB3aWR0aD0iOCIgaGVpZ2h0PSI1IiByeD0iMSIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC43NSIvPgo8L2c+Cgo8L3N2Zz4=");
-  -webkit-mask-repeat: repeat; mask-repeat: repeat;
-  -webkit-mask-size: 200px 200px; mask-size: 200px 200px;
-}
-[data-aesthetic="academia"] .topbar { border-bottom: 3px double var(--accent); }
-[data-aesthetic="academia"] .tabbar { border-top: 3px double var(--accent); }
-[data-aesthetic="academia"] .section-title { font-weight: 700; letter-spacing: 0.01em; }
-[data-aesthetic="academia"] .panel, [data-aesthetic="academia"] .entry-card, [data-aesthetic="academia"] .modal-box { border-width: 2px; }
 
 /* ---------- Aesthetic: Sakura (Soft Blossom) — pale pink daytime cherry blossom ---------- */
 :root[data-aesthetic="sakura"] {
@@ -2559,202 +2380,6 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 @keyframes honey-bee-idle {
   0%, 100% { transform: translateY(0) rotate(-4deg); }
   50% { transform: translateY(-3px) rotate(4deg); }
-}
-
-/* ---------- Aesthetic: Gutterslime — matte dark-green industrial shell, glowing toxic neon ---------- */
-:root[data-aesthetic="gutterslime"] {
-  --bg: #0c130b;
-  --surface: #131c10;
-  --surface2: #1a2616;
-  --border: #3a4a30;
-  --border-soft: #223019;
-  --text: #dfe8d0;
-  --text-dim: #8fa07a;
-  --text-faint: #576b45;
-  --accent: #c6ff1a;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #c6ff1a;
-  --good-soft: #1c2a12;
-  --bad: #ff4d4d;
-  --bad-soft: #2a1212;
-  --warn: #ffcc33;
-  --reset-border: #c6ff1a;
-  --reset-bg: #1a2616;
-  --reset-text: #dfe8d0;
-  --myo: #ff4dd8;
-  --goldenrod: #ffcc33;
-  --savings: #1ae0ff;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Wallpoet', sans-serif;
-  --font-body: 'Rajdhani', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 3px;
-}
-[data-aesthetic="gutterslime"] .brand span,
-[data-aesthetic="gutterslime"] .section-title,
-[data-aesthetic="gutterslime"] .cycle-label,
-[data-aesthetic="gutterslime"] .wnum { text-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent); }
-[data-aesthetic="gutterslime"] .btn-primary { box-shadow: 0 0 12px var(--accent); }
-[data-aesthetic="gutterslime"] .topbar { border-bottom: 1px solid var(--accent); box-shadow: 0 1px 10px -2px var(--accent); }
-[data-aesthetic="gutterslime"] .tabbar { border-top: 1px solid var(--accent); box-shadow: 0 -1px 10px -2px var(--accent); }
-[data-aesthetic="gutterslime"] .panel, [data-aesthetic="gutterslime"] .entry-card, [data-aesthetic="gutterslime"] .modal-box { box-shadow: 0 0 0 1px var(--accent-dim) inset; }
-[data-aesthetic="gutterslime"] body {
-  /* Diamond-plate tread texture — matte embossed lenses on a dark grout base, tuned low-contrast
-     so it reads as an industrial floor plate without fighting with foreground text. */
-  background-color: var(--bg);
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMi4wIiBoZWlnaHQ9IjU0LjAiIHZpZXdCb3g9IjAgMCAzMi4wIDU0LjAiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzU5NzA0YSIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzE0MWQxMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMwYzEzMGIiLz48ZWxsaXBzZSBjeD0iLTMyLjAwIiBjeT0iMTMuNTAiIHJ4PSIxMS41IiByeT0iNC44IiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgLTMyLjAwIDEzLjUwKSIgZmlsbD0idXJsKCNnKSIvPjxlbGxpcHNlIGN4PSItMzIuMDAiIGN5PSIxMy41MCIgcng9IjcuMTMiIHJ5PSIxLjYzIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgLTMyLjAwIDEzLjUwKSB0cmFuc2xhdGUoMCAtMS41NCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlhYjU3ZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIwLjciLz48ZWxsaXBzZSBjeD0iMC4wMCIgY3k9IjEzLjUwIiByeD0iMTEuNSIgcnk9IjQuOCIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDAuMDAgMTMuNTApIiBmaWxsPSJ1cmwoI2cpIi8+PGVsbGlwc2UgY3g9IjAuMDAiIGN5PSIxMy41MCIgcng9IjcuMTMiIHJ5PSIxLjYzIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgMC4wMCAxMy41MCkgdHJhbnNsYXRlKDAgLTEuNTQpIiBmaWxsPSJub25lIiBzdHJva2U9IiM5YWI1N2UiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC43Ii8+PGVsbGlwc2UgY3g9IjMyLjAwIiBjeT0iMTMuNTAiIHJ4PSIxMS41IiByeT0iNC44IiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgMzIuMDAgMTMuNTApIiBmaWxsPSJ1cmwoI2cpIi8+PGVsbGlwc2UgY3g9IjMyLjAwIiBjeT0iMTMuNTAiIHJ4PSI3LjEzIiByeT0iMS42MyIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDMyLjAwIDEzLjUwKSB0cmFuc2xhdGUoMCAtMS41NCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlhYjU3ZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIwLjciLz48ZWxsaXBzZSBjeD0iLTE2LjAwIiBjeT0iNDAuNTAiIHJ4PSIxMS41IiByeT0iNC44IiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgLTE2LjAwIDQwLjUwKSIgZmlsbD0idXJsKCNnKSIvPjxlbGxpcHNlIGN4PSItMTYuMDAiIGN5PSI0MC41MCIgcng9IjcuMTMiIHJ5PSIxLjYzIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgLTE2LjAwIDQwLjUwKSB0cmFuc2xhdGUoMCAtMS41NCkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzlhYjU3ZSIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIwLjciLz48ZWxsaXBzZSBjeD0iMTYuMDAiIGN5PSI0MC41MCIgcng9IjExLjUiIHJ5PSI0LjgiIHRyYW5zZm9ybT0icm90YXRlKC0yNSAxNi4wMCA0MC41MCkiIGZpbGw9InVybCgjZykiLz48ZWxsaXBzZSBjeD0iMTYuMDAiIGN5PSI0MC41MCIgcng9IjcuMTMiIHJ5PSIxLjYzIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjUgMTYuMDAgNDAuNTApIHRyYW5zbGF0ZSgwIC0xLjU0KSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOWFiNTdlIiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9IjAuNyIvPjxlbGxpcHNlIGN4PSI0OC4wMCIgY3k9IjQwLjUwIiByeD0iMTEuNSIgcnk9IjQuOCIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDQ4LjAwIDQwLjUwKSIgZmlsbD0idXJsKCNnKSIvPjxlbGxpcHNlIGN4PSI0OC4wMCIgY3k9IjQwLjUwIiByeD0iNy4xMyIgcnk9IjEuNjMiIHRyYW5zZm9ybT0icm90YXRlKC0yNSA0OC4wMCA0MC41MCkgdHJhbnNsYXRlKDAgLTEuNTQpIiBmaWxsPSJub25lIiBzdHJva2U9IiM5YWI1N2UiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC43Ii8+PC9zdmc+");
-  background-size: 32px 54px;
-  background-repeat: repeat;
-}
-
-/* ---------- Aesthetic: Jack-o'-Lantern — carved pumpkin glow on a violet Halloween night ---------- */
-:root[data-aesthetic="spookyscary"] {
-  --bg: #0a0612;
-  --surface: #150d24;
-  --surface2: #1c1230;
-  --border: #3d2a52;
-  --border-soft: #281c38;
-  --text: #f5e6c8;
-  --text-dim: #b89a68;
-  --text-faint: #6b5940;
-  --accent: #ffb627;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #8aff6a;
-  --good-soft: #16281a;
-  --bad: #ff3b3b;
-  --bad-soft: #331416;
-  --warn: #ffe066;
-  --reset-border: #ffb627;
-  --reset-bg: #1c1230;
-  --reset-text: #f5e6c8;
-  --myo: #b06aff;
-  --goldenrod: #d98c1f;
-  --savings: #4fd1c5;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Creepster', cursive;
-  --font-body: 'IM Fell English', serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 6px;
-}
-/* Signature: warm multi-layer pumpkin glow behind the headline, plus a witch-green neon outline
-   traced around the letterforms via -webkit-text-stroke (paint-order puts the stroke behind the
-   fill so it reads as an outline, not a color shift). Replaces the old vignette-overlay signature. */
-[data-aesthetic="spookyscary"] .brand span {
-  text-shadow: 0 0 8px var(--accent), 0 0 20px var(--accent), 0 0 42px rgba(255,182,39,0.45);
-  -webkit-text-stroke: 1.1px var(--good); paint-order: stroke fill; letter-spacing: 0.03em;
-}
-[data-aesthetic="spookyscary"] .section-title {
-  text-shadow: 0 0 8px var(--accent), 0 0 22px var(--accent);
-  -webkit-text-stroke: 1.3px var(--good); paint-order: stroke fill; letter-spacing: 0.03em;
-}
-[data-aesthetic="spookyscary"] body {
-  background-color: var(--bg);
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MCIgaGVpZ2h0PSI3MCIgdmlld0JveD0iMCAwIDcwIDcwIj4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYsMTgpIHNjYWxlKDEuMCkiPgo8Zz4KICA8ZWxsaXBzZSBjeD0iMCIgY3k9IjIiIHJ4PSIxMiIgcnk9IjEwIiBmaWxsPSIjM2ExZDA4Ii8+CiAgPHBhdGggZD0iTSAtMTIsMiBDIC0xMiwtNiAtNiwtOSAwLC05IEMgNiwtOSAxMiwtNiAxMiwyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC44IiBvcGFjaXR5PSIwLjciLz4KICA8cGF0aCBkPSJNIC02LC04IEMgLTYsMCAtNiw2IC02LDExIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC45IiBvcGFjaXR5PSIwLjYiLz4KICA8cGF0aCBkPSJNIDAsLTkgQyAwLDAgMCw3IDAsMTEuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjUxMjBhIiBzdHJva2Utd2lkdGg9IjAuOSIgb3BhY2l0eT0iMC42Ii8+CiAgPHBhdGggZD0iTSA2LC04IEMgNiwwIDYsNiA2LDExIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC45IiBvcGFjaXR5PSIwLjYiLz4KICA8cmVjdCB4PSItMS40IiB5PSItMTMuNSIgd2lkdGg9IjIuOCIgaGVpZ2h0PSI1IiByeD0iMSIgZmlsbD0iIzJmNWExYSIvPgogIDxwb2x5Z29uIHBvaW50cz0iLTQuNSwtMSAtMS41LC0xIC0zLDIiIGZpbGw9IiNmZmI2MjciIG9wYWNpdHk9IjAuODUiLz4KICA8cG9seWdvbiBwb2ludHM9IjQuNSwtMSAxLjUsLTEgMywyIiBmaWxsPSIjZmZiNjI3IiBvcGFjaXR5PSIwLjg1Ii8+CiAgPHBhdGggZD0iTSAtNCw1LjUgUSAwLDguNSA0LDUuNSBMIDMsNy41IFEgMCw5LjUgLTMsNy41IFoiIGZpbGw9IiNmZmI2MjciIG9wYWNpdHk9IjAuODUiLz4KPC9nPgo8L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyLDUwKSBzY2FsZSgxLjApIj4KPGc+CiAgPGVsbGlwc2UgY3g9IjAiIGN5PSIyIiByeD0iMTIiIHJ5PSIxMCIgZmlsbD0iIzNhMWQwOCIvPgogIDxwYXRoIGQ9Ik0gLTEyLDIgQyAtMTIsLTYgLTYsLTkgMCwtOSBDIDYsLTkgMTIsLTYgMTIsMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjUxMjBhIiBzdHJva2Utd2lkdGg9IjAuOCIgb3BhY2l0eT0iMC43Ii8+CiAgPHBhdGggZD0iTSAtNiwtOCBDIC02LDAgLTYsNiAtNiwxMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjUxMjBhIiBzdHJva2Utd2lkdGg9IjAuOSIgb3BhY2l0eT0iMC42Ii8+CiAgPHBhdGggZD0iTSAwLC05IEMgMCwwIDAsNyAwLDExLjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1MTIwYSIgc3Ryb2tlLXdpZHRoPSIwLjkiIG9wYWNpdHk9IjAuNiIvPgogIDxwYXRoIGQ9Ik0gNiwtOCBDIDYsMCA2LDYgNiwxMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjUxMjBhIiBzdHJva2Utd2lkdGg9IjAuOSIgb3BhY2l0eT0iMC42Ii8+CiAgPHJlY3QgeD0iLTEuNCIgeT0iLTEzLjUiIHdpZHRoPSIyLjgiIGhlaWdodD0iNSIgcng9IjEiIGZpbGw9IiMyZjVhMWEiLz4KICA8cG9seWdvbiBwb2ludHM9Ii00LjUsLTEgLTEuNSwtMSAtMywyIiBmaWxsPSIjZmZiNjI3IiBvcGFjaXR5PSIwLjg1Ii8+CiAgPHBvbHlnb24gcG9pbnRzPSI0LjUsLTEgMS41LC0xIDMsMiIgZmlsbD0iI2ZmYjYyNyIgb3BhY2l0eT0iMC44NSIvPgogIDxwYXRoIGQ9Ik0gLTQsNS41IFEgMCw4LjUgNCw1LjUgTCAzLDcuNSBRIDAsOS41IC0zLDcuNSBaIiBmaWxsPSIjZmZiNjI3IiBvcGFjaXR5PSIwLjg1Ii8+CjwvZz4KPC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1NSwxMikgc2NhbGUoMC41NSkiPgo8Zz4KICA8ZWxsaXBzZSBjeD0iMCIgY3k9IjIiIHJ4PSIxMiIgcnk9IjEwIiBmaWxsPSIjM2ExZDA4Ii8+CiAgPHBhdGggZD0iTSAtMTIsMiBDIC0xMiwtNiAtNiwtOSAwLC05IEMgNiwtOSAxMiwtNiAxMiwyIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC44IiBvcGFjaXR5PSIwLjciLz4KICA8cGF0aCBkPSJNIC02LC04IEMgLTYsMCAtNiw2IC02LDExIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC45IiBvcGFjaXR5PSIwLjYiLz4KICA8cGF0aCBkPSJNIDAsLTkgQyAwLDAgMCw3IDAsMTEuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjUxMjBhIiBzdHJva2Utd2lkdGg9IjAuOSIgb3BhY2l0eT0iMC42Ii8+CiAgPHBhdGggZD0iTSA2LC04IEMgNiwwIDYsNiA2LDExIiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC45IiBvcGFjaXR5PSIwLjYiLz4KICA8cmVjdCB4PSItMS40IiB5PSItMTMuNSIgd2lkdGg9IjIuOCIgaGVpZ2h0PSI1IiByeD0iMSIgZmlsbD0iIzJmNWExYSIvPgogIDxwb2x5Z29uIHBvaW50cz0iLTQuNSwtMSAtMS41LC0xIC0zLDIiIGZpbGw9IiNmZmI2MjciIG9wYWNpdHk9IjAuODUiLz4KICA8cG9seWdvbiBwb2ludHM9IjQuNSwtMSAxLjUsLTEgMywyIiBmaWxsPSIjZmZiNjI3IiBvcGFjaXR5PSIwLjg1Ii8+CiAgPHBhdGggZD0iTSAtNCw1LjUgUSAwLDguNSA0LDUuNSBMIDMsNy41IFEgMCw5LjUgLTMsNy41IFoiIGZpbGw9IiNmZmI2MjciIG9wYWNpdHk9IjAuODUiLz4KPC9nPgo8L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwLDU4KSBzY2FsZSgwLjU1KSI+CjxnPgogIDxlbGxpcHNlIGN4PSIwIiBjeT0iMiIgcng9IjEyIiByeT0iMTAiIGZpbGw9IiMzYTFkMDgiLz4KICA8cGF0aCBkPSJNIC0xMiwyIEMgLTEyLC02IC02LC05IDAsLTkgQyA2LC05IDEyLC02IDEyLDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1MTIwYSIgc3Ryb2tlLXdpZHRoPSIwLjgiIG9wYWNpdHk9IjAuNyIvPgogIDxwYXRoIGQ9Ik0gLTYsLTggQyAtNiwwIC02LDYgLTYsMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1MTIwYSIgc3Ryb2tlLXdpZHRoPSIwLjkiIG9wYWNpdHk9IjAuNiIvPgogIDxwYXRoIGQ9Ik0gMCwtOSBDIDAsMCAwLDcgMCwxMS41IiBmaWxsPSJub25lIiBzdHJva2U9IiMyNTEyMGEiIHN0cm9rZS13aWR0aD0iMC45IiBvcGFjaXR5PSIwLjYiLz4KICA8cGF0aCBkPSJNIDYsLTggQyA2LDAgNiw2IDYsMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1MTIwYSIgc3Ryb2tlLXdpZHRoPSIwLjkiIG9wYWNpdHk9IjAuNiIvPgogIDxyZWN0IHg9Ii0xLjQiIHk9Ii0xMy41IiB3aWR0aD0iMi44IiBoZWlnaHQ9IjUiIHJ4PSIxIiBmaWxsPSIjMmY1YTFhIi8+CiAgPHBvbHlnb24gcG9pbnRzPSItNC41LC0xIC0xLjUsLTEgLTMsMiIgZmlsbD0iI2ZmYjYyNyIgb3BhY2l0eT0iMC44NSIvPgogIDxwb2x5Z29uIHBvaW50cz0iNC41LC0xIDEuNSwtMSAzLDIiIGZpbGw9IiNmZmI2MjciIG9wYWNpdHk9IjAuODUiLz4KICA8cGF0aCBkPSJNIC00LDUuNSBRIDAsOC41IDQsNS41IEwgMyw3LjUgUSAwLDkuNSAtMyw3LjUgWiIgZmlsbD0iI2ZmYjYyNyIgb3BhY2l0eT0iMC44NSIvPgo8L2c+CjwvZz4KPC9zdmc+");
-  background-size: 70px 70px;
-}
-[data-aesthetic="spookyscary"] .btn-primary { color: #2a1608; font-weight: 700; }
-
-/* ---------- Aesthetic: Thrash Metal — amp-stack black, yellow/chrome/blood-red under stage light ---------- */
-:root[data-aesthetic="thrash"] {
-  --bg: #0a0a0a;
-  --surface: #141414;
-  --surface2: #1c1c1c;
-  --border: #3a3a3a;
-  --border-soft: #262626;
-  --text: #f2f2f2;
-  --text-dim: #b8b8b8;
-  --text-faint: #6e6e6e;
-  --accent: #ffd400;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  --good: #7dffb0;
-  --good-soft: #12291d;
-  --bad: #ff1f3d;
-  --bad-soft: #2a0f14;
-  --warn: #ffb000;
-  --reset-border: #ffd400;
-  --reset-bg: #1c1c1c;
-  --reset-text: #f2f2f2;
-  --myo: #29b6ff;
-  --goldenrod: #ff6a00;
-  --savings: #4fc3f7;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Metal Mania', cursive;
-  --font-body: 'Oswald', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 2px;
-}
-/* Signature: a hard-edged --bad drop-shadow behind every headline (no glow — this aesthetic reads
-   as printed, not lit) plus cut-corner panels via clip-path standing in for the usual border-radius. */
-[data-aesthetic="thrash"] .brand span,
-[data-aesthetic="thrash"] .section-title { text-shadow: 2px 2px 0 var(--bad); text-transform: uppercase; letter-spacing: 0.02em; }
-[data-aesthetic="thrash"] .panel,
-[data-aesthetic="thrash"] .entry-card,
-[data-aesthetic="thrash"] .modal-box,
-[data-aesthetic="thrash"] .workout-cell,
-[data-aesthetic="thrash"] .aesthetic-card {
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-}
-[data-aesthetic="thrash"] .btn-primary { color: #1a1400; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; box-shadow: 0 0 14px -2px var(--accent); }
-[data-aesthetic="thrash"] body {
-  background-color: var(--bg);
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NiIgaGVpZ2h0PSI0NiIgdmlld0JveD0iMCAwIDQ2IDQ2Ij4KPHBvbHlnb24gcG9pbnRzPSIyNi4wMCwzLjAwIDI2LjAwLDMuMDAgMTIuMDAsMjIuMDAgMjAuMDAsMjIuMDAgMTYuMDAsNDMuMDAgMTYuMDAsNDMuMDAiIGZpbGw9IiMzMzJjMTYiLz48cG9seWdvbiBwb2ludHM9IjI2LjAwLDMuMDAgMjYuMDAsMy4wMCAxNi4wMCw0My4wMCAxNi4wMCw0My4wMCAzNC4wMCwyMC4wMCAyNC4wMCwyMC4wMCAzMC4wMCwzLjAwIiBmaWxsPSIjMTYxMzEwIi8+Cjxwb2x5Z29uIHBvaW50cz0iMjYuMDAsMy4wMCAxMi4wMCwyMi4wMCAyMC4wMCwyMi4wMCAxNi4wMCw0My4wMCAzNC4wMCwyMC4wMCAyNC4wMCwyMC4wMCAzMC4wMCwzLjAwIiBmaWxsPSJub25lIiBzdHJva2U9IiM4YzhjOGMiIHN0cm9rZS13aWR0aD0iMS4xIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBvcGFjaXR5PSIwLjgiLz4KPC9zdmc+");
-  background-size: 46px 46px;
-}
-
-/* ---------- Aesthetic: Four Symbols (Sì Xiàng) — guardian-picker re-themes the whole app ---------- */
-/* Base block below is the fallback backdrop (matches the Azure Dragon guardian, the default pick)
-   used before JS applies a chosen guardian's mini-palette via applyAccentColor(). --bad, --warn,
-   --myo, --goldenrod, --savings, fonts and --radius are fixed across all four guardians — see
-   AESTHETIC_ACCENTS.sixiang / FULL_PALETTE_AESTHETICS for the properties that do swap per guardian. */
-:root[data-aesthetic="sixiang"] {
-  --bg: #050f14;
-  --surface: #0a1d24;
-  --surface2: #0f2830;
-  --border: #1c4d55;
-  --border-soft: #123138;
-  --text: #d8f5f0;
-  --text-dim: #7fb8c0;
-  --text-faint: #4a7d85;
-  --accent: #22d3ee;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #4ade80;
-  --good-soft: #0f2a1c;
-  --bad: #f43f5e;
-  --bad-soft: #2a1016;
-  --warn: #eab308;
-  --reset-border: #22d3ee;
-  --reset-bg: #123138;
-  --reset-text: #22d3ee;
-  --myo: #a855f7;
-  --goldenrod: #c9a227;
-  --savings: #38bdf8;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Ma Shan Zheng', cursive;
-  --font-body: 'ZCOOL XiaoWei', serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 10px;
-}
-[data-aesthetic="sixiang"] .panel,
-[data-aesthetic="sixiang"] .entry-card,
-[data-aesthetic="sixiang"] .modal-box { box-shadow: 0 0 0 1px var(--accent-dim) inset; }
-[data-aesthetic="sixiang"] .btn-primary { font-weight: 600; }
-/* Woodblock-style cloud tile, single non-overlapping outline, laid down as a mask over an
-   --accent-soft fill so it retints with the chosen guardian — kept off `body` directly (mask
-   would hide body's real content too) and instead on a ::before layer painted behind it. Body
-   is made a positioning context so the layer can sit absolutely under the real content, which
-   (as ordinary in-flow markup after this pseudo-element in tree order) always paints on top. */
-[data-aesthetic="sixiang"] body { position: relative; }
-[data-aesthetic="sixiang"] body::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background-color: var(--accent-soft); opacity: 0.65;
-  -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIsNDApIHNjYWxlKDEuMCkiPjxwYXRoIGQ9Ik0gLTM0LDYgQyAtMzQsLTIgLTMwLC02IC0yNSwtNiBDIC0yNSwtMTMgLTE4LC0xNyAtMTEsLTEzIEMgLTgsLTE5IDIsLTE5IDUsLTEzIEMgOCwtMTkgMTgsLTE5IDIxLC0xMyBDIDI4LC0xNyAzNSwtMTMgMzUsLTYgQyA0MCwtNiA0NCwtMiA0NCw0IEMgNDQsOSA0MCwxMSAzNiw5IEMgMzMsNy41IDMzLDQgMzYsMyBDIDI4LDkgMTYsMTEgNiw4IEMgLTQsMTEgLTE2LDkgLTI0LDMgQyAtMjEsNCAtMjEsNy41IC0yNCw5IEMgLTI4LDExIC0zMiw5IC0zNCw2IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiw5Mikgc2NhbGUoMC41KSI+PHBhdGggZD0iTSAtMzQsNiBDIC0zNCwtMiAtMzAsLTYgLTI1LC02IEMgLTI1LC0xMyAtMTgsLTE3IC0xMSwtMTMgQyAtOCwtMTkgMiwtMTkgNSwtMTMgQyA4LC0xOSAxOCwtMTkgMjEsLTEzIEMgMjgsLTE3IDM1LC0xMyAzNSwtNiBDIDQwLC02IDQ0LC0yIDQ0LDQgQyA0NCw5IDQwLDExIDM2LDkgQyAzMyw3LjUgMzMsNCAzNiwzIEMgMjgsOSAxNiwxMSA2LDggQyAtNCwxMSAtMTYsOSAtMjQsMyBDIC0yMSw0IC0yMSw3LjUgLTI0LDkgQyAtMjgsMTEgLTMyLDkgLTM0LDYgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDQsOTIpIHNjYWxlKDAuNSkiPjxwYXRoIGQ9Ik0gLTM0LDYgQyAtMzQsLTIgLTMwLC02IC0yNSwtNiBDIC0yNSwtMTMgLTE4LC0xNyAtMTEsLTEzIEMgLTgsLTE5IDIsLTE5IDUsLTEzIEMgOCwtMTkgMTgsLTE5IDIxLC0xMyBDIDI4LC0xNyAzNSwtMTMgMzUsLTYgQyA0MCwtNiA0NCwtMiA0NCw0IEMgNDQsOSA0MCwxMSAzNiw5IEMgMzMsNy41IDMzLDQgMzYsMyBDIDI4LDkgMTYsMTEgNiw4IEMgLTQsMTEgLTE2LDkgLTI0LDMgQyAtMjEsNCAtMjEsNy41IC0yNCw5IEMgLTI4LDExIC0zMiw5IC0zNCw2IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4=");
-  mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIsNDApIHNjYWxlKDEuMCkiPjxwYXRoIGQ9Ik0gLTM0LDYgQyAtMzQsLTIgLTMwLC02IC0yNSwtNiBDIC0yNSwtMTMgLTE4LC0xNyAtMTEsLTEzIEMgLTgsLTE5IDIsLTE5IDUsLTEzIEMgOCwtMTkgMTgsLTE5IDIxLC0xMyBDIDI4LC0xNyAzNSwtMTMgMzUsLTYgQyA0MCwtNiA0NCwtMiA0NCw0IEMgNDQsOSA0MCwxMSAzNiw5IEMgMzMsNy41IDMzLDQgMzYsMyBDIDI4LDkgMTYsMTEgNiw4IEMgLTQsMTEgLTE2LDkgLTI0LDMgQyAtMjEsNCAtMjEsNy41IC0yNCw5IEMgLTI4LDExIC0zMiw5IC0zNCw2IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiw5Mikgc2NhbGUoMC41KSI+PHBhdGggZD0iTSAtMzQsNiBDIC0zNCwtMiAtMzAsLTYgLTI1LC02IEMgLTI1LC0xMyAtMTgsLTE3IC0xMSwtMTMgQyAtOCwtMTkgMiwtMTkgNSwtMTMgQyA4LC0xOSAxOCwtMTkgMjEsLTEzIEMgMjgsLTE3IDM1LC0xMyAzNSwtNiBDIDQwLC02IDQ0LC0yIDQ0LDQgQyA0NCw5IDQwLDExIDM2LDkgQyAzMyw3LjUgMzMsNCAzNiwzIEMgMjgsOSAxNiwxMSA2LDggQyAtNCwxMSAtMTYsOSAtMjQsMyBDIC0yMSw0IC0yMSw3LjUgLTI0LDkgQyAtMjgsMTEgLTMyLDkgLTM0LDYgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDQsOTIpIHNjYWxlKDAuNSkiPjxwYXRoIGQ9Ik0gLTM0LDYgQyAtMzQsLTIgLTMwLC02IC0yNSwtNiBDIC0yNSwtMTMgLTE4LC0xNyAtMTEsLTEzIEMgLTgsLTE5IDIsLTE5IDUsLTEzIEMgOCwtMTkgMTgsLTE5IDIxLC0xMyBDIDI4LC0xNyAzNSwtMTMgMzUsLTYgQyA0MCwtNiA0NCwtMiA0NCw0IEMgNDQsOSA0MCwxMSAzNiw5IEMgMzMsNy41IDMzLDQgMzYsMyBDIDI4LDkgMTYsMTEgNiw4IEMgLTQsMTEgLTE2LDkgLTI0LDMgQyAtMjEsNCAtMjEsNy41IC0yNCw5IEMgLTI4LDExIC0zMiw5IC0zNCw2IFoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L3N2Zz4=");
-  -webkit-mask-repeat: repeat; mask-repeat: repeat;
-  -webkit-mask-size: 120px 120px; mask-size: 120px 120px;
 }
 
 /* ---- Pasting a lab report ---- */
@@ -3885,9 +3510,6 @@ textarea.tmpl-input { line-height: 1.5; }
 [data-aesthetic="hedge"]       { --rating-glyph: "\25CE"; }   /* ◎ rings, to match the gold ring */
 [data-aesthetic="terminal"]    { --rating-glyph: "\25AE"; }   /* ▮ a filled block — a star is out of place on a CLI */
 [data-aesthetic="sakura"]      { --rating-glyph: "\273F"; }   /* ❀ blossom */
-[data-aesthetic="draconic"]    { --rating-glyph: "\25C6"; }   /* ◆ scale */
-[data-aesthetic="cream"]       { --rating-glyph: "\2666"; }   /* ♦ gem */
-[data-aesthetic="spookyscary"] { --rating-glyph: "\2620"; }   /* ☠ */
 
 /* Double-tap-to-edit on a note's read view (2026-10-14). `manipulation` turns off the browser's
    own double-tap-to-zoom on these boxes, which would otherwise compete for the same gesture. */

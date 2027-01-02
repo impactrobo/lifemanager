@@ -263,8 +263,8 @@ shelf, so no date-chaining or projection code changed.
       on a shelved phase refuses to stick, there is a sixteenth.
 
 ## Settings CLOSE stays red (2026-09-17)
-- [ ] Settings → the **X CLOSE** in the bottom bar is red on every aesthetic — check Liminal, Space
-      Highway, Hedge and Cartomancer especially. Greying the bar out in those four was written as
+- [ ] Settings → the **X CLOSE** in the bottom bar is red on every aesthetic — check Hedge
+      and Cartomancer especially. Greying the bar out in those was written as
       `[data-aesthetic="x"] .tabbar button`, which **ties** `.tabbar button.tabbar-close` on
       specificity and wins on source order because `theme.css` loads after `styles.css`. A losing
       CSS rule renders a plausible-looking page and says nothing — `test_css_contract.js` now asserts
@@ -862,8 +862,7 @@ stars elsewhere — set by one CSS declaration per aesthetic.
 - [ ] Does **drag** work well on a real screen, or does the page try to scroll under it? That's the
       one thing I can't judge from here.
 - [ ] The **✕** clears a rating back to nothing.
-- [ ] **Switch aesthetics** — Hedge gives rings, Terminal a block, Sakura a blossom, Draconic and
-      C.R.E.A.M diamonds, Spooky a skull. Everything else keeps stars. Any theme you'd want its own
+- [ ] **Switch aesthetics** — Hedge gives rings, Terminal a block, Sakura a blossom. Everything else keeps stars. Any theme you'd want its own
       shape for is one line.
 - [ ] **Tasting notes** sits right under the rating, as asked.
 - [ ] On a recipe, the leading text box is now **half height and called Description** (in Convert
