@@ -33,7 +33,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   // ---- Giant sets ----
   eq(await page.evaluate(() => [30, 50, 60, 100].map(giantSetsFor)), [2, 3, 4, 7], 'estimated sets follow the total, 15 a set like a T3');
   await make('giant', { sets: 3 }, true);
-  eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 50 total reps, slow and controlled, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
+  eq([await text('.target-line'), await text('.ex-fold-sum')], ['Target: 100 lb · 50 total reps, slow and controlled, 0–4 RIR each set', '0 / 50'], 'counts reps, 50 to start');
   await reps(0, 18); await reps(1, 14); await reps(2, 10);
   eq([await weights().then(w => w.length), await text('.ex-fold-sum'), await week(), await page.getByText('8 reps to go.').count()], [4, '42 / 50', 2, 1], 'another row until it gets there; 3 sets count as 2');
   await shot('st-giant');
@@ -60,7 +60,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   // ---- Myoreps ----
   await run(() => { STATE.settings = STATE.settings || {}; window.RESTS = 0; window.startRestTimer = () => { RESTS++; }; window.restTimerSettings = () => ({ autoStart: true }); });
   await make('myorep', { sets: 4 }, true);
-  eq([await text('.target-line'), await page.locator('.set-kind').allInnerTexts()], ['Target: 1×10-20, then 3×5-10 after a few breaths each @ RIR 2', ['FIRST SET', 'MINI-SETS']], 'one set, then mini-sets');
+  eq([await text('.target-line'), await page.locator('.set-kind').allInnerTexts()], ['Target: 100 lb · 1×10-20, then 3×5-10 after a few breaths each @ RIR 2', ['FIRST SET', 'MINI-SETS']], 'one set, then mini-sets');
   const closed = () => page.locator('.set-closed').count(), add = () => page.getByRole('button', { name: '+ ADD SET' }).count(), rests = () => page.evaluate(() => RESTS);
   await reps(0, 16); await reps(1, 7);
   eq([await closed(), await add(), await rests()], [0, 1, 0], 'open, and no rest timer between mini-sets');

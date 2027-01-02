@@ -299,7 +299,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     return { beforeRows, afterRows: log.entries.x1.sets.length,
              keptReps: log.entries.x1.sets.map(s => s.reps).join(),
              showsFlag: /deload-flag/.test(html), showsWas: /was 4&times;8-12/.test(html),
-             target: (html.match(/<span class="tv">([^<]+)<\/span>/) || [])[1] };
+             target: (html.match(/<span class="tv">(\d+&times;[^<]+)<\/span>/) || [])[1] };
   });
   console.log('mid-session cut:', midSession);
   if (midSession.afterRows !== 4) throw new Error('Cutting the target must not delete sets you already did');

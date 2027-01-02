@@ -59,12 +59,12 @@ function renderClosedRow(i) {
   const box = '<input type="text" value="✕" disabled aria-label="Closed">';
   return `<div class="set-row-rp set-closed"><div class="setnum">${i + 1}</div>${box}${box}${box}<div></div></div>`;
 }
-function targetLineRp(ex, t, rir, goal, flags) {
+function targetLineRp(ex, t, rir, goal, flags, was, load) {
   const tempo = ex.tempo ? ' &middot; tempo ' + tempoChip(ex.tempo) : '', more = t.sets - 1;
   const body = ex.setType === 'giant' ? `<span class="tv">${goal} total reps</span>, slow and controlled, 0–4 RIR each set`
-    : `<span class="tv">1&times;${t.lo}-${t.hi}</span>${more > 0 ? `, then <span class="tv">${more}&times;${MYO_MINI.join('-')}</span> after a few breaths each` : ''} @ RIR ${fmt(rir, 1)}`;
+    : `<span class="tv">1&times;${t.lo}-${t.hi}</span>${more > 0 ? `, then <span class="tv">${more}&times;${MYO_MINI.join('-')}</span>${changeMark(t.sets, was.sets)} after a few breaths each` : ''} @ RIR ${fmt(rir, 1)}${changeMark(rir, was.rir)}`;
   const stop = myoStop(ex, { sets: t.done });
-  return `<div class="target-line">Target: ${body}${tempo}${flags}</div>${stop < 0 ? '' : `<div class="myo-stop" role="status">Under 5 reps on set ${stop + 1}. Stop here${stop === 0 ? ' and go lighter next time' : ''}.</div>`}`;
+  return `<div class="target-line">Target: ${load}${body}${tempo}${flags}</div>${stop < 0 ? '' : `<div class="myo-stop" role="status">Under 5 reps on set ${stop + 1}. Stop here${stop === 0 ? ' and go lighter next time' : ''}.</div>`}`;
 }
 function giantSuggestion(entry, ex, goal) {
   const left = goal - totalRepsOf(entry), harder = ex.resType === 'ring' ? 'move the rings a notch harder' : ex.resType === 'weight' || !ex.resType ? 'add weight' : 'try a harder version';
