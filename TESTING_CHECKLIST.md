@@ -1273,3 +1273,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Metalheart: cables and signals run smoothly while scrolling, and labels are readable over the cables
 - [ ] Retro Terminal: the curved scanlines look even (no shimmer or wavy bands) and the rolling bar is smooth while scrolling
 - [ ] Retro Terminal: the background no longer jumps when a scroll finishes
+- [ ] Hunny: the honey drips smoothly while scrolling and doesn't jump when a scroll finishes

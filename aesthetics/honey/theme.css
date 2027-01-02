@@ -6,8 +6,9 @@
    over one corner, and jelly-glossy buttons. The bee stays by the wordmark.
 
    body::after  (z -2) comb       body::before (z -1) light drifting over it
-   #app::before (z 19, under the topbar's 20) one slow falling drop
-   .topbar::after      the drip hanging off the header
+   fx.ts canvas (z 0)  3D honey: strands, falling drops and the pool, behind the cards
+   #app::before        one flat falling drop, only while that isn't running
+   .topbar::after      the drip hanging off the header, a still of the same honey
    ============================================================================ */
 
 :root[data-aesthetic="honey"] {
@@ -58,14 +59,15 @@
 /* ---------- Honey off the header ---------- */
 [data-aesthetic="honey"] .topbar { background: linear-gradient(180deg, #fff6dc, #ffe4a1); border-bottom: 0; }
 [data-aesthetic="honey"] .topbar::after {
-  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 30px; pointer-events: none;
-  background: url('drip.svg') 50% 0 / 195px 30px repeat-x; filter: drop-shadow(0 3px 3px rgba(74,32,0,0.5));
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 46px; pointer-events: none;
+  background: url('lip.webp') 50% 0 / 390px 46px repeat-x;
 }
 [data-aesthetic="honey"] #app::before {
   content: ''; position: fixed; left: calc(50% + 176px); top: 62px; width: 9px; height: 13px; z-index: -1; pointer-events: none;
   border-radius: 50% 50% 50% 50% / 68% 68% 34% 34%; background: linear-gradient(180deg, #f7b42c, #d97808); box-shadow: inset 2px -2px 2px rgba(255,255,255,0.5);
   animation: hn-drop 9s cubic-bezier(0.6, 0, 0.9, 0.5) infinite;
 }
+[data-aesthetic="honey"][data-fx3d] #app::before { display: none; }
 @keyframes hn-drop { 0%, 55% { transform: translate3d(0, -14px, 0) scaleY(0.5); } 70% { transform: translate3d(0, 4px, 0) scaleY(1.3); } 100% { transform: translate3d(0, 100vh, 0); } }
 [data-aesthetic="honey"] .tabbar { background: linear-gradient(0deg, #fff6dc, #ffe4a1); border-top: 3px solid #e0910f; box-shadow: 0 -1px 0 #9c5510, 0 -6px 16px rgba(74,32,0,0.35); }
 [data-aesthetic="honey"] .tabbar button { color: #8a5f1a; }
@@ -79,13 +81,13 @@
 
 /* ---------- Wax cards ---------- */
 /* The ornament goes on cards, not on one-line rows, where it would land on their arrow. */
-[data-aesthetic="honey"] { --ornament: url('cap.svg'); }
+[data-aesthetic="honey"] { --ornament: url('cap.webp'); }
 [data-aesthetic="honey"] .panel:is(.week-day, .builder-row, .past-phase, .stack-card, .skill-item, .up-next-card) { --ornament: none; }
 [data-aesthetic="honey"] .panel,
 [data-aesthetic="honey"] .modal-box {
   border: 2px solid #b8690c; border-radius: 16px;
   background:
-    var(--ornament) right 16px top 0 / 76px 14px no-repeat,
+    var(--ornament) right 12px top 0 / 92px 26px no-repeat,
     radial-gradient(120% 80% at 20% 0%, #fffdf4, rgba(255,253,244,0) 70%),
     linear-gradient(180deg, #fff8e3, #fdeab9);
   background-origin: padding-box;

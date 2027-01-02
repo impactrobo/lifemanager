@@ -329,7 +329,7 @@ const AESTHETICS = {
   terminal:  { label: 'Retro Terminal',   desc: 'A curved CRT in a dark room — heavy scanlines, a memory dump crawling up the tube, and the phosphor color you pick below.', external: true, fx: true },
   cyberpunk: { label: 'Cyberpunk Neon',   desc: 'A rain-soaked skyline at night — hologram signs, cut-corner plates and flickering neon.' },
   sakura:    { label: 'Sakura',           desc: 'Hanami — a blossom branch over misty hills, gold-edged washi cards and drifting petals.', external: true, fx: true },
-  honey:     { label: 'Hunny',            desc: 'Inside the hive — honey running off the header, wax cards and a comb full of it.', external: true },
+  honey:     { label: 'Hunny',            desc: 'Inside the hive — thick honey dripping down the comb into a pool, behind cards of wax.', external: true, fx: true },
   // `external: true` means this one's CSS lives in aesthetics/<key>/theme.css and is fetched
   // only when it's actually selected, instead of riding along in styles.css for everyone.
   // Maximalist themes are heavy enough (gradient stacks, gloss, their own keyframes/fonts)

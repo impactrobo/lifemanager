@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Hunny in 3D (2027-01-02).** Honey oozes down the comb in strands that swell, let go and fall into a pool above the bottom bar, all behind
+  the cards. The header's and cards' drips are the same honey. Also fixed Retro Terminal's background jumping when a scroll ended.
+
 - **Retro Terminal on curved glass (2027-01-02).** The background is a bulging CRT: the memory dump, heavy scanlines and the rolling refresh bar
   all bend with it, and the corners fall into a dark bezel. All of it is behind the cards now; the bar used to pass over them.
 
