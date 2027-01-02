@@ -22,8 +22,8 @@
 
    ---- The scene layers ----
    body::after    (z -3)  the bokeh field, drifting                 translate
-   the fx canvases (z 0)  the gold ring, and seven gems that fly across the top
-                          now and then, both in 3D — see fx.ts
+   the fx canvases (z 0)  the gold ring, and seven gems that fly through
+                          now and then from a random side and height, both in 3D — see fx.ts
    #app::before           a still of that ring, when it isn't running
    panel stripes          the horizontal fill inside the inset border
    Everything is `position: fixed` rather than background-attachment, which is

@@ -146,7 +146,9 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
 
 **One real 3D object behind the app** (Hedge's ring, Runic's sword): build it on
 `aesthetics/shared/stage.ts`, which owns the WebGL setup, the loop, lost contexts and cleanup; the
-theme's `fx.ts` supplies a mesh, a `shade()` function and a pose. Ship a still `.webp` of it on
+theme's `fx.ts` supplies a mesh, a `shade()` function and a pose. A whole scene works too: one quad and a
+shader that fills the screen (Y2K's metal, Frutiger Aero's island). Anything that follows the scroll must
+move by `transform` only; repainting cards per scroll step made them flicker on iPhone. Ship a still `.webp` of it on
 `#app::before`, hidden by `[data-fx3d]`, for reduced motion and no WebGL.
 
 Themes that draw their own artwork keep the script beside it (`aesthetics/<key>/art.gen.js`, seeded;

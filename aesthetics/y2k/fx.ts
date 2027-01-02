@@ -6,11 +6,11 @@
  * joins neighbours into one skin. The neat part is that the blended centre it produces gives both
  * the height and the normal exactly, so a pixel costs one pass over the drops and no ray marching.
  *
- * THE CARDS. Each card's background is a window onto chrome.webp, the room it reflects. Here we
- * write where the card is on screen (--y2k-ry, px) whenever that changes, and theme.css turns it into
- * a background position, so reflections run across the metal as it moves. Only cards on screen are
- * touched, and nothing runs while the page is still. Without this module the cards are still
- * chrome, just with a reflection that stays put.
+ * THE CARDS. Each card's chrome is a still picture, and one glare layer lies over it. Here we write
+ * how far up the screen the card is (--y2k-p, 0 to 1) and theme.css slides the glare by that much,
+ * with a transform and nothing else. That matters: the first version moved background positions,
+ * which redraws every card on every scroll step, and on an iPhone they flickered. It also ran the
+ * reflections faster than the scroll, so hard edges strobed. Keep it slow, and keep it a transform.
  *
  * Under prefers-reduced-motion neither half runs; theme.css shows metal.webp, a still of the drops.
  * The loop and the cleanup for the metal are in ../shared/stage.ts.
@@ -34,7 +34,7 @@ const DROPS = [
 const GATHER_EVERY_S = 38, GATHER_AT_S = 16, GATHER_S = 11;
 /** And a bar of light runs down the screen, over the metal and the cards at once. */
 const SWEEP_EVERY_S = 12, SWEEP_AT_S = 4, SWEEP_S = 2.4;
-const SLANT = 0.35;        // the bar leans: it lies along y + SLANT * x. theme.css uses the same angle
+const SLANT = 0.35;        // the bar leans: it lies along y + SLANT * x. the bar over the cards is skewed to match
 const quad: number[] = [];
 facet(quad, 0, [[-3000, -3000, 0], [3000, -3000, 0], [3000, 3000, 0], [-3000, 3000, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
 
@@ -106,65 +106,57 @@ const metal = createStage({
     const on = t >= SWEEP_AT_S && k <= 1, reach = h / 2 + SLANT * w / 2 + 160;
     const bar = on ? (k * 2 - 1) * reach : 1e5;      // from the middle of the screen, like the drops
     data.push(bar, 0, 0, 0);
-    light.sweep(on ? bar + h / 2 + SLANT * w / 2 : null);
+    light.sweep(on ? bar + h / 2 : null);
     return { spin: 0, pitch: 0, lean: 0, x: w / 2, y: h / 2, scale: 1, sparks: [], data };
   },
 });
 
 // ---- The cards ----
 const CARDS = '.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip';
-const PROP = '--y2k-ry';
-const BAR = '--y2k-bar-y';   // where the light bar crosses this card; theme.css draws it 300px tall
+const PROP = '--y2k-p';
 
 function createCardLight(): { start(): void; stop(): void; sweep(at: number | null): void } {
   let rafId = 0;
-  let sweeping = false;
+  let bar: HTMLElement | null = null;
   let watcher: MutationObserver | null = null;
-  let reduceMotion: MediaQueryList | null = null;
 
   function update(): void {
-    rafId = 0;
-    const cards = document.querySelectorAll<HTMLElement>(CARDS);
-    const h = window.innerHeight;
+    const h = window.innerHeight || 1;
     // Read every position first, then write, so the browser lays the page out once.
     const moves: [HTMLElement, string][] = [];
-    cards.forEach(el => {
+    document.querySelectorAll<HTMLElement>(CARDS).forEach(el => {
       const r = el.getBoundingClientRect();
-      if (r.bottom < -40 || r.top > h + 40 || !r.width) return;
-      const at = Math.round(r.top) + 'px';
+      if (r.bottom < -80 || r.top > h + 80 || !r.width) return;
+      const at = Math.max(0, Math.min(1, (r.top + r.height / 2) / h)).toFixed(3);
       if (el.style.getPropertyValue(PROP) !== at) moves.push([el, at]);
     });
     for (const [el, at] of moves) el.style.setProperty(PROP, at);
   }
   function queue(): void {
-    if (rafId === 0 && !document.hidden) rafId = requestAnimationFrame(update);
-  }
-  function clear(prop: string): void {
-    document.querySelectorAll<HTMLElement>(CARDS).forEach(el => el.style.removeProperty(prop));
+    if (rafId === 0 && !document.hidden) rafId = requestAnimationFrame(() => { rafId = 0; update(); });
   }
   return {
     /** Called with each frame of the metal, so the two stay in step. null: no bar on screen. */
     sweep(at) {
-      if (at === null) { if (sweeping) { sweeping = false; clear(BAR); } return; }
-      sweeping = true;
-      const rects = Array.from(document.querySelectorAll<HTMLElement>(CARDS), el => ({ el, r: el.getBoundingClientRect() }));
-      for (const { el, r } of rects) {
-        const y = at - SLANT * (r.left + r.width / 2) - r.top;
-        if (r.width && y > -220 && y < r.height + 220) el.style.setProperty(BAR, Math.round(y - 150) + 'px');
-        else if (el.style.getPropertyValue(BAR)) el.style.removeProperty(BAR);
-      }
+      if (!bar) return;
+      bar.style.display = at === null ? 'none' : 'block';
+      if (at !== null) bar.style.transform = `translate3d(0, ${Math.round(at)}px, 0) skewY(${(-Math.atan(SLANT)).toFixed(4)}rad)`;
     },
     start() {
-      if (watcher) return;
-      reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      if (reduceMotion.matches) return;
+      if (watcher || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      bar = document.createElement('div');
+      bar.className = 'y2k-light-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.display = 'none';
+      document.body.appendChild(bar);
       // Capture, so a scrolling sheet inside the page counts too.
       document.addEventListener('scroll', queue, { passive: true, capture: true });
       window.addEventListener('resize', queue);
-      // Every render replaces #app's contents, and the new cards need placing.
-      watcher = new MutationObserver(queue);
+      // Every render replaces #app's contents. This runs before the new cards are painted, so their
+      // glare starts in the right place instead of jumping there a frame later.
+      watcher = new MutationObserver(update);
       watcher.observe(document.body, { childList: true, subtree: true });
-      queue();
+      update();
     },
     stop() {
       if (rafId !== 0) cancelAnimationFrame(rafId);
@@ -173,9 +165,9 @@ function createCardLight(): { start(): void; stop(): void; sweep(at: number | nu
       window.removeEventListener('resize', queue);
       if (watcher) watcher.disconnect();
       watcher = null;
-      sweeping = false;
-      clear(PROP);
-      clear(BAR);
+      if (bar) bar.remove();
+      bar = null;
+      document.querySelectorAll<HTMLElement>(CARDS).forEach(el => el.style.removeProperty(PROP));
     },
   };
 }

@@ -70,10 +70,11 @@ function matrix(p) {
 const VERT = `
 precision highp float;
 attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute float aMat;
-uniform mat3 uRot; uniform vec2 uAt; uniform vec2 uView; uniform float uScale; uniform float uEye;
+uniform mat3 uRot; uniform vec2 uAt; uniform vec2 uView; uniform float uScale; uniform float uEye; uniform float uTime; uniform vec3 uTint;
 varying vec3 vNor; varying vec3 vPos; varying vec2 vUv; varying float vMat; varying vec3 vObj;
+//WARP
 void main() {
-  vec3 p = uRot * (aPos * uScale);
+  vec3 p = uRot * (warp(aPos) * uScale);
   vNor = uRot * aNor; vPos = p; vUv = aUv; vMat = aMat; vObj = aPos;
   float w = 1.0 - p.z / uEye;
   vec2 at = vec2(uAt.x - uView.x * 0.5, uView.y * 0.5 - uAt.y);
@@ -132,6 +133,7 @@ export function createStage(opts) {
     let width = 0, height = 0, dpr = 1;
     let resized = true;
     let blank = false;
+    let ready = false;
     function program(g, vs, fs) {
         const p = g.createProgram();
         if (!p)
@@ -167,7 +169,7 @@ export function createStage(opts) {
         }
         // preserveDrawingBuffer so the picture can be read back between frames (the FX test does).
         const g = el.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
-        main = g && program(g, VERT, FRAG_HEAD + opts.shade + FRAG_TAIL);
+        main = g && program(g, VERT.replace('//WARP', opts.warp || 'vec3 warp(vec3 p) { return p; }'), FRAG_HEAD + opts.shade + FRAG_TAIL);
         spark = g && program(g, SPARK_VERT, SPARK_FRAG);
         if (!g || !main || !spark) {
             // A phone can refuse a context, or hand over one that is already lost, in the moment after
@@ -184,13 +186,25 @@ export function createStage(opts) {
         g.bindBuffer(g.ARRAY_BUFFER, meshBuf);
         g.bufferData(g.ARRAY_BUFFER, new Float32Array(opts.mesh), g.STATIC_DRAW);
         sparkBuf = g.createBuffer();
-        if (opts.texture) {
+        const fill = (picture) => {
             g.bindTexture(g.TEXTURE_2D, g.createTexture());
-            g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, opts.texture());
-            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+            g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, picture);
+            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, opts.textureUrl ? g.MIRRORED_REPEAT : g.CLAMP_TO_EDGE);
             g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
             g.generateMipmap(g.TEXTURE_2D);
             g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+        };
+        if (opts.texture)
+            fill(opts.texture());
+        ready = !opts.textureUrl;
+        if (opts.textureUrl) {
+            const img = new Image();
+            img.onload = () => { if (gl === g && !g.isContextLost()) {
+                fill(img);
+                ready = true;
+                start();
+            } }; // unless torn down since
+            img.src = opts.textureUrl;
         }
         el.addEventListener('webglcontextlost', onLost);
     }
@@ -314,7 +328,7 @@ export function createStage(opts) {
             document.documentElement.dataset.fx3d = opts.key;
     }
     function start() {
-        if (rafId !== 0 || !gl || document.hidden)
+        if (rafId !== 0 || !gl || !ready || document.hidden)
             return;
         last = performance.now() - 1000;
         rafId = requestAnimationFrame(step);
