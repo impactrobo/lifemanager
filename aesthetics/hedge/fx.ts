@@ -91,7 +91,7 @@ const COLORS: Vec3[] = [[0.95, 0.10, 0.02], [1.0, 0.80, 0.06], [0.16, 0.74, 0.06
   [0.04, 0.16, 1.0], [0.84, 0.05, 0.88], [0.80, 0.84, 0.88]];
 const FIRST_S = 2.5;       // after the theme comes on
 const EVERY_S = 24;
-const PASS_S = 7.5;
+const SPEED = 112;         // px a second, on average
 const GAP = 52;            // spacing along the line
 
 const gemMesh: number[] = [];
@@ -156,24 +156,49 @@ vec3 shade(vec3 n, vec3 v) {
   return c;
 }`;
 
+/** Steady random numbers for one pass, different every time the theme comes on. */
+let luck = 1;
+const roll = (pass: number, n: number): number => {
+  const x = Math.sin(pass * 127.1 + n * 311.7 + luck * 74.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * Where a pass comes from and goes to. Any side, any height, sometimes diving in from the top, but
+ * one end is always up by the header, where no card is in the way.
+ */
+function route(pass: number, w: number, h: number): { x: number; y: number; dx: number; dy: number; length: number; bow: number } {
+  const high = 60 + roll(pass, 1) * 110, low = h * (0.22 + 0.48 * roll(pass, 2));
+  let from: [number, number] = [0, high], to: [number, number] = [w, low];
+  const kind = roll(pass, 3);
+  if (kind < 0.3) { from = [0, low]; to = [w, high]; }                       // climbs
+  else if (kind < 0.55) { from = [w * (0.05 + 0.4 * roll(pass, 4)), 0]; to = [w, low]; } // dives from the top
+  if (roll(pass, 5) < 0.5) { from[0] = w - from[0]; to[0] = w - to[0]; }
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  return { x: from[0], y: from[1], dx: (to[0] - from[0]) / length, dy: (to[1] - from[1]) / length, length, bow: (roll(pass, 6) - 0.5) * 120 };
+}
+
 const gems = createStage({
   key: 'hedge',
   canvasId: 'hedgeGemCanvas',
-  css: 'left:0;top:40px;width:100%;height:170px;',
+  css: 'left:0;top:0;width:100%;height:100%;',
   mesh: gemMesh, shade: GEM_SHADE, eye: 420, noStill: true,
-  pose(t, w) {
-    const since = t - FIRST_S, pass = Math.floor(since / EVERY_S), k = (since - pass * EVERY_S) / PASS_S;
-    if (since < 0 || k > 1) return [];
-    const dir = pass % 2 ? -1 : 1;
-    const train = GAP * (COLORS.length - 1) + 120;
+  pose(t, w, h) {
+    const since = t - FIRST_S, pass = Math.floor(since / EVERY_S);
+    if (since < 0) return [];
+    const way = route(pass, w, h), train = GAP * (COLORS.length - 1) + 120;
+    const k = (since - pass * EVERY_S) / Math.min(EVERY_S - 2, (way.length + train + 60) / SPEED);
+    if (k > 1) return [];
+    const dir = way.dx < 0 ? -1 : 1;
     // Quick in, easing through the middle, quick out.
     const along = k + 0.11 * Math.sin(k * Math.PI * 2);
-    const lead = -60 + along * (w + train + 60);
+    const lead = -60 + along * (way.length + train + 60);
     return COLORS.map((tint, i) => {
       const back = i * GAP, a = t * 1.7 - i * 0.55;
       const at = (b: number): [number, number] => {
-        const x = lead - b;
-        return [dir > 0 ? x : w - x, 64 + 24 * Math.sin(t * 1.7 - b * 0.0125) + 6 * Math.sin(t * 2.3 + b)];
+        const d = lead - b;
+        const off = way.bow * Math.sin(Math.PI * Math.max(0, Math.min(1, d / way.length))) + 22 * Math.sin(t * 1.7 - b * 0.0125) + 6 * Math.sin(t * 2.3 + b);
+        return [way.x + way.dx * d - way.dy * off * dir, way.y + way.dy * d + way.dx * off * dir];
       };
       const [x, y] = at(back);
       const pose: Pose = { spin: dir * (t * 2.1 + i * 0.9), pitch: 0.30 + 0.22 * Math.sin(a), lean: dir * -0.16 + 0.2 * Math.sin(a * 0.8 + i),
@@ -192,7 +217,7 @@ const gems = createStage({
 
 const hedgeFX: AestheticFX = {
   key: 'hedge',
-  init(root) { ring.init(root); gems.init(root); },
+  init(root) { luck = Math.random() * 100; ring.init(root); gems.init(root); },
   destroy() { gems.destroy(); ring.destroy(); },
 };
 export default hedgeFX;

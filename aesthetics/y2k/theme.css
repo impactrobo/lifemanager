@@ -177,28 +177,42 @@
   box-shadow: var(--y2k-bevel), var(--y2k-rim);
 }
 /* ---- REAL CHROME: the cards reflect a room ----
-   Every layer is placed from --y2k-ry, the card's height on screen, which fx.ts keeps up to date, so
-   scrolling slides the reflection across the metal. Top to bottom:
-     0. the bar of light that runs down the whole screen now and then (--y2k-bar-y, also fx.ts)
-     1. a glare streak with an oil-slick fringe, moving faster than the room behind it
-     2. a pale veil, which is what keeps dark text readable — inside the rim only
-     3. chrome.webp, the room. The rim shows it bare, so the edges are full-contrast mirror.
+   The metal itself is a still: a pale veil (which is what keeps dark text readable) over chrome.webp,
+   with the rim left bare so the edges are full-contrast mirror. Over it lies one glare layer,
+   glare.webp, which fx.ts slides across as the card moves up the screen (--y2k-p, 0 to 1).
+   Only ever move the glare, and only with transform: anything that repaints a card while the page
+   scrolls makes it flicker on an iPhone. The glare never leaves its card, so nothing needs clipping.
    Tune the shine with --y2k-veil: less of it is shinier and harder to read. */
-@property --y2k-bar-y { syntax: '<length>'; inherits: false; initial-value: -2000px; }
-@property --y2k-ry { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --y2k-p { syntax: '<number>'; inherits: false; initial-value: 0.5; }
 [data-aesthetic="y2k"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip) {
   --y2k-veil: rgba(226, 233, 242, 0.60);
   --y2k-rim-w: 2px;
   border: var(--y2k-rim-w) solid transparent;
   background:
-    linear-gradient(160.7deg, rgba(255,255,255,0) 22%, rgba(120,226,255,0.38) 38%, rgba(255,255,255,0.95) 47%, #ffffff 53%, rgba(244,150,255,0.36) 62%, rgba(255,255,255,0) 78%)
-      0 var(--y2k-bar-y, -2000px) / 100% 300px no-repeat padding-box,
-    linear-gradient(112deg, rgba(255,255,255,0) 42%, rgba(120,226,255,0.22) 47%, rgba(255,255,255,0.9) 49.5%, rgba(255,255,255,0.9) 51%, rgba(244,150,255,0.20) 53.5%, rgba(255,255,255,0) 58%)
-      0 calc(var(--y2k-ry, 0px) * -2.6) / 100% 900px padding-box,
     linear-gradient(var(--y2k-veil), var(--y2k-veil)) padding-box,
-    url('chrome.webp') 0 calc(var(--y2k-ry, 0px) * -1.5) / 480px 960px padding-box,
-    url('chrome.webp') 200px calc(var(--y2k-ry, 0px) * -2.2) / 480px 480px border-box;
+    url('chrome.webp') 0 0 / 480px 960px padding-box,
+    url('chrome.webp') 200px 0 / 480px 480px border-box;
   box-shadow: inset 0 0 0 1px rgba(20, 28, 40, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.75), 0 6px 16px rgba(0, 0, 0, 0.6);
+  isolation: isolate;
+}
+/* Neighbours shouldn't all reflect the same thing. */
+[data-aesthetic="y2k"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip):nth-child(even) { background-position: 0 0, 160px 330px, 40px 190px; }
+:where([data-aesthetic="y2k"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip)) { position: relative; }
+[data-aesthetic="y2k"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .superset-group, .modal-box, .aesthetic-card, .log-chip)::after {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 46%; z-index: -1;
+  pointer-events: none;
+  background: url('glare.webp') 0 0 / 100% 100% no-repeat;
+  --y2k-p: inherit;
+  transform: translate3d(calc((1 - var(--y2k-p)) * 117%), 0, 0);
+}
+/* Each card is its own layer now, so one holding an open pop-up has to go above the next card. */
+[data-aesthetic="y2k"] :is(.panel, .entry-card):has(.entry-ac) { z-index: 3; }
+/* The bar of light that runs down the screen now and then, in step with the one on the metal. */
+.y2k-light-bar {
+  position: fixed; left: 0; right: 0; top: -110px; height: 220px; z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(120,226,255,0) 0%, rgba(120,226,255,0.16) 28%, rgba(255,255,255,0.50) 47%, rgba(255,255,255,0.50) 53%, rgba(244,150,255,0.16) 72%, rgba(244,150,255,0) 100%);
+  will-change: transform;
 }
 [data-aesthetic="y2k"] :is(.panel, .modal-box) { --y2k-rim-w: 4px; }
 /* The mirror rim replaces the border colour, so a card whose border MEANS something glows instead. */

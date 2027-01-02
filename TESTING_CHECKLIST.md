@@ -1268,3 +1268,5 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Hedge ring and Runic sword: they turn smoothly, scrolling stays smooth, and they come back after the app has been in the background a while
 - [ ] Hedge gems: a few seconds after choosing Hedge they cross the top smoothly, then again about every 24 seconds
 - [ ] Y2K Chrome: scrolling stays smooth (its metal fills the screen, so it's the heaviest theme), card reflections slide as you scroll, and text is readable over them
+- [ ] Y2K Chrome: cards no longer flicker while scrolling, slow or fast
+- [ ] Frutiger Aero: scrolling stays smooth with the water, bubbles and fish running, and the water sloshes when you scroll
