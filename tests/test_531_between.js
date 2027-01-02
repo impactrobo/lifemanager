@@ -24,7 +24,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
 
   // ---- 1 ----
   await page.evaluate(() => openWorkoutProgram(null)); await settle(page);
-  await click('5/3/1 TEMPLATES');
+  await click('+ NEW'); await click('5/3/1');
   await field('Leader').selectOption('prep'); await settle(page);
   await field('Anchor cycles').selectOption('0'); await settle(page);
   eq(await field('Anchor').count(), 0, 'no anchor to pick');

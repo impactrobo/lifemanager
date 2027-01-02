@@ -54,37 +54,6 @@ function updateLandmark(muscle, field, val) {
   STATE.muscleLandmarks[muscle][field] = n;
   saveState(); render();
 }
-// ---------------- EXERCISE LIBRARY (Builder -> Workouts -> Exercises) ----------------
-//
-// One record per movement, and the only place a movement is fully described: what it trains, what
-// you've tested it at, and the setup notes that persist across phases.
-//
-// This replaces the MAXES screen, which was six fixed buckets -- Squat, Bench, Deadlift, OHP, Back,
-// Bonus -- each holding four tier records. That shape came from the spreadsheet the app grew out of
-// and it forced every movement to either BE one of six things or masquerade as one: a Front Squat
-// had to be filed under "Squat", and a Leg Press tracked as a Squat T2 lived as free text in a
-// field called `exerciseName`. Now a Front Squat is a Front Squat, with its own max.
-//
-// The list shows what you've actually tested, not the whole library -- a few hundred lifts with a
-// dash where a number should be is a worse screen than a short one. Adding a max is how a lift
-// arrives here.
-function renderTMSetup() {
-  const tested = liftsWithMaxes();
-  return `
-    ${renderRoundingPanel()}
-    ${renderNewExerciseBlock()}
-    <div class="row" style="margin:20px 0 8px;">
-      <div class="subtle-label" style="margin-bottom:0;">TRAINING MAXES</div>
-      <button class="btn btn-sm" onclick="openLiftMaxPicker()">+ ADD A MAX</button>
-    </div>
-    ${renderMissingMaxesAlert()}
-    ${UI.liftMaxPickerOpen ? renderLiftMaxPicker() : ''}
-    ${tested.length
-      ? renderLiftMaxControls(tested) + renderLiftMaxGroups()
-      : emptyState('No training maxes yet. Add one to record what you tested — T1 and T2 slots in the Workout Builder then read it.')}
-    ${renderTm531List()}
-    ${renderMyExercises()}`;
-}
 
 // ---- Lifts a workout needs a max for (2026-12-06) ----
 //
@@ -128,14 +97,8 @@ function renderMissingMaxesAlert() {
 // A group filter that would hide that card is cleared first.
 function addMissingLiftMax(liftId, scheme) {
   ensureLiftMax(liftId, scheme);
-  VIEW.tmFilter = null;
-  UI.liftMaxPickerOpen = false;
   saveState();
-  render();
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const card = document.getElementById('liftmax-' + liftId);
-    if (card) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }));
+  openExercise(liftId);
 }
 
 // ---- Creating an exercise HERE (2026-10-18) ----
@@ -152,7 +115,6 @@ function addMissingLiftMax(liftId, scheme) {
 // so something you made is visible whether or not it has been tested.
 function openNewExercise(prefill) {
   UI.newExercise = { name: String(prefill || ''), muscle: MUSCLE_GROUPS[0] };
-  UI.liftMaxPickerOpen = false;
   render();
 }
 function closeNewExercise() { UI.newExercise = null; render(); }
@@ -185,17 +147,13 @@ function createExerciseHere() {
   if (!lift) return;
   UI.newExercise = null;
   saveState();
-  showToast(`Added “${lift.name}” — it's in every workout's lift picker now`);
-  render();
+  showToast(`Added “${lift.name}”`);
+  VIEW.exQuery = '';
+  openExercise(lift.id);
 }
 function renderNewExerciseBlock() {
   const ne = UI.newExercise;
-  if (!ne) {
-    return `<div class="row" style="margin:20px 0 8px;">
-      <div class="subtle-label" style="margin-bottom:0;">EXERCISES</div>
-      <button class="btn btn-sm btn-primary" onclick="openNewExercise()">+ NEW EXERCISE</button>
-    </div>`;
-  }
+  if (!ne) return '';
   return `<div class="subtle-label" style="margin:20px 0 8px;">NEW EXERCISE</div>
     <div class="panel new-ex">
       <div class="new-ex-hint">Lead with the equipment — <b>Barbell</b> Bench Press, not Bench Press.
@@ -217,21 +175,6 @@ function renderNewExerciseBlock() {
         <button class="btn btn-sm btn-primary" style="flex:1;" onclick="createExerciseHere()">ADD EXERCISE</button>
       </div>
     </div>`;
-}
-// Exercises you made that have no max yet. Without this list a new exercise vanished the moment it
-// was created, because everything above shows only what has been TESTED -- and "I added it, where
-// did it go?" is worse than any amount of explanation. Tested ones are already listed above, so they
-// are not repeated here.
-function renderMyExercises() {
-  const mine = (Array.isArray(STATE.lifts) ? STATE.lifts : []).filter(l => !liftHasMax(l.id));
-  if (!mine.length) return '';
-  return `<div class="subtle-label" style="margin:22px 0 8px;">MY EXERCISES <span style="font-weight:400; color:var(--text-faint);">&middot; no max yet</span></div>
-    <div class="stack">${mine.map(l => `
-      <div class="panel my-ex-row">
-        <div class="my-ex-name">${escapeHtml(l.name)}${l.muscle ? ` <span>${escapeHtml(l.muscle)}</span>` : ''}</div>
-        <button class="btn btn-sm btn-ghost" onclick="startLiftMax('${l.id}')">+ MAX</button>
-      </div>`).join('')}</div>
-    <div class="new-ex-note" style="margin-top:6px;">Pick these from any workout's exercise slot. A max is only needed for T1/T2 slots.</div>`;
 }
 
 // ---- Grouping and filtering the list ----
@@ -268,15 +211,15 @@ function setTmGroupBy(dim) {
 // -- putting one inside an inline `onclick="setTmFilter('...')"` means an apostrophe in a custom
 // muscle silently breaks the handler. The index is always a number, and both the chips and this
 // resolve it against the same unfiltered grouping, so they cannot drift.
-function tmGroups() { return groupLiftsBy(liftsWithMaxes(), tmGroupBy()); }
+function tmGroups() { return groupLiftsBy(exerciseListLifts(), tmGroupBy()); }
 function setTmFilterAt(i) {
   const g = tmGroups()[i];
   if (!g) return;
   VIEW.tmFilter = (VIEW.tmFilter === g.key) ? null : g.key;   // tapping the lit chip clears it
   render();
 }
-function renderLiftMaxControls(tested) {
-  if (tested.length < 2) return '';
+function renderLiftGroupControls(lifts) {
+  if (lifts.length < 2) return '';
   const dim = tmGroupBy();
   const groups = tmGroups();
   const picker = `<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
@@ -303,7 +246,7 @@ function renderLiftMaxControls(tested) {
     }).join('')}
   </div>`;
 }
-function renderLiftMaxGroups() {
+function renderLiftGroups(rows) {
   let groups = tmGroups();
   // A filter naming a group that no longer exists (the last lift in it was removed) shows
   // everything rather than an empty screen with a lit chip explaining nothing.
@@ -314,55 +257,9 @@ function renderLiftMaxGroups() {
   const heads = groups.length > 1;
   return groups.map(g => `
     ${heads && g.label ? `<div class="subtle-label" style="margin:16px 0 8px;${g.color ? ` color:${g.color};` : ''}">${escapeHtml(g.label)}</div>` : ''}
-    <div class="stack">${g.lifts.map(renderLiftMaxCard).join('')}</div>`).join('');
+    ${rows(g.lifts)}`).join('');
 }
 
-// Picking a lift to test. Filtered to lifts that don't already have one, so the list shrinks as you
-// work rather than offering you the same movement twice.
-function openLiftMaxPicker() { UI.liftMaxPickerOpen = true; VIEW.liftMaxQuery = ''; render(); }
-function closeLiftMaxPicker() { UI.liftMaxPickerOpen = false; render(); }
-// Patch the RESULTS ONLY -- never render() from a keystroke. render() replaces #app's innerHTML
-// wholesale, which destroys the very input being typed into and takes the caret with it; on a phone
-// that also dismisses the keyboard, so each letter has to be preceded by tapping the field again.
-// Reported 2026-09-18 ("every letter entered de-focuses the input"). Same fix and same reason as
-// setLinkPickerQuery, setHubPickerQuery, setIngPickQuery and onEntrySearchInput.
-function setLiftMaxQuery(q) {
-  VIEW.liftMaxQuery = q;
-  const box = document.getElementById('liftMaxResults');
-  if (box) box.innerHTML = liftMaxResultsHtml();
-}
-function liftMaxResultsHtml() {
-  const q = (VIEW.liftMaxQuery || '').trim().toLowerCase();
-  const matches = allLifts()
-    .filter(l => !liftHasMax(l.id))
-    .filter(l => !q || l.name.toLowerCase().includes(q) || (l.short || '').toLowerCase().includes(q))
-    .slice(0, 40);
-  // Not a dead end any more: it used to send you to the Workout Builder to create the exercise.
-  if (!matches.length) {
-    const q0 = (VIEW.liftMaxQuery || '').trim();
-    return `<div style="font-size:11px; color:var(--text-faint); margin-bottom:6px;">No match.</div>
-      <button class="btn btn-sm btn-block" onclick="openNewExercise(${jsArg(q0)})">+ CREATE ${q0 ? '“' + escapeHtml(q0) + '”' : 'A NEW EXERCISE'}</button>`;
-  }
-  return matches.map(l => `
-    <button class="btn btn-sm btn-block" style="text-align:left;" onclick="startLiftMax('${l.id}')">
-      ${escapeHtml(l.name)}${l.muscle ? ` <span style="color:var(--text-faint); font-size:10px;">${escapeHtml(l.muscle)}</span>` : ''}
-    </button>`).join('');
-}
-function renderLiftMaxPicker() {
-  return `<div class="panel" style="margin-bottom:12px;">
-    <input type="text" placeholder="Search lifts…" value="${escapeHtml(VIEW.liftMaxQuery || '')}"
-           oninput="setLiftMaxQuery(this.value)" style="margin-bottom:8px;">
-    <div id="liftMaxResults" class="stack" style="max-height:260px; overflow-y:auto;">${liftMaxResultsHtml()}</div>
-    <button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="closeLiftMaxPicker()">CANCEL</button>
-  </div>`;
-}
-// Brings a lift onto the screen by creating its T1 record. T2 is added separately -- most lifts
-// only ever need one of the two, and an empty second block on every card is noise.
-function startLiftMax(liftId) {
-  ensureLiftMax(liftId, 't1');
-  UI.liftMaxPickerOpen = false;
-  saveState(); render();
-}
 function addLiftMaxScheme(liftId, tierKey) { ensureLiftMax(liftId, tierKey); saveState(); render(); }
 function removeLiftMaxScheme(liftId, tierKey) {
   const scheme = liftSchemeOf(tierKey);
@@ -375,34 +272,6 @@ function removeLiftMaxScheme(liftId, tierKey) {
   });
 }
 
-function renderLiftMaxCard(lift) {
-  const lu = muscleLU(lift.muscle);
-  const entry = liftMaxes()[lift.id] || {};
-  return `<div class="panel" id="liftmax-${lift.id}">
-    <div class="row" style="margin-bottom:10px;">
-      <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-        ${lift.muscle ? `<div style="width:12px; height:12px; border-radius:50%; background:${muscleColor(lift.muscle)}; border:1px solid rgba(0,0,0,0.2); flex-shrink:0;"></div>` : ''}
-        <span style="font-family:var(--font-head); font-size:17px; font-weight:700;">${escapeHtml(lift.name)}</span>
-      </div>
-      ${lu && tmGroupBy() !== 'lu'
-        // Derived from the muscle rather than a flag you set beside it -- the two could disagree
-        // when both were stored, and only one of them is a fact about the movement.
-        //
-        // Hidden while the list is GROUPED by upper/lower: the heading above the card already says
-        // it, and repeating it on every card in the group is the label doing no work.
-        ? `<span class="pill pill-${lu === 'lower' ? 'lower' : 'upper'}">${lu.toUpperCase()}${lu === 'core' ? '' : ' BODY'}</span>`
-        : ''}
-    </div>
-    ${renderLiftNicknameRow(lift.id)}
-    ${entry.t1 ? renderLiftMaxRow(lift, 't1') : ''}
-    ${entry.t2 ? renderLiftMaxRow(lift, 't2') : ''}
-    <div style="display:flex; gap:8px; margin-top:10px;">
-      ${!entry.t1 ? `<button class="btn btn-ghost btn-sm" onclick="addLiftMaxScheme('${lift.id}','t1')">+ T1 MAX</button>` : ''}
-      ${!entry.t2 ? `<button class="btn btn-ghost btn-sm" onclick="addLiftMaxScheme('${lift.id}','t2')">+ T2 MAX</button>` : ''}
-    </div>
-    ${renderCuesRow('lift:' + lift.id)}
-  </div>`;
-}
 
 // One tested result. T2a/T2b/T2c all read the T2 row -- they differ by their own intensity and rep
 // ladder, not by a separate number, which is why there are two rows here and not four.
@@ -467,80 +336,10 @@ function updateLiftMaxField(liftId, scheme, field, val) {
 const WEIGHTS_STYLES = ['P-Zero (GZCL)', 'Hypertrophy (RP Strength)', '5/3/1', 'Free Entry'];
 const CARDIO_STYLES = ['Time/Dist/Cal', 'Interval'];
 
+// One workout's page: what it is, its editor, and where it's used. The list and + NEW are in app-builder.js.
 function renderWorkoutBuilder() {
-  const list = workoutsByType(VIEW.builderType);
-  if (!VIEW.builderSelected[VIEW.builderType] || !list.find(w => w.id === VIEW.builderSelected[VIEW.builderType])) {
-    VIEW.builderSelected[VIEW.builderType] = list.length ? list[0].id : null;
-  }
-
-  // The selected button's icon is accent-on-accent unless it's recoloured: `.active` lets the
-  // `.unit-toggle button.active .ic` rule in styles.css paint it in the button's ink instead.
-  const typeBtn = (type, ic, label) => {
-    const on = VIEW.builderType === type;
-    return `<button class="${on ? 'active' : ''}" style="flex:1 1 45%; ${on ? 'background:var(--accent); color:#17181b;' : ''}" onclick="setBuilderType('${type}')"><span class="ic">${icon(ic)}</span>${label}</button>`;
-  };
-  const typeToggle = `
-    <div class="unit-toggle" style="margin-bottom:16px; width:100%; display:flex; flex-wrap:wrap; gap:6px;">
-      ${typeBtn('weights', 'exercise', 'STRENGTH')}
-      ${typeBtn('cardio', 'progress', 'CARDIO')}
-      ${typeBtn('mobility', 'mobility', 'MOBILITY')}
-      ${typeBtn('warmup', 'warmup', 'WARMUP')}
-    </div>`;
-
-  if (UI.builderPresetPickerOpen) return typeToggle + renderPresetPicker(VIEW.builderType);
-
-  if (UI.builderStylePickerOpen) {
-    const styles = VIEW.builderType === 'weights' ? WEIGHTS_STYLES : CARDIO_STYLES;
-    return typeToggle + `
-      <div class="panel">
-        <div class="subtle-label" style="margin-bottom:10px;">CHOOSE A STYLE</div>
-        <div class="stack">
-          ${styles.map(s => `<button class="btn btn-block" onclick="finishNewWorkout('${s}')">${escapeHtml(s)}</button>`).join('')}
-        </div>
-        <button class="btn btn-ghost btn-sm" style="margin-top:10px;" onclick="cancelNewWorkout()">CANCEL</button>
-      </div>`;
-  }
-
-  // Cardio gets two extra one-tap buttons to bulk-create a whole program's tagged weekly
-  // session set — see generateProgramWorkouts(). Safe to tap again later; it only tops up.
-  const generateButtons = VIEW.builderType === 'cardio' ? `
-    <div class="field-row" style="margin-bottom:14px;">
-      <button class="btn btn-sm" style="flex:1;" onclick="generateProgramWorkouts('C25K')">+ C25K SET</button>
-      <button class="btn btn-sm" style="flex:1;" onclick="generateProgramWorkouts('C2Triathlon')">+ C2TRIATHLON SET</button>
-    </div>` : '';
-
-  if (list.length === 0) {
-    return typeToggle + generateButtons + `
-      <div class="empty-state">
-        <div class="big">${icon('lock')}</div>
-        No ${WORKOUT_TYPE_LABELS[VIEW.builderType].toLowerCase()} workouts yet.
-      </div>
-      <div style="margin:14px 0 4px; text-align:center;">
-        <button class="btn btn-primary" onclick="startNewWorkout()">+ NEW WORKOUT</button>
-      </div>
-      ${presetsForType(VIEW.builderType).length ? `<div style="margin:8px 0 4px; display:flex;">${presetButton(VIEW.builderType)}</div>` : ''}`;
-  }
-
   const w = getWorkout(VIEW.builderSelected[VIEW.builderType]);
-  const header = `
-    <div>
-      ${typeToggle}
-      ${generateButtons}
-      <label class="field" style="margin-bottom:10px;">
-        <span class="lbl">${WORKOUT_TYPE_LABELS[VIEW.builderType]}</span>
-        <select onchange="setBuilderSelected(this.value)">
-          ${wpWorkoutOptions(list, w.id)}
-        </select>
-      </label>
-      <div class="field-row" style="margin-bottom:4px;">
-        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="startNewWorkout()">+ SAVE / NEW WORKOUT</button>
-        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="duplicateWorkout('${w.id}')">&#10697; DUPLICATE</button>
-        <button class="btn btn-ghost btn-sm" style="flex:1; color:var(--bad);" onclick="deleteWorkout('${w.id}')">&minus; DELETE WORKOUT</button>
-      </div>
-      ${renderWpUsedIn(w)}
-      ${presetsForType(VIEW.builderType).length ? `<div class="field-row" style="margin-bottom:4px;">${presetButton(VIEW.builderType)}</div>` : ''}
-    </div>`;
-
+  if (!w) return '';
   let editor;
   if (isFreeEntry(w)) editor = renderFreeEntryEditor(w);
   else if (w.t1) editor = renderWeightWorkoutEditor(w);
@@ -549,17 +348,12 @@ function renderWorkoutBuilder() {
   else if (isGzWorkout(w)) editor = renderGzEditor(w);
   else editor = renderRpWorkoutEditor(w); // Hypertrophy / Mobility / Warmup — all exercises[]-shaped
 
-  return header + editor;
-}
-function setBuilderType(type) {
-  VIEW.builderType = type;
-  UI.builderStylePickerOpen = false;
-  UI.builderPresetPickerOpen = false;
-  render();
-}
-function setBuilderSelected(id) {
-  VIEW.builderSelected[VIEW.builderType] = id;
-  render();
+  return `${renderWpUsedIn(w)}${editor}
+    ${renderLinkChips('workout', w.id)}
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+      <button class="btn btn-sm" onclick="duplicateWorkout('${w.id}')">&#10697; DUPLICATE</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteWorkout('${w.id}')">DELETE WORKOUT</button>
+    </div>`;
 }
 // "+ NEW WORKOUT" -- weights/cardio need a style choice first (it fixes the workout's shape for
 // good, see createWorkout()); mobility/warmup have only one shape, so they're created immediately.
@@ -603,28 +397,8 @@ function duplicateWorkout(id) {
   return w;
 }
 
-function startNewWorkout() {
-  if (VIEW.builderType === 'weights' || VIEW.builderType === 'cardio') {
-    UI.builderStylePickerOpen = true;
-    render();
-    return;
-  }
-  const w = createWorkout(VIEW.builderType, null);
-  VIEW.builderSelected[VIEW.builderType] = w.id;
-  saveState();
-  render();
-}
-function finishNewWorkout(style) {
-  const w = createWorkout(VIEW.builderType, style);
-  VIEW.builderSelected[VIEW.builderType] = w.id;
-  UI.builderStylePickerOpen = false;
-  saveState();
-  render();
-}
-function cancelNewWorkout() {
-  UI.builderStylePickerOpen = false;
-  render();
-}
+// Lifting and cardio pick a style first: it fixes the workout's shape for good (see createWorkout()).
+function finishNewWorkout(style) { showNewWorkout(createWorkout(VIEW.builderType, style)); }
 // The labelled NAME box every workout editor opens with. Cardio had one; the others had a borderless
 // heading-styled input that didn't read as editable (asked for 2026-12-06: "only the Cardio workouts
 // have the distinct callout input for name"). Cardio keeps its own panel for the program-tag note.
@@ -682,53 +456,6 @@ function updateCardioField(id, field, val) {
   saveState(); render();
 }
 
-// ---------------- VIEW WORKOUTS (Setup -> Exercise -> View Workouts) ----------------
-function renderViewWorkouts() {
-  const types = ['weights','cardio','mobility','warmup'];
-  const byType = (from) => types.map(type => {
-    const list = workoutsByType(type).filter(w => from.includes(w));
-    if (!list.length) return '';
-    return `
-      <div class="subtle-label" style="margin:18px 0 8px;">${WORKOUT_TYPE_LABELS[type].toUpperCase()}</div>
-      <div class="stack">
-        ${list.map(renderWorkoutCard).join('')}
-      </div>`;
-  }).join('');
-  const sections = renderWpFolders(byType) || byType(STATE.workouts);
-  return `
-    <div class="row" style="margin:18px 0 0;">
-      <div class="subtle-label" style="margin-bottom:0;">ALL WORKOUTS</div>
-      <button class="btn btn-sm btn-primary" onclick="setSetupSubtab('builder')">GO TO BUILDER</button>
-    </div>
-    ${STATE.workouts.length ? sections : emptyState('No workouts saved yet — build one in Workout Builder.')}
-  `;
-}
-function renderWorkoutCard(w) {
-  let summary;
-  if (isFreeEntry(w)) {
-    const n = enabledTierKeys(w).length;
-    summary = `Free Entry &middot; ${n} exercise${n===1?'':'s'}`;
-  } else if (w.t1) {
-    const n = enabledTierKeys(w).length;
-    summary = `${escapeHtml(w.style || 'P-Zero (GZCL)')} &middot; ${n} tier${n===1?'':'s'} assigned`;
-  } else if (w.type === 'cardio') {
-    summary = `${escapeHtml(w.style || 'Time/Dist/Cal')}${w.programTag ? ' &middot; ' + escapeHtml(w.programTag) : ''}`;
-  } else if (is531Workout(w)) {
-    summary = `5/3/1 &middot; ${escapeHtml(mains531(w).map(e => e.name).filter(Boolean).join(' + ') || 'no lift picked')}`;
-  } else {
-    summary = `${w.exercises.length} exercise${w.exercises.length===1?'':'s'}`;
-  }
-  return `<div class="panel" ${entityAttr('workout', w.id)} onclick="editWorkout('${w.id}')" style="cursor:pointer;">
-    <div class="row" style="align-items:flex-start;">
-      <div>
-        <div style="font-size:14px; font-weight:700;">${escapeHtml(w.name)}</div>
-        <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">${summary}</div>
-      </div>
-      <button class="icon-btn" style="color:var(--bad); flex-shrink:0;" onclick="event.stopPropagation(); deleteWorkout('${w.id}')" title="Delete workout">${icon('close')}</button>
-    </div>
-    ${renderLinkChips('workout', w.id)}
-  </div>`;
-}
 function editWorkout(id) {
   const w = getWorkout(id);
   if (!w) return;
@@ -962,7 +689,7 @@ function renderPlanWorkoutEntry(day, entry) {
         ${stackMark()}<span style="font-size:14px; font-weight:700;">${escapeHtml(ses.name)}</span>
         <span style="font-size:10px; color:var(--text-faint); text-transform:uppercase;">Stack</span>
       </div>
-      <div class="phase-cal-note" style="margin-top:4px;">${names || 'No workouts in it yet \u2014 add some under Builder \u2192 Stacks.'}</div>
+      <div class="phase-cal-note" style="margin-top:4px;">${names || 'No workouts in it yet \u2014 add some under Builder \u2192 Programs.'}</div>
       <button class="btn btn-sm btn-ghost" style="margin-top:10px; color:var(--bad);" onclick="removePlanWorkoutSlot(${day},'${entry.id}')">&minus; REMOVE</button>
     </div>`;
   }

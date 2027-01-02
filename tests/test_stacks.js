@@ -38,7 +38,9 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     return { warm: warm.id, mob: mob.id, lift: lift.id, z2: z2.id };
   });
   await settle(page);
-  await page.getByRole('button', { name: '+ NEW STACK' }).click();
+  await page.getByRole('button', { name: '+ NEW', exact: true }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Stack', exact: true }).click();
   await settle(page);
   const sid = await page.evaluate(() => STATE.stacks[0] && STATE.stacks[0].id);
   check(!!sid && await page.evaluate(() => VIEW.stackEditId) === sid, 'NEW STACK creates one and opens it for editing', failures);

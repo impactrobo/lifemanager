@@ -166,12 +166,9 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     chips: [...document.querySelectorAll('.tag-pill-row .tag-pill')].map(b => b.textContent.trim()),
     lit: [...document.querySelectorAll('.tag-pill-row .tag-pill.active')].map(b => b.textContent.trim()),
     headings: [...document.querySelectorAll('.subtle-label')].map(e => e.textContent.trim())
-      .filter(t => t !== 'ROUNDING' && t !== 'TRAINING MAXES' && t !== 'GROUP BY'),
+      .filter(t => t !== 'ROUNDING' && t !== 'EXERCISES' && t !== 'MORE' && t !== 'GROUP BY'),
     cards: document.querySelectorAll('.panel .lift-note, .panel').length,
-    liftNames: [...document.querySelectorAll('.panel')].map(p => {
-      const n = p.querySelector('span[style*="font-head"], span[style*="var(--font-head)"]');
-      return n ? n.textContent.trim() : null;
-    }).filter(Boolean),
+    liftNames: [...document.querySelectorAll('.ex-rows .builder-row b')].map(n => n.textContent.trim()),
     picker: !!document.querySelector('select[onchange*="setTmGroupBy"]'),
     pickerValue: (document.querySelector('select[onchange*="setTmGroupBy"]') || {}).value,
   }));

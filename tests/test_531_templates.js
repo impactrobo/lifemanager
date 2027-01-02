@@ -28,7 +28,7 @@ const eq = (got, want, why) => {
 
   // ---- 1 ----
   await page.evaluate(() => openWorkoutProgram(null)); await settle(page);
-  await click('5/3/1 TEMPLATES'); await shot(1);
+  await click('+ NEW'); await click('5/3/1'); await shot(1);
   await click('CREATE');
   const plan = 'la-2-1 5spro bbb pr fsl';
   eq(await info(), ['Boring But Big', 11, 7, ['Squat|bb-back-squat', 'Bench|bb-bench', 'Deadlift|bb-deadlift', 'Press|bb-overhead-press'].map(x => 'Boring But Big: ' + x + '|' + plan)], 'BBB, 4 days');
@@ -36,7 +36,7 @@ const eq = (got, want, why) => {
   eq([await page.getByText('Needs a training max').count(), await page.getByText('No leader accessories yet').count(), await page.getByText('No anchor accessories yet').count()], [1, 1, 1], 'says what is missing');
 
   // ---- 2 ----
-  await click('5/3/1 TEMPLATES');
+  await click('‹ PROGRAMS'); await click('+ NEW'); await click('5/3/1');
   await field('Leader').selectOption('bbs'); await settle(page);
   await field('Anchor').selectOption('5s-fsl'); await settle(page);
   await field('Days a week').selectOption('3'); await settle(page);

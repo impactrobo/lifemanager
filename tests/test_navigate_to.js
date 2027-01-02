@@ -151,7 +151,7 @@ const SUBTAB_DESTINATIONS = {
     const html = {
       note: renderEntryCard(STATE.entries[0]),
       reminder: renderReminderCard(STATE.reminders[0]),
-      workout: renderWorkoutCard(STATE.workouts.find(w => w.id === 'w1')),
+      workout: trainingResultsHtml(),
       meal: renderMealCard(STATE.diet.meals[0]),
       habit: renderHabitSetupRow(STATE.life.habits[0]),
       charge: renderRecurringRow(STATE.budget.recurring[0]),

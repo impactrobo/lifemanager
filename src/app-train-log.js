@@ -16,7 +16,7 @@
 // MAXES (it exists solely to turn a training max into a loadable bar, so it belongs beside the
 // number it rounds). Each aspect went to where it's actually used rather than staying in a drawer
 // named after none of them.
-// Leads the MAXES pane (see renderExerciseSetup). Its own function rather than inline markup so the
+// Sits at the foot of BUILDER > EXERCISES (app-builder.js). Its own function rather than inline markup so the
 // label stays honest: it rounds TARGET weights, which only exist because a training max computed
 // them, and it follows the display unit rather than being a second place to choose one.
 function renderRoundingPanel() {
@@ -473,7 +473,7 @@ function renderRpWorkoutLog(workoutId) {
     : (reconcileExerciseOrder(workout), renderListLines(workout, cycle, log, rpOrder(workout, log.date || todayStr())));
   if (!blocks && workout.exercises.length && rpRestBar(cycle, workout)) blocks = '<div class="empty-state">Nothing to do here this week. Rest up.</div>';
   if (!blocks) {
-    blocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No exercises assigned to this slot yet.<br>Go to Builder &rarr; Workouts &rarr; Workout to configure it.</div>`;
+    blocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No exercises assigned to this slot yet.<br>Go to Builder &rarr; Programs to configure it.</div>`;
   }
 
   return `
@@ -769,7 +769,7 @@ function renderWorkoutLog(workoutId) {
   });
 
   if (!tierBlocks) {
-    tierBlocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No movements assigned to this slot yet.<br>Go to Builder &rarr; Workouts &rarr; Workout to configure it.</div>`;
+    tierBlocks = `<div class="empty-state"><div class="big">${icon('lock')}</div>No movements assigned to this slot yet.<br>Go to Builder &rarr; Programs to configure it.</div>`;
   }
 
   return `
@@ -1545,84 +1545,7 @@ function attachWorkoutLogHandlers(_workoutId) { /* using inline onclick/onchange
 function renderSetup() {
   return renderHomeSetup();
 }
-// Exercise's own Setup: PLAN / MAXES / BUILDER / VIEW WORKOUTS / PLANNER / GENERAL. Nothing here
-// applies outside Exercise — Rest Timer (the only thing GENERAL holds) is a training behavior,
-// and the rest of these subtabs configure the weights/cardio/mobility/warmup workouts themselves.
-// MAXES always shows both Training Maxes (per category) and Volume Landmarks (per muscle) now —
-// Workout Style is chosen per-workout in Builder, so a plan can freely mix P-Zero (GZCL) and
-// Hypertrophy-style workouts, and both kinds of target need somewhere to live.
-function renderExerciseSetup() {
-  let body = '';
-  // Rounding LEADS this pane. It exists only to turn a training max into a weight you can actually
-  // load on a bar, so every number below it is computed through it -- reading it first tells you
-  // what the targets underneath are rounded to, instead of leaving you to find that in a drawer.
-  // renderTMSetup() brings its own ROUNDING panel and heading -- it is the exercise library now,
-  // not six fixed category buckets, so "TRAINING MAXES BY CATEGORY" described a shape that no
-  // longer exists.
-  if (NAV.setupSubtab === 'tm') body = renderTMSetup();
-  else if (NAV.setupSubtab === 'builder') body = renderWorkoutBuilder();
-  else if (NAV.setupSubtab === 'viewWorkouts') body = renderViewWorkouts();
-  else if (NAV.setupSubtab === 'ladders') body = renderLaddersScreen();
-  else if (NAV.setupSubtab === 'stacks') body = renderStacksBuilder();
-  else if (NAV.setupSubtab === 'programs') body = renderWorkoutProgramsBuilder();
-  // Anything else -- 'general', 'plan', 'planner', 'lifts' -- is a retired subtab riding in on a saved nav
-  // snapshot, and lands on EXERCISES. GENERAL held the program cycle length, which rotations made
-  // meaningless; its other tenants (units, rounding, rest behaviour) had already moved to where
-  // each is used. A settings pane whose last setting governs nothing is not a settings pane.
-  else body = renderTMSetup();
 
-  // Three buttons. LINK NAMES is gone: it existed to reconcile free-text exercise names against the
-  // library, and nothing types free text any more -- every slot names a real lift. A nickname on
-  // the EXERCISES card covers the case it was really serving.
-  return `<div class="screen">
-    <div class="section-title">Builder</div>
-    ${subNav(`
-      <button class="${NAV.setupSubtab==='builder'?'active':''}" onclick="setSetupSubtab('builder')">WORKOUT</button>
-      <button class="${NAV.setupSubtab==='viewWorkouts'?'active':''}" onclick="setSetupSubtab('viewWorkouts')">ALL WORKOUTS</button>
-      <button class="${NAV.setupSubtab==='programs'?'active':''}" onclick="setSetupSubtab('programs')">PROGRAMS</button>
-      <button class="${NAV.setupSubtab==='stacks'?'active':''}" onclick="setSetupSubtab('stacks')">STACKS</button>
-      <button class="${NAV.setupSubtab==='tm'?'active':''}" onclick="setSetupSubtab('tm')">EXERCISES</button>
-      <button class="${NAV.setupSubtab==='ladders'?'active':''}" onclick="setSetupSubtab('ladders')">LADDERS</button>
-    `)}
-    ${body}
-  </div>`;
-}
-
-// BUILDER for the merged tab. Two PANELS rather than two tabs: building a workout and building a
-// meal are the same act on different material, and they were only ever separate screens because
-// they lived under separate tabs.
-//
-// Neither panel's own contents change -- each still renders its existing screen, with its existing
-// subnav and its own existing subtab state (setupSubtab / healthSetupSubtab). Only the switch above
-// them is new, which is why this merge costs no churn inside either one.
-function renderFitnessSetup() {
-  const panel = ['meals', 'supplements'].includes(NAV.setupPanel) ? NAV.setupPanel : 'workouts';
-  // A segmented toggle, not loose buttons -- the same `.unit-toggle` control LB/KG uses. Buttons
-  // sitting side by side read as independent actions; a segmented control reads as one choice with
-  // several positions, which is what this is. It also does the real work of the screen: it cuts how
-  // many subnav buttons you're choosing between at any moment.
-  //
-  // SUPPLEMENTS is a third POSITION here rather than a fourth tab inside DIET. It arrived as a tab
-  // beside the meal builder on the reasoning that defining a regimen is the same act as building a
-  // meal -- true, but it left DIET with four subnav buttons while this row had two, and a regimen
-  // isn't a kind of food. Promoting it balances both rows and says what it is.
-  const btn = (key, label) =>
-    `<button class="${panel === key ? 'active' : ''}" onclick="setSetupPanel('${key}')">${label}</button>`;
-  const switcher = `<div class="unit-toggle" style="margin:16px 0 4px; width:fit-content;">${btn('workouts', 'WORKOUT')}${btn('meals', 'DIET')}${btn('supplements', 'SUPPLEMENTS')}</div>`;
-  // Every inner renderer returns a complete `.screen` with its own title -- splice the switcher in
-  // just after that title rather than wrapping, so there's one header on the page, not two.
-  const inner = panel === 'meals' ? renderHealthSetup()
-              : panel === 'supplements' ? renderSupplementsPanel()
-              : renderExerciseSetup();
-  return inner.replace('</div>', '</div>' + switcher);
-}
-// The regimen with the screen chrome the other two panels bring themselves.
-function renderSupplementsPanel() {
-  return `<div class="screen">
-    <div class="section-title">Builder</div>
-    ${renderSupplements()}
-  </div>`;
-}
 function setSetupPanel(p) { NAV.setupPanel = p; render(); }
 // Home's own Setup: a full page (not a popup) for the app-wide Aesthetic/Accent Color choice, the
 // LB/KG units choice and the Data controls (backup export/import, full reset) — nothing

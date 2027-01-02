@@ -106,14 +106,14 @@ function check(cond, msg, failures) { if (!cond) failures.push(msg); }
     VIEW.builderType = 'mobility';
     openPresetPicker();
     const picker = renderPresetPicker('mobility');
-    closePresetPicker();
+    closeBuilderNew();
     const w = createWorkoutFromPreset('starting-stretching');
     NAV.fitnessSubtab = 'workouts';
     openWorkoutLog(w.id);
     render();
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     return {
-      pickerHasStarting: picker.includes('Starting Stretching') && picker.includes('ADD FROM A PRESET'),
+      pickerHasStarting: picker.includes('Starting Stretching'),
       pickerGroups: picker.includes('>MOBILITY<'),
       cueBlocks: document.querySelectorAll('.cues-row').length,
       holdButtons: document.querySelectorAll('.hold-btn').length,

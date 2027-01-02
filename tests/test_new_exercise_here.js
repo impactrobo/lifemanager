@@ -38,8 +38,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await page.evaluate(() => { STATE.lifts = []; saveState(); });
   await go(); await settle(page);
   const hasButton = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('#app button')).some(b => /\+ NEW EXERCISE/.test(b.textContent)));
-  if (!hasButton) throw new Error('BUILDER -> EXERCISES must offer + NEW EXERCISE');
+    Array.from(document.querySelectorAll('#app button')).some(b => /^\+ NEW$/.test(b.textContent)));
+  if (!hasButton) throw new Error('BUILDER -> EXERCISES must offer + NEW');
   await page.evaluate(() => openNewExercise()); await settle(page);
   if (!(await page.$('#newExerciseName'))) throw new Error('...which opens a form on this screen');
 
@@ -67,26 +67,29 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await settle(page);
   const made = await page.evaluate(() => {
     const l = (STATE.lifts || []).find(x => x.name === 'Landmine Press');
+    const opened = VIEW.exerciseId === (l && l.id);
+    openBuilderSection('exercises'); _doRender();
     return {
-      lift: l ? { name: l.name, muscle: l.muscle } : null,
+      opened, lift: l ? { name: l.name, muscle: l.muscle } : null,
       formClosed: !document.getElementById('newExerciseName'),
-      listed: Array.from(document.querySelectorAll('.my-ex-row')).map(r => r.textContent.replace(/\s+/g, ' ').trim()),
+      listed: Array.from(document.querySelectorAll('.ex-rows .builder-row')).map(r => r.textContent.replace(/\s+/g, ' ').trim()),
     };
   });
   console.log('1/4. made:', JSON.stringify(made));
   if (!made.lift || made.lift.muscle !== 'F Delts') throw new Error('the exercise must be created with its muscle');
+  if (!made.opened) throw new Error('...and opens it');
   if (!made.formClosed) throw new Error('...and the form closes');
   if (!made.listed.some(t => /Landmine Press/.test(t))) {
     throw new Error('a new exercise must be VISIBLE here even with no max — otherwise it vanishes on creation');
   }
 
   // Once it has a max it moves up to TRAINING MAXES and is not listed twice.
-  await page.evaluate(() => { startLiftMax(STATE.lifts.find(x => x.name === 'Landmine Press').id); });
+  await page.evaluate(() => { addMissingLiftMax(STATE.lifts.find(x => x.name === 'Landmine Press').id, 't1'); openBuilderSection('exercises'); });
   await settle(page);
   const moved = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('.my-ex-row')).some(r => /Landmine Press/.test(r.textContent)));
-  if (moved) throw new Error('a lift with a max is listed under TRAINING MAXES, not repeated in MY EXERCISES');
-  console.log('4. new exercises are listed until they get a max');
+    Array.from(document.querySelectorAll('.ex-rows .builder-row')).filter(r => /Landmine Press/.test(r.textContent)).length);
+  if (moved !== 1) throw new Error('a lift with a max is still listed once, got ' + moved);
+  console.log('4. listed once, with or without a max');
 
   // ---- 5. Offered in a workout slot's picker ----
   const inPicker = await page.evaluate(() => {
@@ -98,8 +101,8 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
   // ---- 6. The max picker's dead end is gone ----
   const dead = await page.evaluate(() => {
-    VIEW.liftMaxQuery = 'zzzz nothing like this';
-    return liftMaxResultsHtml();
+    VIEW.exQuery = 'zzzz nothing like this';
+    return exerciseResultsHtml();
   });
   if (/Workout Builder first/.test(dead)) throw new Error('"no match" must not send you to another screen any more');
   if (!/openNewExercise/.test(dead)) throw new Error('...it offers to create the exercise right here');

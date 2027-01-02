@@ -4302,3 +4302,38 @@ button.day-total { min-height: 32px; cursor: pointer; }
 .meal-sum { margin: 12px 0; font-size: 12px; color: var(--text-dim); }
 .meal-sum b { margin-right: 6px; font-size: 14px; color: var(--text); }
 .meal-keep { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; }
+
+/* ---------- Builder (app-builder.js, app-meal-plans.js) ---------- */
+.builder-nav { display: flex; gap: 10px; margin: 14px 0 6px; }
+.builder-nav > div { flex: 1 1 auto; min-width: 0; }
+.builder-nav .subtle-label { display: block; margin-bottom: 5px; }
+.builder-nav .unit-toggle { display: flex; }
+.builder-nav .unit-toggle button { flex: 1; min-height: 40px; padding: 4px 3px; font-size: 11px; white-space: nowrap; }
+.builder-head { margin: 18px 0 10px; }
+.builder-back { margin: 0 0 12px -6px; min-height: 40px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.builder-search { margin-bottom: 8px; }
+.builder-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 12px; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.builder-row > b { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.builder-row > b em { font-weight: 400; font-style: normal; font-size: 11px; color: var(--text-dim); }
+.builder-row > span { flex: none; max-width: 46%; font-size: 11px; color: var(--text-dim); text-align: right; }
+.builder-row > i, .builder-title > i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.stack > .builder-row, .stack > .stack-card { margin: 0; }
+.stack:has(> .builder-row), .stack:has(> .stack-card) { gap: 8px; }
+#trainingResults { margin-top: 12px; }
+.plan-opts { display: flex; }
+.plan-opts button { flex: 1; min-height: 38px; }
+.ex-scope { display: flex; margin: 4px 0 12px; }
+.ex-scope button { flex: 1; min-height: 36px; }
+.builder-card-top { display: flex; align-items: baseline; gap: 10px; }
+.builder-card-top > b { flex: 1; min-width: 0; font-size: 14px; }
+.builder-card-top > span { flex: none; font-size: 11px; color: var(--text-dim); }
+.builder-new { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.builder-title { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; font-size: 19px; }
+.ex-stats { margin-bottom: 16px; }
+.ex-stats .row { padding: 3px 0; font-size: 13px; }
+.ex-stats small { font-size: 11px; color: var(--text-dim); }
+.ex-recent + .ex-recent { margin-top: 10px; }
+.ex-recent { font-size: 13px; line-height: 1.5; }
+.plan-tag { flex: none; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; font-size: 10px; font-style: normal; font-weight: 700; letter-spacing: 0.05em; color: var(--text-dim); }
+.plan-glance { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px; font-size: 12px; }
+.plan-glance span { color: var(--text-dim); }

@@ -2,7 +2,7 @@
 //
 // A Program is which workouts fall on which day of a loop: "5/3/1 BBB" = Day 1 Squat + Light Cardio,
 // Day 2 rest, Day 3 Bench... Everything on a day belongs together and lands together in every run.
-// Built in BUILDER > PROGRAMS; BUILDER > ALL WORKOUTS uses them as folders.
+// Built in BUILDER > PROGRAMS (the list is app-builder.js); a program's workouts show only inside it.
 //
 // STATE.workoutPrograms: [{ id, name, weeks, days: [[{ id, kind: 'workout' | 'stack', refId }]], createdAt }]
 //   weeks: how long a run lasts; null = no set end.
@@ -151,6 +151,7 @@ function moveWpDay(id, d, delta) {
   saveState(); render();
 }
 function addWpItem(id, d, value) {
+  if (value === 'new') { if (wpUnlocked(workoutProgramById(id))) openBuilderNew({ programId: id, day: d }); return; }
   const p = workoutProgramById(id), sep = String(value || '').indexOf(':');
   if (!p || !p.days[d] || sep < 1) { render(); return; }
   if (!wpUnlocked(p)) return;
@@ -211,7 +212,7 @@ function renderWpDay(p, day, d) {
           ${renderWhen531(p, d, e, w, locked)}
           ${locked ? '' : `<button class="icon-btn" onclick="removeWpItem('${p.id}',${d},'${e.id}')" aria-label="Take ${name} off Day ${d + 1}">${icon('close')}</button>`}</div>`; }).join('')}
       ${locked ? '' : `<select aria-label="Add to Day ${d + 1}" onchange="addWpItem('${p.id}',${d},this.value)">
-        <option value="">${day.length ? '+ Add another to this day' : '+ Add a workout'}</option>${wpItemOptions()}
+        <option value="">${day.length ? '+ Add another to this day' : '+ Add a workout'}</option><option value="new">New workout…</option>${wpItemOptions()}
       </select>`}
     </div>`;
 }
@@ -226,87 +227,31 @@ function renderWpDays(p) {
       ${open ? days.map((day, d) => renderWpDay(p, day, k * 7 + d)).join('') : ''}</div>`;
   }).join('');
 }
-function renderWorkoutProgramsBuilder() {
-  const cards = allWorkoutPrograms().map(p => {
-    if (VIEW.wpEditId !== p.id) {
-      return `<button class="panel stack-card" aria-expanded="false" onclick="toggleWpEdit('${p.id}')">
-        <div style="font-weight:700;">${escapeHtml(p.name)}</div>
-        ${wpRunNote(p) ? `<div class="run-note">${wpRunNote(p)}</div>` : ''}<div class="phase-cal-note" style="margin-top:4px;">${wpSummary(p)}</div>
-        <div class="phase-cal-note" style="margin-top:2px;">${wpWorkouts(p).map(w => escapeHtml(w.name)).join(', ') || 'No workouts yet'}</div>
-      </button>`;
-    }
-    return `<div class="panel stack-card stack-card-open">
-      ${renderRunBox(p)}
-      <div class="field-row">
-        <label class="field" style="flex:2;"><span class="lbl">Program name</span>
-          <input type="text" value="${escapeHtml(p.name)}" onchange="updateWorkoutProgram('${p.id}','name',this.value)"></label>
-        <label class="field" style="flex:1;"><span class="lbl">${p.rp ? 'Weeks per block' : 'Weeks'}</span>
-          ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
-      </div>
-      ${guideProgram(p)}
-      ${renderNeedsGz(p)}
-      ${wpMain531(p) && !p.rp ? renderNeeds531(p) : renderRpSettings(p)}
-      <div class="phase-cal-note" style="margin-bottom:8px;">${wpSummary(p)}. Workouts on the same day always come round together.${wpLocked(p) ? ' It\u2019s been run, so the days are fixed. DUPLICATE it to change them.' : ''}</div>
-      ${renderWpDays(p)}
-      ${p.days.length < WP_DAYS_MAX && !wpLocked(p) ? `<button class="btn btn-ghost btn-sm" onclick="addWpDay('${p.id}')">+ ADD DAY</button>` : ''}
-      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;">
-        <button class="btn btn-sm" onclick="toggleWpEdit('${p.id}')">DONE</button>
-        <button class="btn btn-sm" onclick="duplicateWorkoutProgram('${p.id}')">&#10697; DUPLICATE</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteWorkoutProgram('${p.id}')">DELETE PROGRAM</button>
-      </div>
-    </div>`;
-  }).join('');
-  return `<div style="margin-top:14px;">
-    <div class="phase-cal-note" style="margin-bottom:10px;">A program is a set of workouts and the days they fall on, saved together so you can repeat it. DUPLICATE copies the workouts too, so you can experiment safely.</div>
-    <div class="stack">${cards}</div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-      <button class="btn btn-primary" onclick="createWorkoutProgram()">+ NEW PROGRAM</button>
-      ${wpDaysFromPlan() ? '<button class="btn" onclick="saveCurrentPlanAsProgram()">SAVE MY CURRENT PLAN</button>' : ''}
-      <button class="btn" onclick="openTemplates531()">5/3/1 TEMPLATES</button>
-      <button class="btn" onclick="openTemplatesGz()">GZCL PROGRAMS</button>
-      <button class="btn" onclick="createRunPlan('C25K')">COUCH TO 5K</button>
-      <button class="btn" onclick="createRunPlan('C2Triathlon')">COUCH TO TRIATHLON</button>
+function renderProgramPage(p) {
+  return `<div class="panel stack-card stack-card-open">
+    ${renderRunBox(p)}
+    <div class="field-row">
+      <label class="field" style="flex:2;"><span class="lbl">Program name</span>
+        <input type="text" value="${escapeHtml(p.name)}" onchange="updateWorkoutProgram('${p.id}','name',this.value)"></label>
+      <label class="field" style="flex:1;"><span class="lbl">${p.rp ? 'Weeks per block' : 'Weeks'}</span>
+        ${p.rp ? rpWeeksSelect(p.weeks, `updateWorkoutProgram('${p.id}','weeks',this.value)`) : `<input type="number" inputmode="numeric" min="1" max="${WP_WEEKS_MAX}" step="1" placeholder="Ongoing" value="${p.weeks || ''}" onchange="updateWorkoutProgram('${p.id}','weeks',this.value)">`}</label>
     </div>
-    ${renderTemplates531()}${renderTemplatesGz()}
+    ${guideProgram(p)}
+    ${renderNeedsGz(p)}
+    ${wpMain531(p) && !p.rp ? renderNeeds531(p) : renderRpSettings(p)}
+    <div class="phase-cal-note" style="margin-bottom:8px;">${wpSummary(p)}. Workouts on the same day always come round together.${wpLocked(p) ? ' It\u2019s been run, so the days are fixed. DUPLICATE it to change them.' : ''}</div>
+    ${renderWpDays(p)}
+    ${p.days.length < WP_DAYS_MAX && !wpLocked(p) ? `<button class="btn btn-ghost btn-sm" onclick="addWpDay('${p.id}')">+ ADD DAY</button>` : ''}
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;">
+      <button class="btn btn-sm" onclick="duplicateWorkoutProgram('${p.id}')">&#10697; DUPLICATE</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteWorkoutProgram('${p.id}')">DELETE PROGRAM</button>
+    </div>
   </div>`;
 }
 
-// ---- Folders in BUILDER > ALL WORKOUTS, and the workout picker ----
-function toggleWpFolder(id) { if (!VIEW.wpFoldersOpen.delete(id)) VIEW.wpFoldersOpen.add(id); render(); }
-function renderWpFolder(id, name, list, body) {
-  const open = VIEW.wpFoldersOpen.has(id);
-  return `<div class="panel wp-folder">
-      <button class="wp-folder-head" aria-expanded="${open}" onclick="toggleWpFolder('${id}')"><b>${escapeHtml(name)}</b>
-        <span>${list.length} workout${list.length === 1 ? '' : 's'}</span><i>${open ? '&#9650;' : '&#9660;'}</i></button>
-      ${open ? body : ''}
-    </div>`;
-}
-// Null with no programs: the plain by-type list is the better screen then.
-function renderWpFolders(byType) {
-  const programs = allWorkoutPrograms();
-  if (!programs.length) return null;
-  const filed = new Set(programs.flatMap(p => wpWorkouts(p).map(w => w.id)));
-  const other = STATE.workouts.filter(w => !filed.has(w.id));
-  return `<div class="stack" style="margin-top:12px;">${programs.map(p => { const list = wpWorkouts(p);
-    return renderWpFolder(p.id, p.name, list, list.length ? `<div class="stack">${list.map(renderWorkoutCard).join('')}</div>` : '<div class="phase-cal-note">No workouts yet.</div>'); }).join('')}
-    ${other.length ? renderWpFolder('other', 'Other workouts', other, byType(other)) : ''}</div>`;
-}
-// The Builder's workout dropdown, grouped the same way. A shared workout is listed once, under its
-// first program, so the dropdown never has two rows for one thing.
-function wpWorkoutOptions(list, selectedId) {
-  const opt = w => `<option value="${w.id}" ${w.id === selectedId ? 'selected' : ''}>${list.indexOf(w) + 1} \u2014 ${escapeHtml(w.name)}</option>`;
-  const seen = new Set();
-  const groups = allWorkoutPrograms().map(p => {
-    const mine = wpWorkouts(p).filter(w => list.includes(w) && !seen.has(w));
-    mine.forEach(w => seen.add(w));
-    return mine.length ? `<optgroup label="${escapeHtml(p.name)}">${mine.map(opt).join('')}</optgroup>` : '';
-  }).join('');
-  const rest = list.filter(w => !seen.has(w));
-  return groups && rest.length ? `${groups}<optgroup label="Other workouts">${rest.map(opt).join('')}</optgroup>` : groups + rest.map(opt).join('');
-}
 function renderWpUsedIn(w) {
   const on = programsUsingWorkout(w.id);
-  if (!on.length) return '';
+  if (!on.length || (on.length === 1 && on[0].id === VIEW.wpEditId)) return '';   // the way back already names it
   const names = on.map(p => escapeHtml(p.name)).join(', ');
   return `<div class="phase-cal-note" style="margin:6px 0 10px;">${on.length === 1 ? `In the program ${names}.` : `Used in ${on.length} programs: ${names}. Changes here show in all of them; DUPLICATE makes a separate copy.`}</div>`;
 }

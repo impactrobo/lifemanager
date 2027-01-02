@@ -242,10 +242,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (fresh.items !== 0) throw new Error('A save that never ticked anything starts empty, got ' + fresh.items);
   if (!fresh.offers) throw new Error('...with the preset offered, so the old screen is one tap away');
 
-  // ---- 5. It is one of BUILDER's three panels, without adding a bottom-bar button ----
-  // It arrived as a fourth tab inside DIET, on the reasoning that defining a regimen is the same
-  // act as building a meal. True, but it left DIET with four subnav buttons while the panel row had
-  // two — and a regimen isn't a kind of food. It is a PANEL now: WORKOUT / DIET / SUPPLEMENTS.
+  // ---- 5. It opens from BUILDER > MEALS, without adding a bottom-bar button ----
   await page.evaluate(() => {
     STATE.supplements = []; STATE.supplementStacks = [];
     installSupplementPreset('baseLongevity');
@@ -258,16 +255,15 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     // In-screen, not the bottom bar — .tabbar is the one with the logged overflow bug.
     barButtons: document.querySelectorAll('#tabbar button').length,
     barHasSupplements: /SUPPLEMENT/.test(document.getElementById('tabbar').textContent.toUpperCase()),
-    panels: Array.from(document.querySelectorAll('.unit-toggle button')).map(b => b.textContent.trim()),
-    // DIET is back to three tabs now that it no longer carries this.
-    dietTabs: (() => { setSetupPanel('meals'); render();
-      return Array.from(document.querySelectorAll('.subnav button')).map(b => b.textContent.trim()); })(),
+    back: document.querySelector('.builder-back').textContent.trim(),
+    row: (() => { openBuilderSection('meals'); _doRender();
+      return Array.from(document.querySelectorAll('.builder-row b')).map(b => b.textContent.trim()); })(),
     medicineKind: (() => { addSupplement('medicine'); return STATE.supplements[STATE.supplements.length - 1].kind; })(),
   }));
   console.log('placement:', JSON.stringify(placement));
   if (placement.panel !== 'supplements' || !placement.onScreen) throw new Error('The regimen renders in BUILDER: ' + JSON.stringify(placement));
-  if (!placement.panels.includes('SUPPLEMENTS')) throw new Error('...as its own panel, got ' + placement.panels.join('/'));
-  if (placement.dietTabs.includes('SUPPLEMENTS')) throw new Error('...and no longer a tab inside DIET: ' + placement.dietTabs.join('/'));
+  if (!/MEALS/.test(placement.back)) throw new Error('...with a way back to MEALS, got ' + placement.back);
+  if (!placement.row.includes('Supplements')) throw new Error('...and a row there: ' + placement.row.join('/'));
   if (placement.barHasSupplements) throw new Error('It must NOT add a bottom-bar button — that bar already overruns at seven');
   // Medicine and supplements are one model with a `kind`, not two parallel ones.
   if (placement.medicineKind !== 'medicine') throw new Error('Medicine is the same model with a different kind, got ' + placement.medicineKind);

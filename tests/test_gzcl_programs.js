@@ -20,7 +20,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   const click = async n => { await page.getByRole('button', { name: n, exact: true }).first().click(); await settle(page); };
   const make = async key => {
     await page.evaluate(() => openWorkoutProgram(null)); await settle(page);
-    await click('GZCL PROGRAMS');
+    await click('+ NEW'); await click('GZCL');
     await page.locator('.run-form select').selectOption(key); await settle(page);
     await shot('form-' + key);
     await click('CREATE');

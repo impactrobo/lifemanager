@@ -102,22 +102,22 @@ function functionBody(src, name) {
     STATE.liftMaxes = {};
     switchTab('train'); setFitnessSubtab('builder');
     NAV.setupPanel = 'workouts'; NAV.setupSubtab = 'tm';
-    openLiftMaxPicker();
+    VIEW.exAll = true; render();
   });
   await settle(page);
-  const before = await page.evaluate(() => document.querySelectorAll('#liftMaxResults button').length);
-  await page.click('.panel input[placeholder="Search lifts…"]');
+  const before = await page.evaluate(() => document.querySelectorAll('#exerciseResults button').length);
+  await page.click('input[placeholder="Search all exercises…"]');
   // Typed key by key, which is the gesture that was broken — a single fill() sets .value once and
   // would pass even against the bug.
   await page.keyboard.type('incline', { delay: 12 });
   const typed = await page.evaluate(() => {
-    const el = document.querySelector('.panel input[placeholder="Search lifts…"]');
+    const el = document.querySelector('input[placeholder="Search all exercises…"]');
     return {
       stillFocused: document.activeElement === el,
       value: el ? el.value : null,
       caret: el ? el.selectionStart : null,
-      results: document.querySelectorAll('#liftMaxResults button').length,
-      names: [...document.querySelectorAll('#liftMaxResults button')].map(b => b.textContent.trim().split('  ')[0]).slice(0, 3),
+      results: document.querySelectorAll('#exerciseResults button').length,
+      names: [...document.querySelectorAll('#exerciseResults button')].map(b => b.textContent.trim().split('  ')[0]).slice(0, 3),
     };
   });
   console.log('2. lift search after typing "incline":', JSON.stringify(typed));

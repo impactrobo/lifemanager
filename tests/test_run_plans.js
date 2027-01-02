@@ -18,12 +18,12 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   const shape = () => page.evaluate(() => { const p = window.P = STATE.workoutPrograms[STATE.workoutPrograms.length - 1]; return [p.name, p.weeks, p.days.map(d => d.map(e => getWorkout(e.refId).name).join('+'))]; });
   // A set made the old way is used, not doubled.
   await page.evaluate(() => { generateProgramWorkouts('C25K'); openWorkoutProgram(null); }); await settle(page);
-  await click('COUCH TO 5K');
+  await click('+ NEW'); await click('Couch to 5K');
   const c25 = ['Couch to 5K', 9, ['C25K Day 1', '', 'C25K Day 2', '', 'C25K Day 3', '', '']];
   eq([await shape(), await page.evaluate(() => programWorkouts('C25K').length)], [c25, 3], 'made from the set you have');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + 'c25k.png', fullPage: true });
-  await page.evaluate(() => { toggleWpEdit(P.id); }); await settle(page);
-  await click('COUCH TO 5K');
+  await page.evaluate(() => { openWorkoutProgram(null); }); await settle(page);
+  await click('+ NEW'); await click('Couch to 5K');
   eq(await page.evaluate(() => [STATE.workoutPrograms.length, VIEW.wpEditId === P.id]), [1, true], 'asking again opens it');
   // Started today: planned on the right days, for 9 weeks, and each week moves on.
   await page.evaluate(() => { openRunForm(P.id); startRun(); }); await settle(page);
@@ -39,7 +39,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   await page.evaluate(() => { allProgramRuns().length = 0; openRunForm(P.id); setRunForm('fresh', true); startRun(); }); await settle(page);
   eq(await week(), 'C25K WEEK 1', 'or starts at week 1 if you say so');
   await page.evaluate(() => openWorkoutProgram(null)); await settle(page);
-  await click('COUCH TO TRIATHLON');
+  await click('+ NEW'); await click('Couch to triathlon');
   eq(await shape(), ['Couch to Triathlon', 16, ['Tri Swim 1', 'Tri Run 1', 'Tri Bike 1', 'Tri Swim 2', 'Tri Run 2', 'Tri Bike 2', 'Tri Run 3']], 'triathlon');
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('ALL PASSED');

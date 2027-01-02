@@ -333,10 +333,14 @@ function pgDeloadStyleForDate(dateStr, programs) {
 // ---------------- Nutrition resolvers ----------------
 function pgMealPlanInEffect(dateStr, programs) {
   const res = programBlockOrCarried('nutrition', dateStr, programs);
+  const saved = res && mealPlanById(res.entry.block.mealPlanId);   // a standalone plan the phase points at
+  if (saved) return { plan: mealPlanDays(saved), source: res.carried ? 'carried' : 'block', label: res.entry.block.label, entry: res.entry };
   if (!res || !res.entry.block.mealPlan) return { plan: EMPTY_MEAL_PLAN(), source: 'none', label: null, entry: null };
   return { plan: res.entry.block.mealPlan, source: res.carried ? 'carried' : 'block', label: res.entry.block.label, entry: res.entry };
 }
 function pgMealSlotFor(entry, dateStr) {
+  const saved = mealPlanById(entry.block.mealPlanId);
+  if (saved) return mealPlanSlotOn(saved, dateStr);
   if (entry.block.mealRotation === 'workout') {
     const n = Math.round(Number(entry.block.mealRotationDays)) || ROTATION_DAYS_DEFAULT;
     const anchor = shiftDate(entry.startDate, Number(entry.block.mealAnchorDays) || 0);

@@ -1103,6 +1103,7 @@ function defaultState() {
     programs: [],
     // One-off swaps on the Daily screen: [{ id, date, fromId, toId }] (app-day-off.js).
     workoutSwaps: [],
+    mealPlans: [],       // standalone meal plans (app-meal-plans.js)
     extraWorkouts: [],   // added to a day with + (app-week.js)
     // The retest checklist (app-retest.js): null = the shipped defaults; results are history.
     retestTests: null,

@@ -95,15 +95,16 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     row.querySelector('button').click();
   });
   await settle(page);
+  const onPage = await page.locator('#liftmax-bb-bench').count();   // the exercise opens, with the max to fill in
+  await page.evaluate(() => openBuilderSection('exercises')); await settle(page);
   const afterAdd = await page.evaluate(() => ({
     hasT1: !!liftMax('bb-bench', 't1'),
     rows: document.querySelectorAll('.tm-missing-row').length,
-    card: !!document.getElementById('liftmax-bb-bench'),
   }));
   console.log('after + ADD MAX:', JSON.stringify(afterAdd));
   if (!afterAdd.hasT1) fail.push('+ ADD MAX did not create the T1 max');
   if (afterAdd.rows !== 2) fail.push(`expected 2 rows left, got ${afterAdd.rows}`);
-  if (!afterAdd.card) fail.push('the lift card it should scroll to is not on screen');
+  if (!onPage) fail.push('+ ADD MAX should open that exercise');
 
   // Everything covered -> no alert.
   await page.evaluate(() => { ensureLiftMax('bb-back-squat', 't1'); ensureLiftMax('bb-romanian-deadlift', 't2'); saveState(); render(); });

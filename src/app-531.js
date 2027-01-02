@@ -1072,10 +1072,3 @@ function render531Editor(w) {
     ${renderAssistEditor531(w)}
     ${renderOrder531(w)}`;
 }
-// Builder -> Exercises: every 5/3/1 training max in one place, under the GZCL ones.
-function renderTm531List() {
-  const ids = Object.keys(tm531All()).filter(id => tm531Of(id) && liftById(id)).sort((a, b) => liftName(a).localeCompare(liftName(b)));
-  if (!ids.length) return '';
-  return `<div class="subtle-label" style="margin:22px 0 8px;">5/3/1 TRAINING MAXES</div>
-    ${ids.map(id => `<div class="panel"><div style="font-weight:700; margin-bottom:8px;">${escapeHtml(liftName(id))}</div>${renderTmEditor531(id)}</div>`).join('')}`;
-}

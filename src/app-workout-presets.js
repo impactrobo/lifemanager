@@ -338,19 +338,13 @@ function createWorkoutFromPreset(key) {
   // written for it show here too (an exact name isn't a guess -- see liftByExactName()). Its shipped
   // cues stay as seeds and only show while that lift has none (see cuesFor() in app-cues.js).
   w.exercises.forEach(ex => { const l = liftByExactName(ex.name); if (l) ex.liftId = l.id; });
-  VIEW.builderType = p.type;
-  VIEW.builderSelected[p.type] = w.id;
-  UI.builderPresetPickerOpen = false;
-  UI.builderStylePickerOpen = false;
-  saveState();
-  render();
+  showNewWorkout(w);
   showToast(p.name + ' added');
   return w;
 }
 
 // ---------------- PICKER ----------------
 function openPresetPicker() { UI.builderPresetPickerOpen = true; UI.builderStylePickerOpen = false; render(); }
-function closePresetPicker() { UI.builderPresetPickerOpen = false; render(); }
 
 function renderPresetPicker(type) {
   const list = presetsForType(type);
@@ -359,10 +353,6 @@ function renderPresetPicker(type) {
   const existing = new Set(STATE.workouts.map(w => w.presetKey).filter(Boolean));
   return `
     <div class="panel">
-      <div class="row" style="margin-bottom:8px;">
-        <div class="subtle-label" style="margin:0;">ADD FROM A PRESET</div>
-        <button class="btn btn-ghost btn-sm" onclick="closePresetPicker()">CANCEL</button>
-      </div>
       <div style="font-size:11px; color:var(--text-faint); margin-bottom:10px;">Makes a normal ${escapeHtml(WORKOUT_TYPE_LABELS[type].toLowerCase())} workout you can edit, rename and put in a phase. Holds use the hold timer; "(L/R)" means one set per side.</div>
       ${groups.map(g => `
         <div class="subtle-label" style="margin:12px 0 6px;">${escapeHtml(g.toUpperCase())}</div>
@@ -378,7 +368,4 @@ function renderPresetPicker(type) {
             </div>`).join('')}
         </div>`).join('')}
     </div>`;
-}
-function presetButton(type) {
-  return presetsForType(type).length ? `<button class="btn btn-ghost btn-sm" style="flex:1;" onclick="openPresetPicker()">+ FROM PRESET</button>` : '';
 }

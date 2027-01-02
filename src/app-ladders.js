@@ -435,7 +435,7 @@ function renderLaddersScreen() {
   return `
     <div class="panel">
       <div class="subtle-label" style="margin-bottom:4px;">SKILL LADDERS</div>
-      <div class="ladder-dim" style="font-size:12px; line-height:1.45;">Progress by variation, then reps, seconds or setup. Put a ladder in a Free Entry, mobility or warm-up workout from the Workout builder; moving a step here moves it in every workout. † = standard coaching cue.</div>
+      <div class="ladder-dim" style="font-size:12px; line-height:1.45;">Progress by variation, then reps, seconds or setup. Put a ladder in a Free Entry, mobility or warm-up workout from Builder; moving a step here moves it in every workout. † = standard coaching cue.</div>
     </div>
     ${groups.map(g => `
       <div class="subtle-label" style="margin:14px 0 6px;">${escapeHtml(g.toUpperCase())}</div>
