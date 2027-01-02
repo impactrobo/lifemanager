@@ -379,9 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
-- **Cartomancer as a candlelit altar, Rapidity first (2027-01-02).** A wooden table with two candles, a gemmed chalice and a carved disc whose
-  symbol smoulders; cards are parchment scrolls in every colour. The table is a Blender render lit four ways (`altar.gen.py`) that `fx.ts`
-  mixes with a flicker. Protection, Control, Death and Growth still need their altars and keep the glowing sigil until then.
+- **Cartomancer as a candlelit altar, Rapidity first (2027-01-02).** A wooden table with two candles, a gemmed chalice and a carved disc bearing
+  the symbol; cards are parchment scrolls in every colour. The table is a Blender render lit four ways (`altar.gen.py`) that `fx.ts`
+  mixes with a flicker. The symbol is crimson paint that only wakes and glows now and then; the parchment is stained and foxed. Protection, Control, Death and Growth still need their altars and keep the glowing sigil until then.
 
 - **Hunny in 3D (2027-01-02).** Honey oozes down the comb in strands that swell, let go and fall into a pool above the bottom bar, all behind
   the cards. The header's and cards' drips are the same honey. Also fixed Retro Terminal's background jumping when a scroll ended.

@@ -14,14 +14,14 @@
 import { createStage, facet } from '../shared/stage.js';
 const ALTARS = new Set(['rapidity']);
 /** Printed by altar.gen.py, as shares of the picture: where each flame's heart is, and every gem that faces us. */
-const FLAMES = [[0.1686, 0.2000], [0.8470, 0.2360]];
-const GEMS = [[0.4537, 0.2744], [0.5558, 0.2744], [0.3767, 0.2530], [0.6327, 0.2530], [0.4796, 0.2532], [0.5775, 0.2476], [0.5047, 0.2837], [0.3963, 0.2535],
+const FLAMES = [[0.1449, 0.1970], [0.8706, 0.2345]];
+const GEMS = [[0.4537, 0.2744], [0.5558, 0.2744], [0.3767, 0.2530], [0.6327, 0.2530], [0.5047, 0.2837], [0.3963, 0.2535],
     [0.5343, 0.3003], [0.4453, 0.2832], [0.5302, 0.3454], [0.5993, 0.3217], [0.4103, 0.3047], [0.4346, 0.3367]];
 const ASPECT = 390 / 844;
 const mesh = [];
 facet(mesh, 0, [[-3000, -3000, 0], [3000, -3000, 0], [3000, 3000, 0], [-3000, 3000, 0]], [[0, 0], [1, 0], [1, 1], [0, 1]]);
 const SHADE = `
-uniform vec4 uData[3];      // picture width and height, px, is there one, unused; then per flame x, y (0..1), brightness, lean
+uniform vec4 uData[3];      // picture width and height, px, is there one, how awake the carving is; then per flame x, y (0..1), brightness, lean
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0;
   return mix(mix(hash(n), hash(n + 1.0), f.x), mix(hash(n + 57.0), hash(n + 58.0), f.x), f.y); }
@@ -47,9 +47,9 @@ vec3 shade(vec3 n, vec3 v) {
   if (uData[0].z < 0.5) { gAlpha = 0.0; return vec3(0.0); }
   vec2 size = uData[0].xy, uv = vec2(vPos.x, -vPos.y) / size + 0.5;
   vec3 x = light(uv, vec2(0.0, 0.0)) * uData[1].z + light(uv, vec2(1.0, 0.0)) * uData[2].z + light(uv, vec2(1.0, 1.0)) * 0.9;
-  // The carving smoulders: brighter places wander slowly through it.
-  float ember = 0.55 + 0.75 * noise(uv * vec2(7.0, 15.0) + vec2(uTime * 0.16, uTime * 0.42)) + 0.12 * sin(uTime * 0.9);
-  x += light(uv, vec2(0.0, 1.0)) * ember;
+  // The carving is painted, and mostly just sits there. Now and then it wakes: heat creeps through it in patches, then dies back.
+  float patchy = noise(uv * vec2(7.0, 15.0) + vec2(uTime * 0.16, uTime * 0.42));
+  x += light(uv, vec2(0.0, 1.0)) * (0.038 + uData[0].w * (0.30 + 0.95 * smoothstep(0.15, 0.85, patchy)));
   for (int i = 0; i < 2; i++) { vec4 f = uData[1 + i]; x += flame((uv - f.xy) * size * vec2(1.0, -1.0), size.x * 0.030, f, float(i) * 7.0 + 1.0); }
   x *= smoothstep(-0.10, 0.10, uv.x) * smoothstep(1.10, 0.90, uv.x);              // a wide screen runs off the table's edge into the dark
   vec3 c = pow(1.0 - exp(-x * 1.25), vec3(1.0 / 2.2));
@@ -61,6 +61,12 @@ function flicker(t, seed) {
     const gust = Math.max(0, s(0.37, 0) * s(0.83, 2) - 0.45);
     return 1 + 0.05 * s(1.3, 0) + 0.035 * s(5.1, 1) * s(0.9, 3) + 0.03 * s(11.3, 2) - gust * (0.35 + 0.25 * s(13, 0));
 }
+/** 0 at rest; every 14s or so it swells to 1 and sinks back over about 6s. Starts partway in, so the first one comes soon. */
+function waking(t) {
+    const k = t / 14 + 0.72, n = Math.floor(k), p = (k - n) * 14 - 3 * frac(Math.sin(n * 7.7) * 437.5);
+    const up = Math.max(0, Math.min(1, p / 2)), down = Math.max(0, Math.min(1, (6.5 - p) / 4));
+    return Math.pow(up * up * (3 - 2 * up) * down, 1.2) * (0.7 + 0.3 * frac(Math.sin(n * 3.1) * 91.7));
+}
 const frac = (x) => x - Math.floor(x);
 let shown = false;
 const cartomancerFX = createStage({
@@ -68,7 +74,7 @@ const cartomancerFX = createStage({
     canvasId: 'cartomancerCanvas',
     // lvh: the height with the browser's own bars hidden, so it doesn't change as they come and go.
     css: 'left:0;top:0;width:100%;height:100%;height:100lvh;',
-    mesh, shade: SHADE, eye: 1000, maxDpr: 1.5,
+    mesh, shade: SHADE, eye: 1000, maxDpr: 2,
     textureUrl: () => {
         const key = document.documentElement.dataset.accent || '';
         return ALTARS.has(key) ? new URL(`altar-${key}.webp`, import.meta.url).href : '';
@@ -94,7 +100,7 @@ const cartomancerFX = createStage({
         }
         const lean = (s) => 0.22 * Math.sin(t * 0.8 + s) + 0.14 * Math.sin(t * 2.3 + s * 2);
         return { spin: 0, pitch: 0, lean: 0, x: w / 2, y: h / 2, scale: 1, sparks,
-            data: [pw, ph, shown ? 1 : 0, 0, ...FLAMES[0], flicker(t, 0), lean(0), ...FLAMES[1], flicker(t, 5), lean(4)] };
+            data: [pw, ph, shown ? 1 : 0, waking(t), ...FLAMES[0], flicker(t, 0), lean(0), ...FLAMES[1], flicker(t, 5), lean(4)] };
     },
 });
 export default cartomancerFX;

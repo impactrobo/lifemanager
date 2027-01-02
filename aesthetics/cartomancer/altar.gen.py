@@ -21,9 +21,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = sys.argv[1]
 DRAFT = '--draft' in sys.argv
 OUT = next((a[6:] for a in sys.argv if a.startswith('--out=')), HERE)
-# wax, cloth and gem colours are linear RGB; glow is what the carving gives off
+# colours are linear RGB; paint fills the carving, glow is what it gives off when it wakes
 LOOKS = {
-    'rapidity': dict(sigil='flame', wax=(0.062, 0.0016, 0.0030), cloth=(0.085, 0.008, 0.010), trim=(0.60, 0.30, 0.07), gem=(0.95, 0.035, 0.012), glow=(1.0, 0.20, 0.035)),
+    'rapidity': dict(sigil='flame', wax=(0.062, 0.0016, 0.0030), cloth=(0.085, 0.008, 0.010), trim=(0.60, 0.30, 0.07), gem=(0.95, 0.035, 0.012), paint=(0.105, 0.0010, 0.0030), glow=(1.0, 0.075, 0.030)),
 }
 L = LOOKS[KEY]
 rnd = random.Random(7)
@@ -251,7 +251,8 @@ while y < 11.5:
     y += w
 
 # The runner, hanging loosely over the boards, with a gold line and a fringe at each end.
-CW, Y0, Y1 = 1.72, -4.35, 4.6
+# Nothing in this scene should only just touch: things overlap clearly or keep clear of each other.
+CW, Y0, Y1 = 1.42, -4.75, 5.5
 def drape(x, yy):
     return 0.030 + 0.016 * np.sin(x * 2.1 + yy * 0.8) * np.sin(yy * 1.3 - x) + 0.012 * np.sin(yy * 3.7 + x * 1.9) + 0.02 * np.exp(-((yy + 3.3 + 0.35 * x) / 0.10) ** 2) + 0.022 * np.exp(-((yy - 3.4 - 0.5 * x) / 0.13) ** 2)
 def edge(yy): return CW + 0.03 * np.sin(yy * 1.7) + 0.012 * np.sin(yy * 5.1)
@@ -273,7 +274,7 @@ for k in range(86):
     tube('fringe', np.stack([x + n * t * t, Y0 + 0.02 - t * rnd.uniform(0.24, 0.34), 0.028 * (1 - t) + 0.014 + 0 * t], -1), 0.011, TRIM, seg=6)
 
 # The disc: a heavy slab with the symbol really cut into it.
-R, DZ, DC = 1.62, 0.26, (0.0, -1.35)
+R, DZ, DC = 1.72, 0.28, (0.0, -1.35)
 import re
 src = open(os.path.join(HERE, f"sigil-{L['sigil']}.svg")).read()
 path = re.search(r'<path d="([^"]+)"', src).group(1)
@@ -310,12 +311,12 @@ def flatten(d):
             cur = e
     return [l for l in lines if len(l) > 1]
 S = 2048
-def to_px(p, span=1.0): return ((p[0] - 100) / 100 * span * 0.5 * S * 0.80 + S / 2, (p[1] - 100) / 100 * span * 0.5 * S * 0.80 + S / 2)
+def to_px(p, span=1.0): return ((p[0] - 100) / 100 * span * 0.5 * S * 0.62 + S / 2, (p[1] - 100) / 100 * span * 0.5 * S * 0.62 + S / 2)
 im = Image.new('L', (S, S), 0); d = ImageDraw.Draw(im)
 for l in flatten(path):
-    q = [to_px(p) for p in l]; d.line(q, fill=255, width=40, joint='curve')
-    for p in q: d.ellipse([p[0] - 20, p[1] - 20, p[0] + 20, p[1] + 20], fill=255)
-sig = np.asarray(im.filter(ImageFilter.GaussianBlur(5)), float) / 255
+    q = [to_px(p) for p in l]; d.line(q, fill=255, width=34, joint='curve')
+    for p in q: d.ellipse([p[0] - 17, p[1] - 17, p[0] + 17, p[1] + 17], fill=255)
+sig = np.asarray(im.filter(ImageFilter.GaussianBlur(2.2)), float) / 255
 # Two rings and a round of notches, uncoloured.
 im = Image.new('L', (S, S), 0); d = ImageDraw.Draw(im)
 for rr, w in ((0.885, 9), (0.775, 9)):
@@ -326,12 +327,12 @@ for k in range(72):                                                     # a dial
     if k % 6 == 0: d.polygon([at_(0.868), at_(0.83, 0.026), at_(0.792), at_(0.83, -0.026)], fill=255)
     elif k % 6 == 3: q = at_(0.83); d.ellipse([q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11], fill=255)
     else: d.line([at_(0.855), at_(0.805)], fill=255, width=8)
-cut = np.asarray(im.filter(ImageFilter.GaussianBlur(3)), float) / 255
+cut = np.asarray(im.filter(ImageFilter.GaussianBlur(1.5)), float) / 255
 def sample(a, x, yy):
     fx, fy = np.clip((x / R * 0.5 + 0.5) * (S - 1), 0, S - 2), np.clip((0.5 - yy / R * 0.5) * (S - 1), 0, S - 2)
     i, j = fx.astype(int), fy.astype(int); u, v = fx - i, fy - j
     return (a[j, i] * (1 - u) + a[j, i + 1] * u) * (1 - v) + (a[j + 1, i] * (1 - u) + a[j + 1, i + 1] * u) * v
-N = 420 if DRAFT else 900
+N = 600 if DRAFT else 1500
 def face(u, v):
     a, b = u * 2 - 1, v * 2 - 1                                         # a square grid bent round into a disc
     x, yy = a * np.sqrt(1 - b * b / 2) * R, b * np.sqrt(1 - a * a / 2) * R
@@ -354,7 +355,10 @@ def carved(t, b):
     burn = ramp(t, mx.outputs[0], [(0.05, (1, 1, 1)), (0.55, (0.10, 0.07, 0.06))])
     old = b.inputs['Base Color'].links[0].from_socket
     m = node(t, 'ShaderNodeMixRGB', blend_type='MULTIPLY', in_Fac=1.0)
-    t.links.new(old, m.inputs[1]); t.links.new(burn, m.inputs[2]); t.links.new(m.outputs[0], b.inputs['Base Color'])
+    t.links.new(old, m.inputs[1]); t.links.new(burn, m.inputs[2])
+    pt = node(t, 'ShaderNodeMixRGB'); pt.inputs[2].default_value = (*L['paint'], 1)
+    t.links.new(ramp(t, sep.outputs[0], [(0.35, (0, 0, 0)), (0.60, (1, 1, 1))]), pt.inputs[0])
+    t.links.new(m.outputs[0], pt.inputs[1]); t.links.new(pt.outputs[0], b.inputs['Base Color'])
     core = ramp(t, sep.outputs[0], [(0.45, (0, 0, 0)), (0.95, (1, 1, 1))])
     pw = node(t, 'ShaderNodeMath', operation='MULTIPLY'); pw.name = 'GLOW'; pw.inputs[1].default_value = 0.0
     t.links.new(core, pw.inputs[0]); t.links.new(pw.outputs[0], b.inputs['Emission Strength'])
@@ -384,12 +388,12 @@ def candle(x, yy, r, h, seed):
         z = np.where(w > 0, top + 0.035 * np.sin(np.clip(w / 0.16, 0, 1) * np.pi) - (top - (h - 0.09)) * np.clip((w - 0.08) / 0.34, 0, 1) ** 1.5, z)
         return rr * np.cos(th), rr * np.sin(th), z
     grid('candle', 260, 220, body, WAX, True, (x, yy, 0.10))
-    lathe('dish', [(0.05, 0.02), (r * 1.1, 0.02), (r * 1.55, 0.05), (r * 1.78, 0.20), (r * 1.84, 0.23), (r * 1.88, 0.20), (r * 1.66, 0.02), (r * 1.2, -0.02), (r * 1.2, -0.02)], BRASS, (x, yy, 0.06))
+    lathe('dish', [(0.05, 0.02), (r * 1.1, 0.02), (r * 1.32, 0.05), (r * 1.48, 0.17), (r * 1.53, 0.20), (r * 1.57, 0.17), (r * 1.42, 0.02), (r * 1.2, -0.02), (r * 1.2, -0.02)], BRASS, (x, yy, 0.06))
     zt = 0.10 + h - 0.09
     tube('wick', [(x, yy, zt - 0.03), (x + 0.004, yy, zt + 0.07), (x + 0.018, yy + 0.008, zt + 0.15), (x + 0.045, yy + 0.014, zt + 0.19)], 0.017, mat('wick', plain((0.008, 0.006, 0.005), 0.9)), seg=8)
     FLAMES.append(Vector((x + 0.03, yy, zt + 0.17)))
-candle(-1.40, 1.62, 0.43, 1.75, 3)
-candle(1.42, 1.50, 0.43, 1.42, 11)
+candle(-1.50, 1.66, 0.43, 1.75, 3)
+candle(1.52, 1.52, 0.43, 1.42, 11)
 
 # The chalice, crusted with gems.
 CX, CY = 0.02, 1.95
@@ -422,7 +426,6 @@ def set_gem(ang, z, size, tall=1.0, where=None):
     tube('bezel', ring, size * 0.17, GOLD, True, 8)
     if nrm.y < 0.1: SPARKLE.append(p + nrm * size * 0.7)
 for k in range(9): set_gem(2 * math.pi * (k + 0.5) / 9 - math.pi / 2, 1.27, 0.118, 1.35)
-for k in range(18): set_gem(2 * math.pi * k / 18, 1.545, 0.046)
 for k in range(9): set_gem(2 * math.pi * k / 9 - math.pi / 2, 1.045, 0.055)
 for k in range(6): set_gem(2 * math.pi * (k + 0.5) / 6 - math.pi / 2, 0.55, 0.068, where=(0.215, 0))
 for k in range(12): set_gem(2 * math.pi * (k + 0.5) / 12 - math.pi / 2, 0.095, 0.058, where=(0.43, -3.2))
@@ -440,7 +443,7 @@ def strand(fn, n, r, twist, name):
 def coil(t):
     k = t * 7; a = k * 2 * np.pi; rr = 0.44 + 0.075 * np.sin(k * 2.4 + 1) + 0.04 * np.sin(a * 2 + k)
     tail = np.clip((t - 0.93) / 0.07, 0, 1)
-    return (-0.95 + rr * np.cos(a) + 0.05 * np.sin(k * 3) + tail * 0.55, -3.72 + rr * np.sin(a) * 0.95 + 0.04 * np.cos(k * 5) - tail * 0.35,
+    return (-1.14 + rr * np.cos(a) + 0.05 * np.sin(k * 3) + tail * 0.55, -4.00 + rr * np.sin(a) * 0.95 + 0.04 * np.cos(k * 5) - tail * 0.35,
             (0.11 + 0.075 * (k % 3) + 0.03 * np.sin(a * 3 + k)) * (1 - tail) + 0.08 * tail)
 strand(coil, 1500, 0.042, 150, 'cord')
 BARK = mat('bark', wood((0.10, 0.030, 0.010), (0.27, 0.095, 0.032), (0.46, 0.20, 0.078), 1.6))
@@ -452,12 +455,12 @@ def stick(cx, cy, z, ang, ln, r, seed):
     o = grid('stick', 120, 60, roll, BARK, at=(cx, cy, z)); o.rotation_euler = (rnd.uniform(0, 6), 0, ang)
     m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = 0.016
 for k, (dx, dy, z, a) in enumerate([(0, 0, 0.13, 0.42), (0.10, -0.19, 0.13, 0.36), (-0.06, 0.20, 0.13, 0.50), (0.02, -0.08, 0.32, 0.40), (0.02, 0.12, 0.32, 0.47)]):
-    stick(0.88 + dx, -3.68 + dy, z, a, rnd.uniform(1.25, 1.45), 0.088, k)
-def tie(t): a = t * 2 * np.pi * 3; return 0.88 + 0.30 * np.cos(a) * -0.42 + 0.06 * (t - 0.5), -3.68 + 0.30 * np.cos(a) * 0.90, 0.22 + 0.21 * np.sin(a)
+    stick(0.98 + dx, -3.98 + dy, z, a, rnd.uniform(1.25, 1.45), 0.088, k)
+def tie(t): a = t * 2 * np.pi * 3; return 0.98 + 0.30 * np.cos(a) * -0.42 + 0.06 * (t - 0.5), -3.98 + 0.30 * np.cos(a) * 0.90, 0.22 + 0.21 * np.sin(a)
 strand(tie, 260, 0.026, 26, 'tie')
 
 # ---------------------------------------------------------------- camera and lights
-W, H = (390, 844) if DRAFT else (780, 1688)
+W, H = (390, 844) if DRAFT else (936, 2026)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scene.collection.objects.link(cam); scene.camera = cam
 aim = Vector((0, -0.42, 0.25)); tilt = math.radians(38); dist = 17.0
 cam.location = aim + Vector((0, -math.sin(tilt), math.cos(tilt))) * dist
@@ -524,11 +527,11 @@ if '--blend' in sys.argv:
     sys.exit()
 passes = {k: shoot(k) for k in ('left', 'right', 'glow', 'moon')}
 if DRAFT:
-    x = passes['left'] + passes['right'] + passes['glow'] + passes['moon']
+    x = passes['left'] + passes['right'] + passes['glow'] * (0.06 if '--rest' in sys.argv else 0.8) + passes['moon']
     Image.fromarray((np.clip((1 - np.exp(-x * 1.2)) ** (1 / 2.2), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, f'draft-{KEY}.png'))
 else:
-    sheet = Image.new('RGB', (2048, 2048))
+    sheet = Image.new('RGB', (2048, 4096))
     for k, name in enumerate(('left', 'right', 'glow', 'moon')):
         q = np.sqrt(np.clip(1 - np.exp(-passes[name]), 0, 1))
-        sheet.paste(Image.fromarray((q * 255 + 0.5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS), (k % 2 * 1024, k // 2 * 1024))
-    sheet.save(os.path.join(OUT, f'altar-{KEY}.webp'), quality=82, method=6)
+        sheet.paste(Image.fromarray((q * 255 + 0.5).astype(np.uint8)).resize((1024, 2048), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 45, 2)), (k % 2 * 1024, k // 2 * 2048))
+    sheet.save(os.path.join(OUT, f'altar-{KEY}.webp'), quality=86, method=6)
