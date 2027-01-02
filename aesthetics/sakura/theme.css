@@ -1,0 +1,138 @@
+@import url('https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&display=swap');
+
+/* ============================================================================
+   Aesthetic: Sakura — hanami. A blossom branch reaches in over misty hills and a
+   pagoda, cards are washi paper edged in gold, both bars carry a seigaiha wave
+   hem, and petals drift down behind the page (fx.ts).
+
+   body::after (z -2)  sky, sun, hills     body::before (z -1)  the branch, swaying
+   petals: a canvas at z 0, so they pass over the scene and BEHIND the cards.
+   The blossoms are fixed pinks (url() art can't read page colours); the accent
+   picker moves controls, labels and the petals in the air.
+   ============================================================================ */
+
+:root[data-aesthetic="sakura"] {
+  --bg: #fdf1f4;
+  --surface: #ffffff;
+  --surface2: #fce4ea;
+  --border: #f3c6d3;
+  --border-soft: #f9dde5;
+  --text: #4a2e35;
+  --text-dim: #9c7078;
+  --text-faint: #a8727f;
+  --accent: #e8749a;
+  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --good: #7fa87a;
+  --good-soft: #e6f0e2;
+  --bad: #d15a6e;
+  --bad-soft: #f9dde2;
+  --warn: #b4741b;
+  --reset-border: #4a2e35;
+  --reset-bg: #fce4ea;
+  --reset-text: #4a2e35;
+  --myo: #b98fc9;
+  --goldenrod: #b4741b;
+  --savings: #7ab8d9;
+  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
+  --font-head: 'Philosopher', 'Georgia', serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 18px;
+}
+
+:root[data-aesthetic="sakura"] { --sk-gold: #d8ab5a; }
+[data-aesthetic="sakura"] body { background: var(--bg); }
+[data-aesthetic="sakura"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-image:
+    url('hills.svg'),
+    radial-gradient(circle at 24% 34%, #fffdf6 0 54px, rgba(255,244,226,0.75) 56px, rgba(255,236,226,0) 170px),
+    linear-gradient(180deg, #f7c3d3 0%, #fcdde4 30%, #fff0ea 62%, #fbdbe4 100%);
+  background-repeat: repeat-x, no-repeat, no-repeat;
+  background-position: -10px calc(100% - 50px), 0 0, 0 0;
+}
+[data-aesthetic="sakura"] body::before {
+  content: ''; position: fixed; right: -104px; top: 30px; width: 390px; height: 300px; z-index: -1; pointer-events: none;
+  background: url('branch.svg') no-repeat; transform-origin: 100% 10%;
+  animation: sk-sway 9s ease-in-out infinite alternate; will-change: transform;
+}
+@keyframes sk-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.6deg); } }
+[data-aesthetic="sakura"] #app { position: relative; z-index: 1; }
+
+/* ---------- Washi cards: paper, a gold hairline set inside the edge, a blossom in the corner ---------- */
+/* The ornament goes on cards, not on one-line rows, where it would land on their arrow. */
+[data-aesthetic="sakura"] { --ornament: url('crest.svg'); }
+[data-aesthetic="sakura"] .panel:is(.week-day, .builder-row, .past-phase, .stack-card, .skill-item, .up-next-card) { --ornament: none; }
+[data-aesthetic="sakura"] .panel,
+[data-aesthetic="sakura"] .modal-box {
+  border: 1px solid #f0b9ca;
+  background:
+    var(--ornament) calc(100% + 13px) calc(100% + 13px) / 42px no-repeat,
+    repeating-linear-gradient(58deg, rgba(216,171,90,0.05) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-34deg, rgba(232,116,154,0.045) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #ffffff, #fff6f8);
+  box-shadow: inset 0 0 0 4px #fffafb, inset 0 0 0 5px color-mix(in srgb, var(--sk-gold) 75%, transparent), 0 8px 22px -8px rgba(168,76,110,0.45);
+}
+[data-aesthetic="sakura"] .entry-card,
+[data-aesthetic="sakura"] .note-card,
+[data-aesthetic="sakura"] .workout-cell,
+[data-aesthetic="sakura"] .log-chip {
+  background: linear-gradient(180deg, #ffffff, #fff1f5);
+  border: 1px solid color-mix(in srgb, var(--sk-gold) 60%, #f6c6d5);
+  box-shadow: 0 4px 12px -5px rgba(168,76,110,0.4);
+}
+[data-aesthetic="sakura"] .panel-done,
+[data-aesthetic="sakura"] .workout-cell.done { border-color: var(--good); background: var(--good-soft); }
+
+/* ---------- Lettering ---------- */
+/* Text with no card behind it gets a halo of the backdrop's own tone. Inherited from .screen, so
+   it needs no list of every bare label; cards and buttons switch it back off for their subtree. */
+[data-aesthetic="sakura"] .screen { text-shadow: 0 0 3px #fff, 0 0 7px #fff, 0 0 12px #fff; --text-faint: #8c4a5e; --text-dim: #7c4455; }
+[data-aesthetic="sakura"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip, .btn, .subnav button, .tag-pill) { text-shadow: none; }
+[data-aesthetic="sakura"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip) { --text-faint: #a8727f; --text-dim: #9c7078; }
+[data-aesthetic="sakura"] .section-title { font-weight: 700; font-size: 25px; line-height: 1.15; text-shadow: 0 0 3px #fff, 0 0 10px #fff, 0 0 18px #fff; }
+[data-aesthetic="sakura"] .section-title::before {
+  content: ''; display: inline-block; flex: none; width: 23px; height: 23px; margin-right: 7px; vertical-align: -3px;
+  background: url('crest.svg') center / contain no-repeat; filter: saturate(1.7) drop-shadow(0 0 1px #b8406a);
+}
+[data-aesthetic="sakura"] .topbar .brand { font-weight: 700; }
+[data-aesthetic="sakura"] .cycle-label,
+[data-aesthetic="sakura"] .home-date-line { text-shadow: 0 0 4px #fff, 0 0 9px #fff; color: var(--text); }
+/* A note-type chip is drawn in its type's pale colour, so out on the scene it needs a dark plate. */
+[data-aesthetic="sakura"] .type-chip:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: #4a2e35; text-shadow: none; }
+[data-aesthetic="sakura"] .subtle-label:not(.panel *, .modal-box *, .entry-card *, .note-card *) {
+  display: table; padding: 2px 12px; border-radius: 999px; color: #8c4a5e;
+  background: rgba(255,250,251,0.9); border: 1px solid color-mix(in srgb, var(--sk-gold) 65%, transparent);
+}
+
+/* ---------- Bars: silk with a wave hem ---------- */
+[data-aesthetic="sakura"] .topbar { background: linear-gradient(180deg, #ffffff, #ffe9f0); border-bottom: 1px solid #f0a5bd; }
+[data-aesthetic="sakura"] .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 11px; pointer-events: none;
+  background: url('waves.svg') 0 0 / 22px 11px repeat-x; filter: drop-shadow(0 2px 2px rgba(168,76,110,0.25));
+}
+[data-aesthetic="sakura"] .tabbar { background: linear-gradient(0deg, #ffffff, #ffe9f0); border-top: 2px solid #f0a5bd; box-shadow: 0 -4px 16px -4px rgba(168,76,110,0.35); }
+[data-aesthetic="sakura"] .tabbar button { color: #a8727f; }
+[data-aesthetic="sakura"] .tabbar button.active { color: color-mix(in srgb, var(--accent) 72%, #3a1522); background: radial-gradient(60% 80% at 50% 55%, color-mix(in srgb, var(--accent) 32%, transparent), transparent); }
+[data-aesthetic="sakura"] .tabbar button.tabbar-close { color: var(--bad); }
+
+/* ---------- Controls: petals ---------- */
+[data-aesthetic="sakura"] .btn,
+[data-aesthetic="sakura"] .icon-btn,
+[data-aesthetic="sakura"] .subnav button {
+  border-radius: 999px; background: linear-gradient(180deg, #ffffff, #ffe3eb); border-color: #efa9bf;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 6px -2px rgba(168,76,110,0.45);
+}
+[data-aesthetic="sakura"] .subnav button { color: #8c4a5e; }
+[data-aesthetic="sakura"] .btn-good { background: var(--good-soft); border-color: var(--good); color: #456b41; }
+[data-aesthetic="sakura"] .btn-danger { background: var(--bad-soft); border-color: var(--bad); }
+[data-aesthetic="sakura"] .btn-primary,
+[data-aesthetic="sakura"] .subnav button.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 45%, #fff), var(--accent)); color: #4a1a30; font-weight: 700;
+  border-color: color-mix(in srgb, var(--accent) 70%, #7a2447);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), 0 4px 12px -3px var(--accent);
+}
+[data-aesthetic="sakura"] .btn-ghost { background: none; border-color: transparent; box-shadow: none; }
+[data-aesthetic="sakura"] .btn-ghost:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: rgba(255,250,251,0.85); color: var(--text); }
+@media (prefers-reduced-motion: reduce) { [data-aesthetic="sakura"] body::before { animation: none; } }

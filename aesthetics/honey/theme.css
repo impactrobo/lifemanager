@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+
+/* ============================================================================
+   Aesthetic: Hunny — inside the hive. A comb of full, capped and empty cells lit
+   from above, honey running off the header, cream wax cards with honey pooling
+   over one corner, and jelly-glossy buttons. The bee stays by the wordmark.
+
+   body::after  (z -2) comb       body::before (z -1) light drifting over it
+   #app::before (z 19, under the topbar's 20) one slow falling drop
+   .topbar::after      the drip hanging off the header
+   ============================================================================ */
+
+:root[data-aesthetic="honey"] {
+  --bg: #f6dfa0;
+  --surface: #fff8e6;
+  --surface2: #f2cf7a;
+  --border: #b8790a;
+  --border-soft: #e0bd6a;
+  --text: #3a2205;
+  --text-dim: #6b4a12;
+  --text-faint: #a67f2e;
+  --accent: #d9900a;
+  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --good: #5e7a1a;
+  --good-soft: #e4ecc8;
+  --bad: #a8330a;
+  --bad-soft: #f0d2c0;
+  --warn: #b8790a;
+  --reset-border: #3a2205;
+  --reset-bg: #f2cf7a;
+  --reset-text: #3a2205;
+  --myo: #8a4a1a;
+  --goldenrod: #b8790a;
+  --savings: #2e7d6b;
+  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
+  --font-head: 'Fredoka', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 10px;
+}
+
+[data-aesthetic="honey"] body { background: #c67a12; }
+[data-aesthetic="honey"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: url('comb.svg') 50% 0 / 260px 270px;
+}
+[data-aesthetic="honey"] body::before {
+  content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 30% at 46% 30%, rgba(255,236,170,0.55), rgba(255,220,130,0) 100%),
+    radial-gradient(70% 55% at 50% 42%, rgba(90,40,0,0) 40%, rgba(74,32,0,0.5) 100%);
+  animation: hn-light 16s ease-in-out infinite alternate; will-change: transform;
+}
+@keyframes hn-light { from { transform: translate3d(-7%, -4%, 0); } to { transform: translate3d(7%, 6%, 0); } }
+[data-aesthetic="honey"] #app { position: relative; z-index: 1; }
+
+/* ---------- Honey off the header ---------- */
+[data-aesthetic="honey"] .topbar { background: linear-gradient(180deg, #fff6dc, #ffe4a1); border-bottom: 0; }
+[data-aesthetic="honey"] .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 30px; pointer-events: none;
+  background: url('drip.svg') 50% 0 / 195px 30px repeat-x; filter: drop-shadow(0 3px 3px rgba(74,32,0,0.5));
+}
+[data-aesthetic="honey"] #app::before {
+  content: ''; position: fixed; left: calc(50% + 176px); top: 62px; width: 9px; height: 13px; z-index: -1; pointer-events: none;
+  border-radius: 50% 50% 50% 50% / 68% 68% 34% 34%; background: linear-gradient(180deg, #f7b42c, #d97808); box-shadow: inset 2px -2px 2px rgba(255,255,255,0.5);
+  animation: hn-drop 9s cubic-bezier(0.6, 0, 0.9, 0.5) infinite;
+}
+@keyframes hn-drop { 0%, 55% { transform: translate3d(0, -14px, 0) scaleY(0.5); } 70% { transform: translate3d(0, 4px, 0) scaleY(1.3); } 100% { transform: translate3d(0, 100vh, 0); } }
+[data-aesthetic="honey"] .tabbar { background: linear-gradient(0deg, #fff6dc, #ffe4a1); border-top: 3px solid #e0910f; box-shadow: 0 -1px 0 #9c5510, 0 -6px 16px rgba(74,32,0,0.35); }
+[data-aesthetic="honey"] .tabbar button { color: #8a5f1a; }
+[data-aesthetic="honey"] .tabbar button.active { color: color-mix(in srgb, var(--accent) 50%, #3a2205); }
+/* The active tab stands on a comb cell. */
+[data-aesthetic="honey"] .tabbar button.active .ic {
+  padding: 5px 11px; margin: -5px 0; background: linear-gradient(180deg, #ffd777, #f0a21e);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+[data-aesthetic="honey"] .tabbar button.tabbar-close { color: var(--bad); }
+
+/* ---------- Wax cards ---------- */
+/* The ornament goes on cards, not on one-line rows, where it would land on their arrow. */
+[data-aesthetic="honey"] { --ornament: url('cap.svg'); }
+[data-aesthetic="honey"] .panel:is(.week-day, .builder-row, .past-phase, .stack-card, .skill-item, .up-next-card) { --ornament: none; }
+[data-aesthetic="honey"] .panel,
+[data-aesthetic="honey"] .modal-box {
+  border: 2px solid #b8690c; border-radius: 16px;
+  background:
+    var(--ornament) right 16px top 0 / 76px 14px no-repeat,
+    radial-gradient(120% 80% at 20% 0%, #fffdf4, rgba(255,253,244,0) 70%),
+    linear-gradient(180deg, #fff8e3, #fdeab9);
+  background-origin: padding-box;
+  box-shadow: inset 0 0 0 3px #ffe7a8, 0 7px 18px -4px rgba(74,32,0,0.6);
+}
+[data-aesthetic="honey"] .entry-card,
+[data-aesthetic="honey"] .note-card,
+[data-aesthetic="honey"] .workout-cell,
+[data-aesthetic="honey"] .log-chip {
+  border: 2px solid #c47a14; border-radius: 12px; background: linear-gradient(180deg, #fffaea, #fde6ae);
+  box-shadow: inset 0 2px 0 #fff, 0 4px 10px -3px rgba(74,32,0,0.55);
+}
+[data-aesthetic="honey"] .panel-done,
+[data-aesthetic="honey"] .workout-cell.done { border-color: var(--good); background: var(--good-soft); }
+
+/* ---------- Lettering: nothing bare on the comb ---------- */
+/* Text with no card behind it gets a halo of the backdrop's own tone. Inherited from .screen, so
+   it needs no list of every bare label; cards and buttons switch it back off for their subtree. */
+[data-aesthetic="honey"] .screen { text-shadow: 0 0 2px #fff3cf, 0 0 5px #ffedb8, 0 0 9px #ffe7a0, 0 0 12px #ffe7a0; --text-faint: #4a2a05; --text-dim: #4a2a05; }
+[data-aesthetic="honey"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip, .btn, .subnav button, .tag-pill) { text-shadow: none; }
+[data-aesthetic="honey"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip) { --text-faint: #96701f; --text-dim: #6b4a12; }
+[data-aesthetic="honey"] .cycle-label { text-shadow: 0 0 2px #fff3cf, 0 0 5px #ffedb8, 0 0 9px #ffe7a0, 0 0 14px #ffe7a0; }
+[data-aesthetic="honey"] .section-title { font-weight: 700; font-size: 23px; color: #3a1d02; text-shadow: 0 0 2px #fff3cf, 0 0 5px #ffedb8, 0 0 9px #ffe7a0, 0 0 14px #ffe7a0; }
+[data-aesthetic="honey"] .screen > .section-title:first-child { margin-top: 16px; }
+/* A note-type chip is drawn in its type's pale colour, so out on the scene it needs a dark plate. */
+[data-aesthetic="honey"] .type-chip:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: #3a1d02; text-shadow: none; }
+[data-aesthetic="honey"] .home-date-line,
+[data-aesthetic="honey"] .subtle-label:not(.panel *, .modal-box *, .entry-card *, .note-card *) {
+  display: table; padding: 3px 12px; border-radius: 999px; color: #5d3a08; font-weight: 600;
+  background: linear-gradient(180deg, #fffaea, #ffe7a8); border: 1px solid #c47a14;
+}
+[data-aesthetic="honey"] .subtle-label { color: var(--text-dim); }
+
+/* ---------- Controls: jelly ---------- */
+[data-aesthetic="honey"] .btn,
+[data-aesthetic="honey"] .icon-btn,
+[data-aesthetic="honey"] .subnav button {
+  color: #4a2a05; border: 1px solid #b06a10; background: linear-gradient(180deg, #fff3cc 0%, #ffd97f 48%, #f6c150 52%, #fbd57c 100%);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 5px -1px rgba(74,32,0,0.5);
+}
+[data-aesthetic="honey"] .btn { border-radius: 14px; }
+[data-aesthetic="honey"] .btn-good { color: #35480a; border-color: var(--good); background: linear-gradient(180deg, #f1f6d8 0%, #cfdf96 48%, #b9cf72 52%, #d3e29d 100%); }
+[data-aesthetic="honey"] .btn-danger { color: #7c2303; border-color: var(--bad); background: linear-gradient(180deg, #fbe6da 0%, #f2bfa4 48%, #e9a684 52%, #f3c5ac 100%); }
+[data-aesthetic="honey"] .btn-primary,
+[data-aesthetic="honey"] .subnav button.active {
+  color: #2c1602; font-weight: 700; border-color: color-mix(in srgb, var(--accent) 55%, #3a1d02);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, #fff) 0%, color-mix(in srgb, var(--accent) 60%, #fff) 48%, color-mix(in srgb, var(--accent) 72%, #fff) 52%, color-mix(in srgb, var(--accent) 50%, #fff) 100%);
+  box-shadow: inset 0 1px 1px #fff, 0 0 12px -2px #ffd35c, 0 3px 7px -1px rgba(74,32,0,0.6);
+}
+[data-aesthetic="honey"] .btn-ghost { background: none; border-color: transparent; box-shadow: none; }
+[data-aesthetic="honey"] .btn-ghost:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: rgba(255,248,226,0.9); border-color: #c47a14; }
+[data-aesthetic="honey"] .accent-swatch { border-radius: 0; clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+/* A small striped bee, confined to the topbar wordmark (not roaming the panel) — idle bob plus a
+   quick wing-flutter, baked as one small SVG (accent-matched stripes + white wing dots) rather
+   than mask+tint, since it needs two distinct fixed colors at once. */
+[data-aesthetic="honey"] .brand { display: inline-flex; align-items: center; }
+[data-aesthetic="honey"] .brand::after {
+  content: ''; display: inline-block; margin-left: 7px; width: 15px; height: 11px; flex-shrink: 0;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDMwIDI2Ij48ZGVmcz48Y2xpcFBhdGggaWQ9ImIiPjxlbGxpcHNlIGN4PSIxNSIgY3k9IjE3IiByeD0iMTMiIHJ5PSI5Ii8+PC9jbGlwUGF0aD48L2RlZnM+PGcgY2xpcC1wYXRoPSJ1cmwoI2IpIj48cmVjdCB4PSIyIiB5PSI4IiB3aWR0aD0iMjYiIGhlaWdodD0iMTgiIGZpbGw9IiMxYTFhMWEiLz48cmVjdCB4PSI2LjYiIHk9IjgiIHdpZHRoPSI0LjYiIGhlaWdodD0iMTgiIGZpbGw9IiNkOTkwMGEiLz48cmVjdCB4PSIxNS44IiB5PSI4IiB3aWR0aD0iNC42IiBoZWlnaHQ9IjE4IiBmaWxsPSIjZDk5MDBhIi8+PC9nPjxjaXJjbGUgY3g9IjgiIGN5PSI2IiByPSI0LjUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC42KSIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNiIgcj0iNC41IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuNikiLz48L3N2Zz4=");
+  background-size: contain; background-repeat: no-repeat;
+  animation: honey-bee-idle 2.6s ease-in-out infinite;
+}
+@keyframes honey-bee-idle {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-3px) rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-aesthetic="honey"] body::before, [data-aesthetic="honey"] .brand::after { animation: none; }
+  [data-aesthetic="honey"] #app::before { display: none; }
+}

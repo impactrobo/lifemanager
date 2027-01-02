@@ -148,32 +148,27 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   if (markStyle.animation !== 'past-due-pulse') throw new Error(`Expected the pulse animation, got ${markStyle.animation}`);
 
   // ...and it tracks --warn when the aesthetic changes, rather than only happening to match the
-  // default theme. Picks whichever built-in aesthetic has a different --warn from the current one.
-  const swapped = await page.evaluate(() => {
+  // default theme. Every other aesthetic loads its own stylesheet, so this switches for real and
+  // waits for --warn itself to move.
+  const swapped = 'sakura';
+  await page.evaluate(k => setAesthetic(k), swapped);
+  await page.waitForFunction((was) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--warn)';
     document.body.appendChild(probe);
-    const before = getComputedStyle(probe).color;
-    const keys = Object.keys(AESTHETICS).filter(k => !AESTHETICS[k].external);
-    let found = null;
-    for (const k of keys) {
-      document.documentElement.setAttribute('data-aesthetic', k);
-      if (getComputedStyle(probe).color !== before) { found = k; break; }
-    }
+    const now = getComputedStyle(probe).color;
     probe.remove();
-    return found;
-  });
-  if (swapped) {
+    return now !== was;
+  }, markStyle.warn, { timeout: 8000 });
+  {
     await page.evaluate(() => render());
     await settle(page);
     const after = await readMark();
     console.log(`after switching to aesthetic "${swapped}":`, { color: after.color, warn: after.warn });
     if (after.color !== after.warn) throw new Error(`The mark must follow --warn across aesthetics; on "${swapped}" got ${after.color} vs --warn ${after.warn}`);
     if (after.color === markStyle.color) throw new Error(`Expected "${swapped}" to actually change the mark's colour`);
-  } else {
-    throw new Error('Expected at least one built-in aesthetic with a different --warn to test against');
   }
-  await page.evaluate(() => applyAesthetic());
+  await page.evaluate(() => setAesthetic('cyberpunk'));
 
   // ---- Home's TODAY'S REMINDERS list gets the same treatment ----
   await page.evaluate(() => switchTab('home'));

@@ -80,7 +80,9 @@ real signal, not noise to suppress.
 ## Aesthetic file layout
 Two kinds of aesthetic, chosen by the `external` flag on the `AESTHETICS` entry:
 
-- **Inline** (the original set) — token block lives in `styles.css`, ships to everyone.
+- **Inline** (`cyberpunk` only) — lives in `styles.css`, ships to everyone. It is the default and the
+  fallback for an unknown key, so it must not depend on a second fetch. Its artwork is still in
+  `aesthetics/cyberpunk/` and is requested only while it's active.
 - **External** (`external: true`, e.g. `frutigeraero`) — CSS lives in
   `aesthetics/<key>/theme.css`, fetched **only when selected**, via the single
   `<link id="aestheticCss">` slot that `applyAestheticStylesheet()` re-points. With 8+
@@ -141,6 +143,9 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
   assertions, so either kind is covered without touching the test.
 - ES modules can't load over `file://`, so the module is inert in the `file://`-based tests
   (the import failure is caught and the theme still renders). FX tests must serve over HTTP.
+
+Themes that draw their own artwork keep the script beside it (`aesthetics/<key>/art.gen.js`, seeded;
+run it with node and commit the SVGs).
 
 Purely CSS effects (the Hunny bee, Y2K's glints) need no module.
 

@@ -2131,10 +2131,10 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 .aesthetic-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; position: relative; color: var(--text); }
 .aesthetic-card.active { border-color: var(--accent); }
 .aesthetic-card-preview { width: 42px; height: 42px; border-radius: 5px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); }
-.aesthetic-preview-terminal { background: linear-gradient(135deg, #0a0f0a 55%, #39ff6a 55%); }
-.aesthetic-preview-cyberpunk { background: linear-gradient(135deg, #0d0221 55%, #ff2bd6 55%); }
-.aesthetic-preview-sakura { background: linear-gradient(135deg, #fdf1f4 55%, #e8749a 55%); }
-.aesthetic-preview-honey { background: linear-gradient(135deg, #fdf3dd 55%, #e8940c 55%); }
+.aesthetic-preview-terminal { background: repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0 1px, transparent 1px 3px), linear-gradient(#39ff6a, #39ff6a) 7px 9px / 20px 4px no-repeat, linear-gradient(#39ff6a, #39ff6a) 7px 18px / 12px 4px no-repeat, radial-gradient(circle at 50% 45%, #1c6b34, #041006 78%); }
+.aesthetic-preview-cyberpunk { background: url('aesthetics/cyberpunk/skyline-near.svg') -232px 100% / 420px auto no-repeat, linear-gradient(180deg, #0d0221 0%, #6a1180 62%, #ff2bd6 100%); }
+.aesthetic-preview-sakura { background: url('aesthetics/sakura/crest.svg') 60% 40% / 34px no-repeat, linear-gradient(180deg, #f7c3d3 0%, #fff0ea 62%, #d97f9d 62.5%); }
+.aesthetic-preview-honey { background: url('aesthetics/honey/drip.svg') -40px 0 / 150px 23px no-repeat, url('aesthetics/honey/comb.svg') 0 0 / 130px 135px; }
 /* Picker swatches must live here, NOT in an external aesthetic's own theme.css — the picker
    renders while some *other* aesthetic is active, so a lazily-loaded theme file isn't there. */
 .aesthetic-preview-frutigeraero { background: linear-gradient(160deg, #2ea8e0 8%, #7fd0f0 34%, #d8f2fb 56%, #9fd47a 78%, #5aa844 96%); }
@@ -2150,61 +2150,15 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 .aesthetic-card-name { font-weight: 700; font-size: 13px; }
 .aesthetic-card-desc { font-size: 11px; color: var(--text-faint); margin-top: 2px; line-height: 1.4; }
 .aesthetic-card-check { position: absolute; right: 10px; top: 10px; }
-.aesthetic-group { margin-top: 4px; }
-.aesthetic-group-header {
-  display: flex; align-items: center; justify-content: space-between; width: 100%;
-  background: none; border: none; padding: 8px 2px; cursor: pointer;
-  font: inherit; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; color: var(--text-dim);
-  text-transform: uppercase;
-}
-.aesthetic-group-header svg { width: 14px; height: 14px; }
-.aesthetic-group-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-/* The accent/palette picker, inlined right after the active card in its group instead of one
-   fixed spot at the bottom of Settings — see aestheticGroupCardsHtml() in app.js. Indented +
+.aesthetic-list { display: flex; flex-direction: column; gap: 8px; }
+/* All of them show at once, so only the chosen one spells its description out in full. */
+.aesthetic-card > div:nth-child(2) { min-width: 0; }
+.aesthetic-card:not(.active) .aesthetic-card-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The accent/palette picker, inlined right after the active card instead of one
+   fixed spot at the bottom of Settings — see renderAestheticOptions(). Indented +
    accent-bordered so it reads as attached to the card above it, not just another list item. */
 .accent-picker-inline { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px; margin-left: 14px; }
 .disabled-block { opacity: 0.35; pointer-events: none; }
-
-/* ---------- Aesthetic: Retro Terminal — phosphor-green CLI on near-black, scanlines, sharp corners ---------- */
-:root[data-aesthetic="terminal"] {
-  --bg: #060a06;
-  --surface: #0d140d;
-  --surface2: #121b12;
-  --border: #234226;
-  --border-soft: #17281a;
-  --text: #4dff7a;
-  --text-dim: #2fae55;
-  --text-faint: #1f6b38;
-  --accent: #39ff6a;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #39ff6a;
-  --good-soft: #0f2415;
-  --bad: #ff5b5b;
-  --bad-soft: #2a1010;
-  --warn: #e8ff5b;
-  --reset-border: #4dff7a;
-  --reset-bg: #16261a;
-  --reset-text: #4dff7a;
-  --myo: #ff5bd6;
-  --goldenrod: #e8ff5b;
-  --savings: #5bd6ff;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'JetBrains Mono', monospace;
-  --font-body: 'JetBrains Mono', monospace;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 0px;
-}
-[data-aesthetic="terminal"] .brand span,
-[data-aesthetic="terminal"] .section-title,
-[data-aesthetic="terminal"] .cycle-label,
-[data-aesthetic="terminal"] .wnum,
-[data-aesthetic="terminal"] .btn-primary { text-shadow: 0 0 6px currentColor; }
-[data-aesthetic="terminal"] body::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
-  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.24) 0px, rgba(0,0,0,0.24) 1px, transparent 1px, transparent 3px);
-  mix-blend-mode: multiply; opacity: 0.55;
-}
 
 /* ---------- Aesthetic: Cyberpunk Neon — glowing UI on deep purple-navy, angular accents ---------- */
 :root[data-aesthetic="cyberpunk"] {
@@ -2215,7 +2169,7 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
   --border-soft: #33195c;
   --text: #e6dcff;
   --text-dim: #9d8bcf;
-  --text-faint: #63508f;
+  --text-faint: #8b77c2;
   --accent: #ff2bd6;
   --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
@@ -2236,150 +2190,134 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
   --font-mono: 'JetBrains Mono', monospace;
   --radius: 2px;
 }
-[data-aesthetic="cyberpunk"] .brand span,
+/* ---- Night City: the scene, in styles.css rather than a theme.css of its own because this is the
+   default aesthetic AND the fallback for an unknown key, so it must never depend on a second fetch.
+   The artwork (aesthetics/cyberpunk/*.svg, drawn by art.gen.js) is only requested while it's active.
+   body::after  (z -2) haze, near towers, far towers     body::before (z -1) rain
+   #app::after  (z -1) street glow rising off the bottom bar
+   Same -2/-1 and #app stacking arrangement as the other maximalist themes. */
+:root[data-aesthetic="cyberpunk"] {
+  --cp-2: #00f0ff;    /* second neon: signage, top-left light. Swapped below when it IS the accent. */
+  --cp-cut: 12px;
+  --cp-edge: color-mix(in srgb, var(--accent) 62%, var(--border));
+  --cp-fill: #150833;
+}
+:root[data-aesthetic="cyberpunk"][style*="#00e5ff"] { --cp-2: #ff2bd6; }
+[data-aesthetic="cyberpunk"] body { background-color: var(--bg); }
+[data-aesthetic="cyberpunk"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(13,2,33,0.72) 0%, rgba(13,2,33,0.25) 45%, rgba(13,2,33,0) 100%),
+    url('aesthetics/cyberpunk/skyline-near.svg'),
+    linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--accent) 26%, transparent) 100%),
+    url('aesthetics/cyberpunk/skyline-far.svg'),
+    radial-gradient(90% 50% at 50% 78%, color-mix(in srgb, var(--accent) 45%, transparent) 0%, transparent 75%),
+    linear-gradient(180deg, #0d0221 0%, #1a0640 60%, #3b0d5c 100%);
+  background-repeat: no-repeat, repeat-x, no-repeat, repeat-x, no-repeat, no-repeat;
+  background-position: 0 0, -150px 100%, 0 0, -130px 100%, 0 0, 0 0;
+}
+/* One tile taller and wider than the screen, moved by exactly one tile, so the loop has no seam. */
+[data-aesthetic="cyberpunk"] body::before {
+  content: ''; position: fixed; inset: -400px -60px 0 0; z-index: -1; pointer-events: none;
+  background: url('aesthetics/cyberpunk/rain.svg'); opacity: 0.55;
+  animation: cp-rain 1.1s linear infinite; will-change: transform;
+}
+@keyframes cp-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-60px, 400px, 0); } }
+[data-aesthetic="cyberpunk"] #app { position: relative; z-index: 1; }
+[data-aesthetic="cyberpunk"] #app::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1; pointer-events: none;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
+  animation: cp-street 6s ease-in-out infinite alternate;
+}
+@keyframes cp-street { from { opacity: 0.35; } to { opacity: 0.9; } }
+
+/* Plates with two corners cut off. Painted with gradients instead of clip-path, because clipping a
+   panel would also clip any dropdown or popover that opens out of it. Four edges, two diagonals, and
+   a fill made of two overlapping boxes that between them miss just the cut corners. */
+[data-aesthetic="cyberpunk"] .panel,
+[data-aesthetic="cyberpunk"] .modal-box,
+[data-aesthetic="cyberpunk"] .entry-card,
+[data-aesthetic="cyberpunk"] .note-card,
+[data-aesthetic="cyberpunk"] .workout-cell,
+[data-aesthetic="cyberpunk"] .log-chip {
+  --cp-e: var(--cp-edge); --cp-f: var(--cp-fill); --cp-c1: calc(100% - var(--cp-cut));
+  border-color: transparent; border-radius: 0;
+  background:
+    linear-gradient(90deg, var(--cp-2), var(--cp-e) 55%) 0 0 / var(--cp-c1) 1.5px,
+    linear-gradient(var(--cp-e), var(--cp-e)) 100% 100% / var(--cp-c1) 1.5px,
+    linear-gradient(180deg, var(--cp-2), var(--cp-e) 55%) 0 0 / 1.5px var(--cp-c1),
+    linear-gradient(var(--cp-e), var(--cp-e)) 100% 100% / 1.5px var(--cp-c1),
+    linear-gradient(45deg, var(--cp-f) calc(50% - 1.5px), var(--cp-e) calc(50% - 1px), var(--cp-e) 50%, transparent calc(50% + 0.5px)) 100% 0 / var(--cp-cut) var(--cp-cut),
+    linear-gradient(225deg, var(--cp-f) calc(50% - 1.5px), var(--cp-e) calc(50% - 1px), var(--cp-e) 50%, transparent calc(50% + 0.5px)) 0 100% / var(--cp-cut) var(--cp-cut),
+    linear-gradient(var(--cp-f), var(--cp-f)) 0 0 / var(--cp-c1) var(--cp-c1),
+    linear-gradient(var(--cp-f), var(--cp-f)) 100% 100% / var(--cp-c1) var(--cp-c1);
+  background-repeat: no-repeat; background-origin: border-box;
+}
+[data-aesthetic="cyberpunk"] .log-chip, [data-aesthetic="cyberpunk"] .entry-card { --cp-cut: 8px; }
+[data-aesthetic="cyberpunk"] .panel-done,
+[data-aesthetic="cyberpunk"] .workout-cell.done { --cp-e: var(--good); --cp-f: var(--good-soft); }
+[data-aesthetic="cyberpunk"] .modal-box { box-shadow: 0 0 40px -8px var(--accent); }
+
+/* Text with no card behind it gets a halo of the backdrop's own tone. Inherited from .screen, so
+   it needs no list of every bare label; cards and buttons switch it back off for their subtree. */
+[data-aesthetic="cyberpunk"] .screen { text-shadow: 0 0 3px #0d0221, 0 0 6px #0d0221, 0 0 10px #0d0221; }
+[data-aesthetic="cyberpunk"] :is(.panel, .modal-box, .entry-card, .note-card, .workout-cell, .log-chip, .btn, .subnav button, .tag-pill) { text-shadow: none; }
+/* Neon tubing: a white-hot core inside coloured glow, and the wordmark drops out now and then. */
 [data-aesthetic="cyberpunk"] .section-title,
+[data-aesthetic="cyberpunk"] .topbar .brand {
+  color: #fff; text-shadow: 0 0 2px #fff, 0 0 8px var(--accent), 0 0 18px var(--accent), 0 0 34px var(--accent);
+}
+[data-aesthetic="cyberpunk"] .topbar .brand span {
+  color: color-mix(in srgb, var(--cp-2) 45%, #fff);
+  text-shadow: 0 0 6px var(--cp-2), 0 0 16px var(--cp-2);
+  animation: cp-flicker 9s linear infinite;
+}
+@keyframes cp-flicker { 0%, 91%, 93.5%, 95.5%, 100% { opacity: 1; } 92%, 94.5% { opacity: 0.35; } }
+/* .brand truncates with overflow: hidden, which cuts a glow off square. Room inside the box for it. */
+[data-aesthetic="cyberpunk"] .topbar .brand { padding: 9px 12px; margin: -9px 0; }
+@media (max-width: 380px) { [data-aesthetic="cyberpunk"] .topbar .brand { padding: 9px 2px; } }
 [data-aesthetic="cyberpunk"] .cycle-label,
 [data-aesthetic="cyberpunk"] .wnum { text-shadow: 0 0 8px var(--accent), 0 0 18px var(--accent); }
-[data-aesthetic="cyberpunk"] .panel, [data-aesthetic="cyberpunk"] .entry-card, [data-aesthetic="cyberpunk"] .modal-box { border-color: var(--border); box-shadow: 0 0 0 1px var(--accent-dim) inset; }
-[data-aesthetic="cyberpunk"] .btn-primary { box-shadow: 0 0 12px var(--accent); text-shadow: 0 0 6px rgba(0,0,0,0.4); }
-[data-aesthetic="cyberpunk"] .topbar { border-bottom: 1px solid var(--accent); box-shadow: 0 1px 12px -2px var(--accent); }
-[data-aesthetic="cyberpunk"] .tabbar { border-top: 1px solid var(--accent); box-shadow: 0 -1px 12px -2px var(--accent); }
+/* Labels sit straight on the skyline, so they get their own strip of night behind them. */
+[data-aesthetic="cyberpunk"] .subtle-label:not(.panel *, .modal-box *, .entry-card *, .note-card *) {
+  display: table; padding: 2px 10px 2px 8px; color: color-mix(in srgb, var(--cp-2) 72%, #fff);
+  border-left: 3px solid var(--cp-2); background: linear-gradient(90deg, rgba(13,2,33,0.94) 70%, rgba(13,2,33,0));
+}
+[data-aesthetic="cyberpunk"] .topbar {
+  background: linear-gradient(180deg, #0a0119, #1a0840); border-bottom: 2px solid var(--accent);
+  box-shadow: 0 0 18px var(--accent), 0 3px 0 -1px var(--bg), 0 4px 0 -1px var(--cp-2);
+}
+[data-aesthetic="cyberpunk"] .tabbar {
+  background: linear-gradient(0deg, #0a0119, #1a0840); border-top: 2px solid var(--accent);
+  box-shadow: 0 0 18px var(--accent), 0 -3px 0 -1px var(--bg), 0 -4px 0 -1px var(--cp-2);
+}
+[data-aesthetic="cyberpunk"] .tabbar button { color: #9482c8; }
+[data-aesthetic="cyberpunk"] .tabbar button.active {
+  color: color-mix(in srgb, var(--accent) 65%, #fff); text-shadow: 0 0 10px var(--accent);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent);
+}
+[data-aesthetic="cyberpunk"] .tabbar button.tabbar-close { color: var(--bad); }
 
-/* ---------- Aesthetic: Sakura (Soft Blossom) — pale pink daytime cherry blossom ---------- */
-:root[data-aesthetic="sakura"] {
-  --bg: #fdf1f4;
-  --surface: #ffffff;
-  --surface2: #fce4ea;
-  --border: #f3c6d3;
-  --border-soft: #f9dde5;
-  --text: #4a2e35;
-  --text-dim: #9c7078;
-  --text-faint: #c9a3ac;
-  --accent: #e8749a;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #7fa87a;
-  --good-soft: #e6f0e2;
-  --bad: #d15a6e;
-  --bad-soft: #f9dde2;
-  --warn: #e0a95c;
-  --reset-border: #4a2e35;
-  --reset-bg: #fce4ea;
-  --reset-text: #4a2e35;
-  --myo: #b98fc9;
-  --goldenrod: #e0a95c;
-  --savings: #7ab8d9;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Comfortaa', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 18px;
+/* Buttons are small enough, and hold nothing that opens, to be clipped for real. */
+[data-aesthetic="cyberpunk"] .btn:not(.btn-ghost),
+[data-aesthetic="cyberpunk"] .subnav button {
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
 }
-[data-aesthetic="sakura"] .workout-cell { border-radius: 18px; }
-[data-aesthetic="sakura"] .btn-primary { border-radius: 999px; color: #5a2740; }
-[data-aesthetic="sakura"] .btn { border-radius: 999px; }
-[data-aesthetic="sakura"] .icon-btn { border-radius: 999px; }
-[data-aesthetic="sakura"] body {
-  background-color: var(--bg);
-  background-image: radial-gradient(circle, var(--accent-soft) 3px, transparent 3.5px);
-  background-size: 32px 32px;
+[data-aesthetic="cyberpunk"] .btn { background: linear-gradient(180deg, #2c1660, #1c0c43); }
+[data-aesthetic="cyberpunk"] .btn-ghost { background: none; }
+[data-aesthetic="cyberpunk"] .btn-good { background: var(--good-soft); }
+[data-aesthetic="cyberpunk"] .btn-danger { background: var(--bad-soft); }
+[data-aesthetic="cyberpunk"] .btn-primary,
+[data-aesthetic="cyberpunk"] .subnav button.active {
+  background: linear-gradient(100deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, #fff) 48%, var(--accent) 52%, color-mix(in srgb, var(--accent) 78%, var(--cp-2)) 100%);
+  border-color: color-mix(in srgb, var(--accent) 40%, #fff); color: #14021f; font-weight: 700;
 }
-[data-aesthetic="sakura"] .section-title { font-weight: 700; }
-
-/* ---------- Aesthetic: Hunny (Honeycomb Gold) — warm amber & cream, hex pattern ---------- */
-:root[data-aesthetic="honey"] {
-  --bg: #f6dfa0;
-  --surface: #fff8e6;
-  --surface2: #f2cf7a;
-  --border: #b8790a;
-  --border-soft: #e0bd6a;
-  --text: #3a2205;
-  --text-dim: #6b4a12;
-  --text-faint: #a67f2e;
-  --accent: #d9900a;
-  --accent-dim: color-mix(in srgb, var(--accent) 55%, var(--border));
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
-  --good: #5e7a1a;
-  --good-soft: #e4ecc8;
-  --bad: #a8330a;
-  --bad-soft: #f0d2c0;
-  --warn: #b8790a;
-  --reset-border: #3a2205;
-  --reset-bg: #f2cf7a;
-  --reset-text: #3a2205;
-  --myo: #8a4a1a;
-  --goldenrod: #b8790a;
-  --savings: #2e7d6b;
-  --savings-soft: color-mix(in srgb, var(--savings) 16%, var(--surface));
-  --font-head: 'Fredoka', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --radius: 10px;
-}
-[data-aesthetic="honey"] .workout-cell, [data-aesthetic="honey"] .panel, [data-aesthetic="honey"] .entry-card, [data-aesthetic="honey"] .modal-box {
-  border-radius: 10px;
-}
-[data-aesthetic="honey"] .btn-primary { color: #3a2405; font-weight: 700; }
-[data-aesthetic="honey"] .accent-swatch { border-radius: 0; clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
-[data-aesthetic="honey"] .topbar { border-bottom: 2px solid var(--accent); }
-[data-aesthetic="honey"] .tabbar { border-top: 2px solid var(--accent); }
-[data-aesthetic="honey"] .section-title { font-weight: 700; }
-/* Section headers/labels often sit directly on the honeycomb-patterned body (no panel behind
-   them) — the embossed pattern is intentionally bold now, so give bare text a soft light halo to
-   keep it legible against it instead of blending into the gold. */
-[data-aesthetic="honey"] .section-title,
-[data-aesthetic="honey"] .home-date-line {
-  text-shadow: 0 1px 3px rgba(255,250,235,0.85), 0 1px 1px rgba(255,250,235,0.85);
-}
-[data-aesthetic="honey"] .subtle-label {
-  color: var(--text-dim);
-  display: inline-block;
-  background: rgba(255,250,235,0.82);
-  padding: 3px 9px;
-  border-radius: 6px;
-}
-[data-aesthetic="honey"] body {
-  position: relative;
-  /* A true tessellating pointy-top hexagon grid, flat glossy amber cell fills with a small white
-     sheen baked into each cell — only the honeycomb's outline network carries color, via the two
-     ::before/::after mask+gradient layers below (lighter "roof" edges, darker "base" edges), each
-     masked by its own tiled stroke pattern (true hex-boundary edges only, no interior diagonal)
-     and tinted by a symmetric deep-amber -> bright saturated-orange -> deep-amber gradient with a
-     wide bright plateau through the middle, so the cell fills stay flat while the grid lines glow
-     brightest across the panel's center. */
-  background-color: var(--bg);
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NSIgdmlld0JveD0iMCAwIDUyIDQ1Ij4KPHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iI2M2N2ExMiIvPgo8cGF0aCBkPSJNIC04LjAsLTIuNSBRIC01LjAsLTExLjAgMS4wLC05LjUgUSAtMy4wLC02LjAgLTguMCwtMi41IFoiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuMzIiLz4KPHBhdGggZD0iTSAxOC4wLC0yLjUgUSAyMS4wLC0xMS4wIDI3LjAsLTkuNSBRIDIzLjAsLTYuMCAxOC4wLC0yLjUgWiIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC4zMiIvPgo8cGF0aCBkPSJNIDQ0LjAsLTIuNSBRIDQ3LjAsLTExLjAgNTMuMCwtOS41IFEgNDkuMCwtNi4wIDQ0LjAsLTIuNSBaIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjMyIi8+CjxwYXRoIGQ9Ik0gNS4wLDIwLjAgUSA4LjAsMTEuNSAxNC4wLDEzLjAgUSAxMC4wLDE2LjUgNS4wLDIwLjAgWiIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC4zMiIvPgo8cGF0aCBkPSJNIDMxLjAsMjAuMCBRIDM0LjAsMTEuNSA0MC4wLDEzLjAgUSAzNi4wLDE2LjUgMzEuMCwyMC4wIFoiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuMzIiLz4KPHBhdGggZD0iTSA1Ny4wLDIwLjAgUSA2MC4wLDExLjUgNjYuMCwxMy4wIFEgNjIuMCwxNi41IDU3LjAsMjAuMCBaIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjMyIi8+CjxwYXRoIGQ9Ik0gLTguMCw0Mi41IFEgLTUuMCwzNC4wIDEuMCwzNS41IFEgLTMuMCwzOS4wIC04LjAsNDIuNSBaIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjMyIi8+CjxwYXRoIGQ9Ik0gMTguMCw0Mi41IFEgMjEuMCwzNC4wIDI3LjAsMzUuNSBRIDIzLjAsMzkuMCAxOC4wLDQyLjUgWiIgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iMC4zMiIvPgo8cGF0aCBkPSJNIDQ0LjAsNDIuNSBRIDQ3LjAsMzQuMCA1My4wLDM1LjUgUSA0OS4wLDM5LjAgNDQuMCw0Mi41IFoiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuMzIiLz4KPC9zdmc+");
-  background-repeat: repeat; background-size: 52px 45px;
-}
-[data-aesthetic="honey"] body::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NSIgdmlld0JveD0iMCAwIDUyIDQ1Ij4KPHBvbHlsaW5lIHBvaW50cz0iLTEzLjAsLTcuNSAwLjAsLTE1LjAgMTMuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTMuMCwtNy41IDI2LjAsLTE1LjAgMzkuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwtNy41IDUyLjAsLTE1LjAgNjUuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMC4wLDE1LjAgMTMuMCw3LjUgMjYuMCwxNS4wIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMjYuMCwxNS4wIDM5LjAsNy41IDUyLjAsMTUuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjUyLjAsMTUuMCA2NS4wLDcuNSA3OC4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSItMTMuMCwzNy41IDAuMCwzMC4wIDEzLjAsMzcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjEzLjAsMzcuNSAyNi4wLDMwLjAgMzkuMCwzNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwzNy41IDUyLjAsMzAuMCA2NS4wLDM3LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=");
-  mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NSIgdmlld0JveD0iMCAwIDUyIDQ1Ij4KPHBvbHlsaW5lIHBvaW50cz0iLTEzLjAsLTcuNSAwLjAsLTE1LjAgMTMuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMTMuMCwtNy41IDI2LjAsLTE1LjAgMzkuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwtNy41IDUyLjAsLTE1LjAgNjUuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMC4wLDE1LjAgMTMuMCw3LjUgMjYuMCwxNS4wIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMjYuMCwxNS4wIDM5LjAsNy41IDUyLjAsMTUuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjUyLjAsMTUuMCA2NS4wLDcuNSA3OC4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSItMTMuMCwzNy41IDAuMCwzMC4wIDEzLjAsMzcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjEzLjAsMzcuNSAyNi4wLDMwLjAgMzkuMCwzNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwzNy41IDUyLjAsMzAuMCA2NS4wLDM3LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4=");
-  -webkit-mask-repeat: repeat; mask-repeat: repeat;
-  -webkit-mask-size: 52px 45px; mask-size: 52px 45px;
-  background: linear-gradient(to bottom, #8a4d18 0%, #ff9a29 32%, #ff9a29 68%, #8a4d18 100%);
-}
-[data-aesthetic="honey"] body::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-  -webkit-mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NSIgdmlld0JveD0iMCAwIDUyIDQ1Ij4KPHBvbHlsaW5lIHBvaW50cz0iMTMuMCwtNy41IDEzLjAsNy41IDAuMCwxNS4wIC0xMy4wLDcuNSAtMTMuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwtNy41IDM5LjAsNy41IDI2LjAsMTUuMCAxMy4wLDcuNSAxMy4wLC03LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSI2NS4wLC03LjUgNjUuMCw3LjUgNTIuMCwxNS4wIDM5LjAsNy41IDM5LjAsLTcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjI2LjAsMTUuMCAyNi4wLDMwLjAgMTMuMCwzNy41IDAuMCwzMC4wIDAuMCwxNS4wIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNTIuMCwxNS4wIDUyLjAsMzAuMCAzOS4wLDM3LjUgMjYuMCwzMC4wIDI2LjAsMTUuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9Ijc4LjAsMTUuMCA3OC4wLDMwLjAgNjUuMCwzNy41IDUyLjAsMzAuMCA1Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSIxMy4wLDM3LjUgMTMuMCw1Mi41IDAuMCw2MC4wIC0xMy4wLDUyLjUgLTEzLjAsMzcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjM5LjAsMzcuNSAzOS4wLDUyLjUgMjYuMCw2MC4wIDEzLjAsNTIuNSAxMy4wLDM3LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSI2NS4wLDM3LjUgNjUuMCw1Mi41IDUyLjAsNjAuMCAzOS4wLDUyLjUgMzkuMCwzNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+");
-  mask-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI0NSIgdmlld0JveD0iMCAwIDUyIDQ1Ij4KPHBvbHlsaW5lIHBvaW50cz0iMTMuMCwtNy41IDEzLjAsNy41IDAuMCwxNS4wIC0xMy4wLDcuNSAtMTMuMCwtNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iMzkuMCwtNy41IDM5LjAsNy41IDI2LjAsMTUuMCAxMy4wLDcuNSAxMy4wLC03LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSI2NS4wLC03LjUgNjUuMCw3LjUgNTIuMCwxNS4wIDM5LjAsNy41IDM5LjAsLTcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjI2LjAsMTUuMCAyNi4wLDMwLjAgMTMuMCwzNy41IDAuMCwzMC4wIDAuMCwxNS4wIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBvbHlsaW5lIHBvaW50cz0iNTIuMCwxNS4wIDUyLjAsMzAuMCAzOS4wLDM3LjUgMjYuMCwzMC4wIDI2LjAsMTUuMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9Ijc4LjAsMTUuMCA3OC4wLDMwLjAgNjUuMCwzNy41IDUyLjAsMzAuMCA1Mi4wLDE1LjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSIxMy4wLDM3LjUgMTMuMCw1Mi41IDAuMCw2MC4wIC0xMy4wLDUyLjUgLTEzLjAsMzcuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjxwb2x5bGluZSBwb2ludHM9IjM5LjAsMzcuNSAzOS4wLDUyLjUgMjYuMCw2MC4wIDEzLjAsNTIuNSAxMy4wLDM3LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cG9seWxpbmUgcG9pbnRzPSI2NS4wLDM3LjUgNjUuMCw1Mi41IDUyLjAsNjAuMCAzOS4wLDUyLjUgMzkuMCwzNy41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+");
-  -webkit-mask-repeat: repeat; mask-repeat: repeat;
-  -webkit-mask-size: 52px 45px; mask-size: 52px 45px;
-  background: linear-gradient(to bottom, #6b3a12 0%, #ff7e00 32%, #ff7e00 68%, #6b3a12 100%);
-}
-/* A small striped bee, confined to the topbar wordmark (not roaming the panel) — idle bob plus a
-   quick wing-flutter, baked as one small SVG (accent-matched stripes + white wing dots) rather
-   than mask+tint, since it needs two distinct fixed colors at once. */
-[data-aesthetic="honey"] .brand { display: inline-flex; align-items: center; }
-[data-aesthetic="honey"] .brand::after {
-  content: ''; display: inline-block; margin-left: 7px; width: 15px; height: 11px; flex-shrink: 0;
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMCIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDMwIDI2Ij48ZGVmcz48Y2xpcFBhdGggaWQ9ImIiPjxlbGxpcHNlIGN4PSIxNSIgY3k9IjE3IiByeD0iMTMiIHJ5PSI5Ii8+PC9jbGlwUGF0aD48L2RlZnM+PGcgY2xpcC1wYXRoPSJ1cmwoI2IpIj48cmVjdCB4PSIyIiB5PSI4IiB3aWR0aD0iMjYiIGhlaWdodD0iMTgiIGZpbGw9IiMxYTFhMWEiLz48cmVjdCB4PSI2LjYiIHk9IjgiIHdpZHRoPSI0LjYiIGhlaWdodD0iMTgiIGZpbGw9IiNkOTkwMGEiLz48cmVjdCB4PSIxNS44IiB5PSI4IiB3aWR0aD0iNC42IiBoZWlnaHQ9IjE4IiBmaWxsPSIjZDk5MDBhIi8+PC9nPjxjaXJjbGUgY3g9IjgiIGN5PSI2IiByPSI0LjUiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC42KSIvPjxjaXJjbGUgY3g9IjE5IiBjeT0iNiIgcj0iNC41IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuNikiLz48L3N2Zz4=");
-  background-size: contain; background-repeat: no-repeat;
-  animation: honey-bee-idle 2.6s ease-in-out infinite;
-}
-@keyframes honey-bee-idle {
-  0%, 100% { transform: translateY(0) rotate(-4deg); }
-  50% { transform: translateY(-3px) rotate(4deg); }
+[data-aesthetic="cyberpunk"] .btn-ghost:not(.panel *, .modal-box *, .entry-card *, .note-card *) { background: rgba(13,2,33,0.82); color: var(--text); }
+[data-aesthetic="cyberpunk"] .icon-btn { background: rgba(21,8,51,0.9); border-color: var(--cp-edge); }
+@media (prefers-reduced-motion: reduce) {
+  [data-aesthetic="cyberpunk"] body::before, [data-aesthetic="cyberpunk"] #app::after,
+  [data-aesthetic="cyberpunk"] .topbar .brand span { animation: none; }
 }
 
 /* ---- Pasting a lab report ---- */

@@ -210,15 +210,14 @@ practice this never happens — `applyAesthetic()` always sets `data-aesthetic`,
 --radius
 ```
 
-**The inline aesthetics** (`AESTHETIC_GROUP_ORDER = ['Maximalist', 'Vibrant', 'Light']`, each
-aesthetic declares its `group` in the `AESTHETICS` object):
+**Four of the eleven** (the picker is one plain list, in `AESTHETICS` order):
 
-| key | label | group | notable touches |
-|---|---|---|---|
-| `terminal` | Retro Terminal | Vibrant | scanline overlay; user picks the phosphor color itself (see below) |
-| `cyberpunk` | Cyberpunk Neon | Vibrant | glow text-shadows, default aesthetic |
-| `sakura` | Sakura | Light | radial-dot SVG body background, pill-shaped buttons |
-| `honey` | Honey & Bee | Light | tessellating hexagon SVG body background, text halos for legibility on the pattern |
+| key | label | notable touches |
+|---|---|---|
+| `terminal` | Retro Terminal | CRT tube with a scrolling memory dump (external); user picks the phosphor color itself (see below) |
+| `cyberpunk` | Cyberpunk Neon | rainy skyline, cut-corner plates; default aesthetic, the one inline theme |
+| `sakura` | Sakura | blossom branch over hills, washi cards, falling-petal FX module (external) |
+| `honey` | Honey & Bee | filled honeycomb, honey dripping off the header, wax cards (external) |
 
 ### Aesthetic file layout: inline vs. external
 
@@ -226,7 +225,7 @@ An aesthetic's CSS lives in one of two places, chosen by the `external` flag on 
 entry:
 
 - **Inline (default)** — the token block and any overrides sit in `styles.css`, shipped to every
-  visitor. Right for the lighter ones: each is ~40–50 lines of mostly token substitution.
+  visitor. Only `cyberpunk`, because it is the default and the fallback for an unknown key.
 - **External (`external: true`)** — the CSS lives in `aesthetics/<key>/theme.css` and is fetched
   **only when that aesthetic is actually selected**. Right for maximalist themes, which run
   several hundred lines of gradient stacks, gloss, masks, their own `@keyframes` and often their
@@ -246,8 +245,7 @@ the shared `<link>` in `<head>` — that keeps the theme self-contained and avoi
 paying for eight maximalist themes' worth of webfonts.
 
 **To add a new aesthetic:**
-1. Add an entry to `AESTHETICS` (`label`, `desc`, `group` — pick an existing group or extend
-   `AESTHETIC_GROUP_ORDER`; add `external: true` for a heavy/maximalist one).
+1. Add an entry to `AESTHETICS` (`label`, `desc`, `external: true`).
 2. Add a full `:root[data-aesthetic="<key>"] { ... }` block defining every token above — in
    `styles.css` for an inline aesthetic, or `aesthetics/<key>/theme.css` for an external one.
    Pick `--savings`/`--myo`/`--goldenrod` as genuinely distinct hues from
