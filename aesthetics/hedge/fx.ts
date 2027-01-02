@@ -31,7 +31,7 @@ vec3 studio(vec3 r) {
   float up = r.y * 0.5 + 0.5;
   vec3 c = mix(vec3(0.10, 0.055, 0.02), vec3(0.62, 0.60, 0.58), smoothstep(0.30, 0.95, up));
   c += vec3(0.55, 0.42, 0.26) * smoothstep(0.34, 0.0, up);                 // bounce off the floor
-  c *= 1.0 - 0.62 * exp(-pow((r.y + 0.06) * 6.0, 2.0));                    // dark horizon
+  c *= 1.0 - 0.62 * exp(-36.0 * (r.y + 0.06) * (r.y + 0.06));                    // dark horizon
   float key = smoothstep(0.30, 0.16, abs(r.y - 0.72)) * smoothstep(0.62, 0.40, abs(r.x + 0.42));
   c += vec3(2.1, 2.0, 1.85) * key;
   float strip = smoothstep(0.17, 0.06, abs(r.x - 0.80)) * smoothstep(0.75, 0.45, abs(r.y - 0.05));

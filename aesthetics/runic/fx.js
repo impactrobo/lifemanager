@@ -6,8 +6,9 @@
  * the header and the pommel down behind the tab bar, so no end of it is ever seen chopped off;
  * scrolling slides it up a little and brings the pommel into view.
  *
- * It turns slowly about its own length, lingering on the flats, where the runes are. Those come
- * from a small canvas texture, and a pulse of light travels up them.
+ * It sways about its own length with the rune side always towards you, and every half minute turns
+ * right over in one smooth move, so it's never left standing edge-on. The runes come from a small
+ * canvas texture, and a pulse of light travels up them.
  *
  * The green is fixed, not --accent, because the wall's lit runes are fixed green SVGs and the two
  * have to agree. Running the loop and cleaning up is all in ../shared/gl.ts. sword.webp is a still
@@ -19,7 +20,9 @@ import { createStage, facet, rotate, surface } from '../shared/gl.js';
 // Mesh units: the guard is y = 0, the point is y = BLADE, the pommel's foot is about -235.
 const BLADE = 960;
 const LENGTH = BLADE + 235;
-const TURN_S = 26;
+const SWAY_S = 11; // one sway, left and back
+const FLIP_EVERY_S = 32; // now and then it turns right over, showing the other face
+const FLIP_S = 3;
 const SCROLL_RATE = 0.22; // how far the sword travels per px scrolled
 const PI2 = Math.PI * 2;
 const mesh = [];
@@ -29,7 +32,8 @@ const taper = (y) => {
     const k = y / BLADE;
     return k < 0.86 ? 1 - 0.26 * k : (1 - 0.26 * 0.86) * Math.sqrt(Math.max(0, (1 - k) / 0.14));
 };
-const ROWS = [0, 120, 240, 360, 480, 600, 720, 826, 860, 890, 915, 935, 950, BLADE];
+// Short rows: the bevel steepens as the blade narrows, and long ones show as steps in the light.
+const ROWS = [...Array.from({ length: 34 }, (_, i) => i * 25), 860, 890, 915, 935, 950, BLADE];
 for (let r = 0; r + 1 < ROWS.length; r++) {
     const y0 = ROWS[r], y1 = ROWS[r + 1], w0 = taper(y0), w1 = taper(y1);
     for (let i = 0; i + 1 < PROFILE.length; i++)
@@ -134,9 +138,9 @@ vec3 shade(vec3 n, vec3 v) {
     vec3 c = room(reflect(-v, nn)) * vec3(0.86, 0.94, 1.0);
     c *= 0.72 + 0.42 * fold;
     float wave = fract(uTime / 7.0) * 1.7 - 0.25;
-    float lit = 0.42 + 0.20 * beat + 1.5 * exp(-pow((vUv.y - wave) * 7.0, 2.0));
+    float lit = 0.42 + 0.20 * beat + 1.5 * exp(-49.0 * (vUv.y - wave) * (vUv.y - wave));
     if (m > 0.5) { // the fuller, with its runes
-      c *= 0.46;
+      c = min(c, vec3(0.5)) * 0.26;
       vec3 t = texture2D(uTex, vUv).rgb;
       c = mix(c, c * 0.25, t.r) + RUNE * t.g * lit * 0.85 + mix(RUNE, vec3(1.0), 0.55) * t.r * lit;
     } else {
@@ -159,9 +163,9 @@ export default createStage({
     pose(t, _w, h) {
         const want = Math.min(window.scrollY * SCROLL_RATE, h * 0.3);
         drift += (want - drift) * 0.16;
-        const a = (t / TURN_S) * PI2;
+        const k2 = Math.min(1, (t % FLIP_EVERY_S) / FLIP_S), flip = t < FLIP_EVERY_S ? 0 : k2 * k2 * (3 - 2 * k2);
         const scale = (h * 1.42) / LENGTH;
-        const pose = { spin: a - 0.42 * Math.sin(2 * a) + 0.35, pitch: 0.05, lean: -0.055 + 0.012 * Math.sin(t * 0.5),
+        const pose = { spin: 0.1 + 0.62 * Math.sin((t / SWAY_S) * PI2) + flip * Math.PI, pitch: 0.05, lean: -0.055 + 0.012 * Math.sin(t * 0.5),
             x: 6 + 150 * scale, y: h * 0.7 - drift + 5 * Math.sin(t * 0.8), scale, sparks: [] };
         // A glint that runs up whichever edge is nearer the window.
         const k = (t / 9) % 1, y = k * BLADE * 0.9;

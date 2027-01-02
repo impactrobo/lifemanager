@@ -9,8 +9,8 @@
    Every colour in the brief has exactly one job, which is what keeps four
    materials from turning to mud:
      grey slate    the room       -- --bg and the backdrop layers
-     aged oak      the furniture  -- --surface / --surface2, every panel and card
-     silver        the metalwork  -- panel banding, borders, the blade
+     shield wood   the furniture  -- wood.webp, every panel and card
+     iron, silver  the metalwork  -- iron.webp round the panels; the blade
      green         the magic      -- --accent, the rune glow, the sword's light,
                                      and the hashed bands, which light with it
    Surfaces are all DARK with light text, so none of the scoped light/dark token
@@ -22,7 +22,7 @@
    the fx canvas  (z 0)   the sword, in 3D — see fx.ts
    #app::before           a still of that sword, when it isn't running
    Everything is `position: fixed` rather than background-attachment, which is
-   broken on iOS Safari. stone.webp is baked by stone.gen.js and repeats on the
+   broken on iOS Safari. stone.webp is baked by textures.gen.js and repeats on the
    same 640px tile as the runes.
 
    ---- Sequential rune ignition ----
@@ -89,28 +89,10 @@
   --rn-silver: #c8d2d8;
   --rn-silver-dim: #7d8b93;
   --rn-silver-dark: #434f56;
-  /* Oak, lifted off --surface so the accent picker still moves the furniture. */
-  --rn-oak: linear-gradient(180deg,
-      color-mix(in srgb, var(--surface2) 88%, #ffffff) 0%,
-      var(--surface2) 22%,
-      var(--surface) 70%,
-      color-mix(in srgb, var(--surface) 82%, #000000) 100%);
-  /* Grain: three periods that don't share a common factor, so the planks never
-     visibly repeat. A single repeating-linear-gradient reads as corduroy. */
-  --rn-grain:
-      repeating-linear-gradient(90deg,
-        rgba(0, 0, 0, 0.12) 0 1px, rgba(0, 0, 0, 0) 1px 11px),
-      repeating-linear-gradient(90deg,
-        rgba(255, 226, 184, 0.035) 0 1px, rgba(0, 0, 0, 0) 1px 19px),
-      repeating-linear-gradient(90deg,
-        rgba(0, 0, 0, 0.07) 0 3px, rgba(0, 0, 0, 0) 3px 43px);
+  /* Shield planks: weathered, lightly cracked, baked by textures.gen.js along with the iron. */
+  --rn-wood: linear-gradient(rgba(14, 8, 4, 0.34), rgba(14, 8, 4, 0.34)), url('wood.webp') 0 0 / 512px 512px;
   --rn-filigree: url('filigree.svg');
   --rn-glow: 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent);
-  /* Iron banding around a wood panel: a dark rim, a silver hairline, a lit inner edge. */
-  --rn-band:
-      inset 0 0 0 1px var(--rn-silver-dark),
-      inset 0 0 0 2px color-mix(in srgb, var(--rn-silver) 55%, transparent),
-      inset 0 1px 0 2px rgba(255, 232, 196, 0.10);
 }
 
 /* ---------- The slate wall ---------- */
@@ -196,22 +178,23 @@
   --rn-halo: 0 0 2px #000, 0 0 3px #000, 0 0 6px #000, 0 0 10px #000, 0 1px 2px #000;
   text-shadow: var(--rn-halo);
 }
-[data-aesthetic="runic"] :is(.panel, .btn, .entry-card, .note-card, .workout-cell, .cal-cell, .chart-wrap) { text-shadow: none; }
+[data-aesthetic="runic"] :is(.btn, .cal-cell) { text-shadow: none; }
 
-/* ---------- Oak panels, iron-banded, filigree along the foot ---------- */
+/* ---------- Shield-wood panels, iron-edged, filigree along the foot ---------- */
 [data-aesthetic="runic"] .panel,
 [data-aesthetic="runic"] .modal-box {
   position: relative;
-  padding: 16px 16px 30px;   /* room at the foot for the filigree */
-  background: var(--rn-grain), var(--rn-oak);
+  padding: 18px 17px 32px;   /* room at the foot for the filigree */
+  background: var(--rn-wood);
   border: 1px solid #17100a;
   border-radius: var(--radius);
-  box-shadow: var(--rn-band), 0 5px 18px rgba(0, 0, 0, 0.6);
+  --rn-iron: 24px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.6);
 }
 [data-aesthetic="runic"] .panel::after,
 [data-aesthetic="runic"] .modal-box::after {
   content: '';
-  position: absolute; left: 12px; right: 12px; bottom: 8px; height: 9px;
+  position: absolute; left: 22px; right: 22px; bottom: 12px; height: 9px;
   pointer-events: none;
   background: var(--rn-filigree) repeat-x center / auto 9px;
   opacity: 0.85;
@@ -229,15 +212,32 @@
 [data-aesthetic="runic"] .rest-timer-widget,
 [data-aesthetic="runic"] .workout-cell,
 [data-aesthetic="runic"] .cal-cell {
-  background: var(--rn-grain), var(--rn-oak);
+  background: var(--rn-wood);
   border: 1px solid #17100a;
   border-radius: var(--radius);
-  box-shadow: var(--rn-band), 0 4px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
+/* The iron edging. border-image paints over the wood and under the text and takes no layout space;
+   its width is the corner size, and the band is a third of that. It replaces the border's colour,
+   so a card whose border MEANS something (being edited, a warning, done) keeps a glow as well. */
+[data-aesthetic="runic"] :is(.panel, .modal-box, .entry-card, .note-card, .chart-wrap, .superset-group, .home-popup, .workout-cell, .log-chip) {
+  border-image: url('iron.webp') 72 / var(--rn-iron, 15px) round;
+  /* Grain is busier than flat brown, so the two quieter text colours step up on it. */
+  --text-dim: #d6c8b1;
+  --text-faint: #b5a48c;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.55);
+}
+[data-aesthetic="runic"] .log-chip { background: var(--rn-wood); --rn-iron: 12px; }
+[data-aesthetic="runic"] .log-chip:nth-child(even) { background-position: -190px -130px; }
+[data-aesthetic="runic"] .log-chip-set { box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent); }
+[data-aesthetic="runic"] :is(.entry-card:nth-child(even), .note-card:nth-child(even), .workout-cell:nth-child(even)) { background-position: -190px -130px; }
+[data-aesthetic="runic"] .entry-card:nth-child(3n) { background-position: -330px -300px; }
+[data-aesthetic="runic"] :is(.entry-card-editing, .workout-cell.unfinished-weight, .workout-cell.unfinished-cardio) { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+[data-aesthetic="runic"] .workout-cell.partial { box-shadow: 0 0 14px color-mix(in srgb, var(--warn) 55%, transparent); }
 [data-aesthetic="runic"] .panel-done,
 [data-aesthetic="runic"] .workout-cell.done {
   border-color: color-mix(in srgb, var(--good) 60%, #000000);
-  box-shadow: var(--rn-band), 0 0 16px color-mix(in srgb, var(--good) 30%, transparent),
+  box-shadow: 0 0 16px color-mix(in srgb, var(--good) 30%, transparent),
     0 4px 12px rgba(0, 0, 0, 0.5);
 }
 [data-aesthetic="runic"] .modal-overlay {
