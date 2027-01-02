@@ -44,8 +44,8 @@ const SHADE = `
 uniform vec4 uData[1];     // the glass between the two bars: centre y and half-height, px, then half-width
 vec3 shade(vec3 n, vec3 v) {
   vec2 half_ = vec2(uData[0].z, uData[0].y), u = (vPos.xy - vec2(0.0, uData[0].x)) / half_;
-  // The bulge. Straight lines on the tube bow outward, more toward the edges.
-  vec2 q = u * (1.0 + vec2(0.13, 0.085) * u.yx * u.yx);
+  // The bulge. Each side bows by the same share of its own length, so all four have the same arc.
+  vec2 q = u * (1.0 + 0.045 * half_.yx / half_ * u.yx * u.yx);
   vec2 px = q * half_;
   vec2 box = abs(px) - half_ + 30.0;
   float edge = length(max(box, 0.0)) + min(max(box.x, box.y), 0.0) - 30.0;    // below zero is glass
@@ -55,7 +55,7 @@ vec3 shade(vec3 n, vec3 v) {
   float bar = 1.25 - 2.9 * fract(uTime / 9.0), d = q.y - bar;
   float glow = d > 0.0 ? exp(-d * 5.0) : exp(d * 70.0), front = exp(-d * d * 5200.0);
 
-  vec2 at = px * (0.93 + 0.07 * dot(q, q));                                    // the middle is a little nearer
+  vec2 at = px * (0.94 + 0.03 * dot(q, q));                                    // the middle is a little nearer
   at.x += front * 5.0 * sin(px.y * 0.9 + uTime * 20.0);                        // the picture tears slightly as it passes
   vec2 uv = vec2(at.x / ${TILE_W}.0 + 0.5, -at.y / ${TILE_H}.0 + uTime / 70.0);
   float ink = texture2D(uTex, uv).r, halo = texture2D(uTex, uv, 3.0).r;
