@@ -4,7 +4,7 @@
    Aesthetic: Cartomancer — every panel reads as a card in its own frame: a
    thick colored border, rounded corners, a "rules text box" surface tint, and
    a small mana pip in the corner. Style inspired by trading-card-game frames
-   in general (five color philosophies, foil-card shimmer, a card "tapping"
+   in general (five color philosophies, a card "tapping"
    convention) — original palette/art/copy throughout, no trademarked names,
    logos, or card art reproduced anywhere in this file or in app.js.
 
@@ -19,18 +19,13 @@
    flip — that machinery is only for light-surfaces-on-dark-backdrop themes
    like Liminal); the color identity comes through accent/--good/panel tint.
 
-   ---- Foil shimmer: some panels catch the light, most don't ----
-   Rather than tagging specific data items as "foil" (which would mean editing
-   dozens of render functions across the whole app), this is done with a pure
-   CSS `:nth-of-type` selector on `.panel` — every panel landing on that
-   position in its own parent gets an animated holo-sweep `::after` overlay.
-   It's "random" in the sense that *which* panel lands there shifts as content
-   changes, but it's deterministic by position, not re-rolled every render —
-   it never flickers, it just quietly reads as "a couple of these are foil"
-   on any given screen, the way opening a pack does. Border-radius on the
-   overlay clips its own gradient to the rounded card shape automatically —
-   no `overflow: hidden` needed (and it isn't set, so it can't accidentally
-   clip anything else added to a panel elsewhere).
+   ---- The sigils ----
+   One symbol per mana colour, glowing behind the cards: sun, water drop, skull,
+   flame, tree. art.gen.js draws them; <html data-accent> picks the file.
+     body::after  (z -2)  small ones scattered, faint     static
+     body::before (z -1)  one large one, slowly breathing  opacity
+   There was a rainbow foil sweep on every fifth panel; removed 2027-01-02, on
+   request.
 
    ---- Tap rotation ----
    Trading-card-game convention: a used card rotates 90° to show it's tapped.
@@ -103,6 +98,25 @@
       transparent 60%);
   background-attachment: scroll; /* fixed is broken on iOS Safari */
 }
+[data-aesthetic="cartomancer"] { --cm-sigil: url('sigil-sun.svg'); }
+[data-aesthetic="cartomancer"][data-accent="control"] { --cm-sigil: url('sigil-drop.svg'); }
+[data-aesthetic="cartomancer"][data-accent="death"] { --cm-sigil: url('sigil-skull.svg'); }
+[data-aesthetic="cartomancer"][data-accent="rapidity"] { --cm-sigil: url('sigil-flame.svg'); }
+[data-aesthetic="cartomancer"][data-accent="growth"] { --cm-sigil: url('sigil-tree.svg'); }
+[data-aesthetic="cartomancer"] body::after {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: 0.17;
+  background-image: var(--cm-sigil), var(--cm-sigil);
+  background-size: 92px 92px; background-position: 20px 30px, 120px 130px;
+  background-repeat: space;
+}
+[data-aesthetic="cartomancer"] body::before {
+  content: ''; position: fixed; left: 50%; bottom: 84px; width: 300px; height: 300px; margin-left: -150px;
+  z-index: -1; pointer-events: none;
+  /* The pool of backdrop colour keeps the small ones from showing through the large one. */
+  background: var(--cm-sigil) center / contain no-repeat, radial-gradient(closest-side, var(--bg) 62%, transparent);
+  animation: cm-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes cm-breathe { from { opacity: 0.55; } to { opacity: 1; } }
 [data-aesthetic="cartomancer"] #app { position: relative; z-index: 1; }
 
 /* ---------- Card-frame panels ---------- */
@@ -154,36 +168,6 @@
   border: none;
   border-radius: var(--radius);
   box-shadow: var(--cm-frame-tight);
-}
-
-/* ---------- Foil shimmer ----------
-   Every 5th panel-shaped thing on a screen (see the header comment for why
-   nth-of-type rather than tagging data). The sweep itself: a diagonal
-   repeating rainbow band, blended with `overlay` so it tints the existing
-   frame/text instead of washing it out flat, animated by sliding its own
-   background-position — compositor-friendly, no repaint of the gradient. */
-[data-aesthetic="cartomancer"] .panel:nth-of-type(5n+2)::after,
-[data-aesthetic="cartomancer"] .entry-card:nth-of-type(5n+2)::after {
-  content: '';
-  position: absolute; inset: 0; z-index: 1;
-  pointer-events: none;
-  border-radius: inherit;
-  mix-blend-mode: overlay;
-  opacity: 0.65;
-  background: repeating-linear-gradient(115deg,
-      transparent 0 8%,
-      rgba(255, 90, 90, 0.5) 8% 10%,
-      rgba(255, 200, 70, 0.5) 10% 12%,
-      rgba(130, 255, 130, 0.5) 12% 14%,
-      rgba(90, 190, 255, 0.5) 14% 16%,
-      rgba(210, 110, 255, 0.5) 16% 18%,
-      transparent 18% 30%);
-  background-size: 220% 220%;
-  animation: cm-foil-sweep 7s linear infinite;
-}
-@keyframes cm-foil-sweep {
-  0%   { background-position: 0% 0%; }
-  100% { background-position: 100% 100%; }
 }
 
 /* ---------- Bars ----------
@@ -392,13 +376,5 @@
   transition: transform 0.2s ease;
 }
 
-/* ---------- Reduced motion: the sweep stops, nothing is left mid-frame ----------
-   The foil keyframes start and end at the same visual band position modulo the
-   gradient's own repeat, so freezing costs only the motion. The particle
-   module also checks this itself and never starts. */
-@media (prefers-reduced-motion: reduce) {
-  [data-aesthetic="cartomancer"] .panel:nth-of-type(5n+2)::after,
-  [data-aesthetic="cartomancer"] .entry-card:nth-of-type(5n+2)::after {
-    animation: none;
-  }
-}
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) { [data-aesthetic="cartomancer"] body::before { animation: none; } }
