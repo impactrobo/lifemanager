@@ -1,9 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Titillium+Web:wght@400;600;700&display=swap');
 
 /* ============================================================================
-   Aesthetic: Metalheart — chrome tendrils in a black room, lit cerulean and
-   viridian. Gunmetal glass panels floating over a parallaxing cable field,
-   technical survey marks bracketing every card, grime over the whole thing.
+   Aesthetic: Metalheart — chrome cables carrying signals between candy-glass
+   pods, over stacked plates with coloured outlines. Gunmetal panels, each on a
+   second outlined plate, with survey marks bracketing every card.
 
    ---- Why this one is NOT built like Y2K Chrome ----
    Y2K puts silver surfaces on a black backdrop, which forces the scoped
@@ -17,21 +17,10 @@
    rules do, because such a control can sit either on a panel or on the backdrop
    and its plate is bright in both cases.
 
-   ---- The three backdrop layers ----
-   body::after  (z-index -2)  base gradient + blooms + survey grid + grain + grime
-   body::before (z-index -1)  the cable field, cables.svg, parallaxed
-   #app         (z-index  1)  content
-   The -2/-1 split is load-bearing: two pseudo-elements at the SAME z-index paint
-   in tree order, so an opaque ::after would bury ::before completely. Both are
-   `position: fixed` rather than background-attachment, which is broken on iOS
-   Safari.
-
-   ---- Parallax ----
-   aesthetics/metalheart/fx.ts (enabled by `fx: true` in the AESTHETICS registry)
-   writes --mh-px / --mh-py and nothing else. The translate3d() below falls back
-   to 0px, so the cable field still renders — just static — with no JS at all, on
-   a file:// page where ES modules cannot be imported, or before the lazy import
-   lands. Never make the field's visibility depend on those properties.
+   ---- The scene ----
+   fx.ts draws the whole backdrop: layered plates with outlines, chrome cables with
+   signals in them, and candy-glass pods. still.webp stands in for it. cables.svg is
+   no longer loaded; it's kept as the drawing the cable paths were taken from.
 
    External aesthetic — lazily loaded, everything scoped under
    [data-aesthetic="metalheart"]. Fonts @imported here rather than added to the
@@ -78,29 +67,23 @@
   /* ---- Metal recipes ----
      Same "horizon" idea as Y2K (the hard stop where a reflected sky meets
      reflected ground is what separates metal from a plain gradient), but
-     inverted for a dark UI. Y2K's lesson was to keep every stop of a button
-     LIGHT enough for its dark label; here the labels are light, so every stop
-     has to stay DARK enough for them. The polish therefore comes from a thin
-     specular line at the horizon and a bright rim in box-shadow, never from a
-     bright band running through the middle of the plate where the text sits. */
+     inverted for a dark UI: labels are light, so every stop stays dark. The
+     polish comes from a lit top edge and the rim in box-shadow. Never run a
+     bright line through the middle of a plate; it strikes out the label. */
   --mh-plate: linear-gradient(180deg,
-      #55676f 0%, #35444c 5%, #223037 46%,
-      #8fa6b0 47.5%, #131d23 49%, #1d2b32 78%, #33434b 100%);
-  /* Panels are translucent so the cable field reads THROUGH them — that is the
-     whole "glassy" half of this theme. Paired with backdrop-filter below. */
+      #3a464d 0%, #1a2126 9%, #0d1215 52%, #090d10 54%, #161d22 100%);
+  /* Panels are a shade translucent, so the brightest of the scene reads through. */
   --mh-glass: linear-gradient(180deg,
-      rgba(42, 56, 64, 0.86) 0%, rgba(24, 35, 42, 0.84) 46%,
-      rgba(13, 21, 26, 0.88) 49%, rgba(27, 38, 45, 0.86) 100%);
-  /* Bright accent chrome for the few controls that should read as lit hardware.
-     Deep enough at the horizon to look struck, never so deep that the dark
-     legend crossing it disappears. */
-  --mh-chrome-accent: linear-gradient(180deg,
-      color-mix(in srgb, var(--accent) 24%, #ffffff) 0%,
-      color-mix(in srgb, var(--accent) 72%, #ffffff) 38%,
-      #ffffff 46.5%,
-      color-mix(in srgb, var(--accent) 92%, #ffffff) 49%,
-      color-mix(in srgb, var(--accent) 78%, #ffffff) 72%,
-      color-mix(in srgb, var(--accent) 42%, #ffffff) 100%);
+      rgba(34, 43, 49, 0.96) 0%, rgba(17, 24, 29, 0.95) 46%,
+      rgba(9, 14, 18, 0.95) 49%, rgba(18, 26, 31, 0.95) 100%);
+  /* Candy gel in the accent, for the few controls that should read as lit: a wet highlight over
+     the top half and light pooling at the bottom. Light enough throughout for a dark legend. */
+  --mh-chrome-accent:
+      radial-gradient(120% 62% at 50% -6%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.34) 96%, rgba(255,255,255,0) 100%),
+      linear-gradient(180deg,
+      color-mix(in srgb, var(--accent) 88%, #ffffff) 0%,
+      color-mix(in srgb, var(--accent) 96%, #001014) 52%,
+      color-mix(in srgb, var(--accent) 62%, #ffffff) 100%);
   --mh-bar: linear-gradient(180deg, #16232a 0%, #0c151a 47%, #060c10 49%, #131f26 100%);
   --mh-bevel: inset 0 1px 0 rgba(214, 240, 250, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.65);
   --mh-rim: 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(140, 190, 210, 0.08);
@@ -121,73 +104,41 @@
       linear-gradient(var(--mh-tick), var(--mh-tick)) right bottom / 1px 12px no-repeat;
 }
 
-/* ---------- Backdrop ---------- */
+/* ---------- Backdrop ----------
+   fx.ts draws the live one on a canvas at z-index 0. This is the still of it, which shows until that
+   starts and stays for reduced motion or no WebGL. */
 [data-aesthetic="metalheart"] body { background-color: #04080a; }
-
-/* Base plate: blooms, survey grid, scanlines and grime. All static, so the whole
-   stack rasterises once and costs nothing per frame. The grime is an feTurbulence
-   data URI rather than a shipped bitmap — a few hundred bytes for the texture that
-   keeps the glass from looking freshly extruded. */
 [data-aesthetic="metalheart"] body::after {
   content: '';
-  position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.32'/%3E%3C/svg%3E"),
-    repeating-linear-gradient(0deg,
-      rgba(180, 230, 245, 0.028) 0px, rgba(180, 230, 245, 0.028) 1px,
-      rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 3px),
-    repeating-linear-gradient(0deg,
-      rgba(79, 214, 232, 0.05) 0px, rgba(79, 214, 232, 0.05) 1px,
-      rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 64px),
-    repeating-linear-gradient(90deg,
-      rgba(79, 214, 232, 0.05) 0px, rgba(79, 214, 232, 0.05) 1px,
-      rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 64px),
-    radial-gradient(90% 55% at 78% 6%,  rgba(31, 168, 224, 0.30) 0%, rgba(4, 8, 10, 0) 68%),
-    radial-gradient(85% 55% at 12% 96%, rgba(24, 214, 168, 0.24) 0%, rgba(4, 8, 10, 0) 66%),
-    linear-gradient(180deg, #061014 0%, #04080a 55%, #050d10 100%);
-  background-size: 180px 180px, auto, auto, auto, auto, auto, auto;
-  opacity: 0.96;
-}
-
-/* The cable field. Its own layer so the parallax transform never repaints the grid
-   or the grime underneath it. `cover` keeps the tendrils reading as huge render
-   geometry rather than tiling into wallpaper, and the negative inset gives the
-   transform room to travel without ever exposing an edge. */
-[data-aesthetic="metalheart"] body::before {
-  content: '';
-  position: fixed; inset: -60px; z-index: -1; pointer-events: none;
-  background: url('cables.svg') center center / cover no-repeat;
-  opacity: 0.42;
-  transform: translate3d(var(--mh-px, 0px), var(--mh-py, 0px), 0);
-  will-change: transform;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('still.webp') center / cover no-repeat;
 }
 [data-aesthetic="metalheart"] #app { position: relative; z-index: 1; }
+/* Text straight on the scene carries its own shade; anything on a plate switches it off. */
+[data-aesthetic="metalheart"] .screen { text-shadow: 0 0 2px #020608, 0 0 4px #020608, 0 0 9px #020608, 0 1px 14px #020608; }
 
-/* ---------- Panels: gunmetal glass over the cable field ----------
-   backdrop-filter is limited to the two biggest surfaces (.panel, .modal-box).
-   It is the expensive property in this theme, and a blurred backdrop behind every
-   small card in a scrolling list is where a phone starts to feel it; the smaller
-   surfaces take the same glass gradient without the blur and read the same. */
-[data-aesthetic="metalheart"] .panel,
-[data-aesthetic="metalheart"] .entry-card,
-[data-aesthetic="metalheart"] .note-card,
-[data-aesthetic="metalheart"] .chart-wrap,
-[data-aesthetic="metalheart"] .workout-cell,
-[data-aesthetic="metalheart"] .cal-cell,
-[data-aesthetic="metalheart"] .superset-group,
-[data-aesthetic="metalheart"] .modal-box,
-[data-aesthetic="metalheart"] .aesthetic-card,
-[data-aesthetic="metalheart"] .home-popup,
-[data-aesthetic="metalheart"] .rest-timer-widget {
+/* ---------- Panels: gunmetal over the cables, each on a second outlined plate ----------
+   The offset plate behind is two hard box-shadows, so it costs nothing. No backdrop-filter: the
+   scene never stops moving, and the phone would blur it again for every card on every frame. */
+[data-aesthetic="metalheart"] :is(.panel, .entry-card, .note-card, .chart-wrap, .workout-cell, .cal-cell, .superset-group, .modal-box, .aesthetic-card, .home-popup, .rest-timer-widget, .log-chip) {
   background: var(--mh-glass);
-  border: 1px solid #46606c;
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, #55707c);
   box-shadow: var(--mh-bevel), var(--mh-rim);
+  text-shadow: none;
 }
-[data-aesthetic="metalheart"] .panel,
-[data-aesthetic="metalheart"] .modal-box {
-  position: relative;
-  backdrop-filter: blur(6px) saturate(1.15);
-  -webkit-backdrop-filter: blur(6px) saturate(1.15);
+[data-aesthetic="metalheart"] :is(.panel, .modal-box) { position: relative; }
+[data-aesthetic="metalheart"] :is(.panel, .aesthetic-card) {
+  box-shadow: var(--mh-bevel),
+    5px 5px 0 -1px color-mix(in srgb, var(--accent) 30%, #050b0e),
+    5px 5px 0 0 color-mix(in srgb, var(--accent) 75%, #ffffff),
+    0 10px 22px rgba(0, 0, 0, 0.65);
+}
+/* A strip of candy light down the edge of each log tile. */
+[data-aesthetic="metalheart"] .log-chip {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0) 45%) right 3px center / 4px calc(100% - 10px) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right 3px center / 4px calc(100% - 10px) no-repeat,
+    var(--mh-glass);
 }
 /* Survey brackets. On a ::before layer rather than the element itself so the card
    keeps its normal box, border and shadow — the same reason Draconic masks a layer
@@ -263,10 +214,11 @@
   [data-aesthetic="metalheart"] .section-title {
     background: linear-gradient(180deg,
       #f2fbff 0%, #c3dae3 30%, #8ba3ac 46%,
-      #33454e 49%, #6d868f 55%, #b2c9d2 78%, #e6f5fa 100%);
+      #7f97a1 50%, #a3b9c2 58%, #cfe0e7 78%, #f0fafd 100%);
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
+    text-shadow: none;   /* it would paint over clipped lettering; the filter shades it instead */
+    filter: drop-shadow(0 0 2px #020608) drop-shadow(0 0 5px #020608);
   }
   /* The accent span inside the wordmark would otherwise be swallowed by the clip. */
   [data-aesthetic="metalheart"] .topbar .brand span {
@@ -301,7 +253,7 @@
 [data-aesthetic="metalheart"] .subtle-label {
   font-family: var(--font-mono);
   text-transform: uppercase; letter-spacing: 0.12em;
-  color: color-mix(in srgb, var(--accent) 60%, var(--text-faint));
+  color: color-mix(in srgb, var(--accent) 45%, #ffffff);
 }
 
 /* ---------- Controls ----------
@@ -344,16 +296,16 @@
   100%    { transform: translateX(600%) skewX(-20deg); }
 }
 [data-aesthetic="metalheart"] .btn-danger {
-  background: linear-gradient(180deg, #7d2130 0%, #4a121c 46%, #ff8a9a 47.5%, #2c0810 49%, #47131d 78%, #6d1f2c 100%);
+  background: linear-gradient(180deg, #a83345 0%, #5c1724 10%, #3c0e17 52%, #2c0810 54%, #641a28 100%);
   border-color: #8e1b2c; color: #ffd9df;
 }
 [data-aesthetic="metalheart"] .btn-good {
-  background: linear-gradient(180deg, #12735a 0%, #0b4638 46%, #7bf0cc 47.5%, #06281f 49%, #0d4b3b 78%, #106a54 100%);
+  background: linear-gradient(180deg, #1f9a78 0%, #0c5442 10%, #083a2e 52%, #062c23 54%, #0f5f4a 100%);
   border-color: #17a37c; color: #d4fdef;
 }
 [data-aesthetic="metalheart"] .btn-ghost {
-  background: none; border-color: transparent; box-shadow: none; text-shadow: none;
-  color: var(--text-dim);
+  background: none; border-color: transparent; box-shadow: none; text-shadow: inherit;
+  color: var(--text);
 }
 [data-aesthetic="metalheart"] .subnav button.active,
 [data-aesthetic="metalheart"] .unit-toggle button.active {
@@ -410,8 +362,7 @@
 }
 
 /* ---------- Reduced motion: keep every surface, drop the moving light ----------
-   The cable field's parallax is stopped inside fx.ts (it never starts the rAF
-   loop), so only the CSS animations need handling here. */
+   The scene stops itself inside the FX stage, so only the CSS animations need handling here. */
 @media (prefers-reduced-motion: reduce) {
   [data-aesthetic="metalheart"] .topbar::after,
   [data-aesthetic="metalheart"] .tabbar::after { animation: none; opacity: 0.85; }

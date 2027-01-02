@@ -340,10 +340,9 @@ const AESTHETICS = {
   // fx.js draws the liquid metal (WebGL, via aesthetics/shared/stage.js) and slides the cards'
   // reflections as you scroll; metal.webp stands in for the first without it.
   y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal drifting on near-black behind mirror-chrome cards — reflections slide across them as you scroll.', external: true, fx: true },
-  // Metalheart's fx.js is the odd one out: it draws nothing, it only writes --mh-px/--mh-py for
-  // the cable field's parallax. The field renders static without it, so this stays a pure
-  // enhancement — see aesthetics/metalheart/fx.ts.
-  metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', external: true, fx: true },
+  // fx.js draws the whole backdrop (WebGL): plates, chrome cables with signals in them, glass pods.
+  // still.webp stands in without it.
+  metalheart:   { label: 'Metalheart',    desc: 'Chrome cables firing signals between candy-glass pods, over stacked plates with glowing outlines.', external: true, fx: true },
   // fx.js draws the turning mirrorball; the rest of the motion is CSS. ball.svg stands in without it.
   millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true, fx: true },
   // fx.js draws the sword in 3D (WebGL, via aesthetics/shared/stage.js); sword.webp stands in without it.

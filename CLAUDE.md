@@ -112,7 +112,7 @@ Full add-an-aesthetic checklist is in `docs/ARCHITECTURE.md`.
 ## Aesthetic FX modules (runtime effects per aesthetic)
 Effects CSS can't do (particles, canvas, pointer parallax) live in a **real TypeScript module**
 per aesthetic. `aesthetics/cartomancer/` is the reference for a
-module that draws, `aesthetics/metalheart/` for one that doesn't.
+module that draws on a 2D canvas, `aesthetics/shared/stage.ts` for WebGL.
 
 ```
 aesthetics/<key>/fx.ts   source — default-exports an AestheticFX (see types/app.d.ts)
@@ -133,8 +133,7 @@ aesthetics/<key>/fx.js   COMMITTED build output — this is what the browser loa
   Mount them as `<canvas aria-hidden="true">`: that's how `test_aesthetic_fx.js` finds a
   drawing module's overlay, so it covers new ones with no test changes.
 - A module doesn't have to draw. The other shape is **ambient**: write CSS custom properties on
-  `<html>` and let `theme.css` consume them (`aesthetics/metalheart/fx.ts` writes `--mh-px`/
-  `--mh-py` for the cable-field parallax and nothing else). Two reasons to prefer it when the
+  `<html>` and let `theme.css` consume them (none does at the moment; Metalheart's parallax did). Two reasons to prefer it when the
   effect is decorative: the theme still renders correctly with the module absent — no JS, or
   `file://` where ES modules can't import — if the CSS supplies a fallback
   (`translate3d(var(--mh-px, 0px), …)`), and the motion stays a compositor-only transform.
