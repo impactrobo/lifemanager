@@ -90,11 +90,12 @@ function restsAfter(ex, entry, i) {
 }
 
 // ---- Pre-exhaust ----
-const COMPOUND_LIFT = /bench|press\b|push-?up|dip\b|squat|deadlift|lunge|step-up|\brow\b|pull-?up|chin-?up|muscle-up|pulldown|rack pull|hip thrust|good morning|swing/i;
-const NOT_COMPOUND = /straight-arm|calf|pushdown|leg extension/i;
+const COMPOUND_LIFT = /bench|press\b|push-?up|dip\b|squat|deadlift|lunge|step-up|\brow\b|pull-?up|chin-?up|muscle-up|pulldown|rack pull|hip thrust|good morning|swing|glute bridge/i;
+const NOT_COMPOUND = /straight-arm|calf|pushdown|pallof|leg extension/i;
 // The muscles a compound for the key muscle also works hard.
 const COMPOUND_HELPERS = { Chest: ['Triceps', 'F Delts'], Triceps: ['Chest', 'F Delts'], 'F Delts': ['Triceps', 'S Delts'], Back: ['Biceps', 'R Delts'], Quads: ['Glutes'], Hams: ['Glutes'], Glutes: ['Quads', 'Hams'] };
-function isCompoundEx(ex) { return COMPOUND_LIFT.test(ex.name || '') && !NOT_COMPOUND.test(ex.name || ''); }
+// A guess from the name, unless you've said (ex.kind).
+function isCompoundEx(ex) { return ex.kind ? ex.kind === 'compound' : COMPOUND_LIFT.test(ex.name || '') && !NOT_COMPOUND.test(ex.name || ''); }
 function preExhausts(a, b) {
   return !!a.muscle && !!b.muscle && !isCompoundEx(a) && isCompoundEx(b) && (a.muscle === b.muscle || (COMPOUND_HELPERS[b.muscle] || []).includes(a.muscle));
 }
@@ -102,19 +103,19 @@ function rpExsOf(w, line) {
   return w.type !== 'weights' ? [] : line.map(k => (w.exercises || []).find(e => e.id === k)).filter(ex => ex && !ex.ladderId && !ex.assist && !is531Main(ex) && !isGz(ex));
 }
 // 'PRE-EX', 'SUPER', or '' when it isn't an RP superset.
-function pairTag(w, line) {
-  const list = rpExsOf(w, line);
+function pairTag(w, line, run) {
+  const list = rpExsOf(w, line).map(e => rpEff(run && run.rp, e));
   return list.length < 2 || list.length < line.length ? '' : list.some((b, j) => list.slice(0, j).some(a => preExhausts(a, b))) ? 'PRE-EX' : 'SUPER';
 }
 // What one set of this counts for in a week.
-function setVolX(w, ex) {
+function setVolX(w, ex, date) {
   if (ex.setType === 'giant') return GIANT_X;
-  const line = (w.exerciseOrder || []).find(l => l.includes(ex.id)) || [], list = rpExsOf(w, line), j = list.indexOf(ex);
-  return j > 0 && list.slice(0, j).some(a => a.muscle === ex.muscle && preExhausts(a, ex)) ? PRE_EX_X : 1;
+  const line = (date ? rpOrder(w, date) : w.exerciseOrder || []).find(l => l.includes(ex.id)) || [], rp = date && line.length > 1 ? (rpRunFor(w, date) || {}).rp : null, list = rpExsOf(w, line).map(e => rpEff(rp, e)), j = list.findIndex(e => e.id === ex.id);
+  return j > 0 && list.slice(0, j).some(a => a.muscle === ex.muscle && preExhausts(a, list[j])) ? PRE_EX_X : 1;
 }
-function stampVolX(w, ex, entry) {
+function stampVolX(w, ex, entry, date) {
   if (!ex || is531Main(ex) || isGz(ex)) return;
-  const x = setVolX(w, ex);
+  const x = setVolX(w, ex, date);
   if (x !== 1) entry.volX = x; else delete entry.volX;
 }
 function tidySets(n) { return Math.round(n * 10) / 10; }

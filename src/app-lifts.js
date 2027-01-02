@@ -354,6 +354,7 @@ function assignLiftRef(ref, liftId) {
     // now; leaving a stale free-text name beside it is how you end up with two answers again.
     if (ex) {
       const prev = liftById(ex.liftId);
+      if (ex.liftId !== liftId) delete ex.kind;   // compound or isolation was about the old lift
       if (ex.liftId && ex.liftId !== liftId && (ex.gz || is531Main(ex))) { keepSetsAs(w.id, ex.id, ex.liftId); gzLiftChanged(ex); }
       ex.liftId = liftId; ex.name = lift.name; if (lift.muscle) ex.muscle = lift.muscle;
       // A lift that knows how it's loaded (rings, bodyweight moves) sets that too; others leave it

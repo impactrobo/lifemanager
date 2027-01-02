@@ -4234,3 +4234,27 @@ textarea.tmpl-input { line-height: 1.5; }
 .miss-531 { color: var(--bad); font-weight: 900; letter-spacing: 2px; }
 .miss-531 .old { opacity: .45; }
 .miss-note-531 { color: var(--bad); font-weight: 600; }
+/* RP blocks: the order they come in */
+.rp-seq { list-style: none; margin: 4px 0 8px; padding: 0; border-left: 2px solid var(--accent); }
+.rp-seq li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0 5px 10px; font-size: 13px; }
+.rp-seq span { color: var(--text-dim); }
+.rp-auto { margin: -2px 0 8px; }
+.rp-setup { border-top: 1px solid var(--border-soft); padding: 4px 0 8px; }
+.rp-setup-ex { padding: 6px 0; }
+.rp-setup-ex small { display: block; color: var(--text-dim); font-size: 11px; }
+.rp-setup-ex select { min-width: 0; width: 100%; }
+/* Sets by rep range */
+.rp-mix { margin: 12px 0; }
+/* Mixed with the text colour so both stay readable on light and dark themes. */
+.rp-mix table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 13px; }
+.rp-mix th { text-align: left; font-weight: 400; }
+.rp-mix th small { color: var(--text-dim); font-size: 11px; margin-left: 4px; }
+.rp-mix thead th { color: var(--text-dim); font-size: 11px; }
+.rp-mix td, .rp-mix thead th { width: 64px; text-align: right; }
+.rp-mix tr :first-child { width: auto; }
+.rp-mix tbody tr > * { padding: 6px 0; border-top: 1px solid var(--border-soft); }
+.rp-mix tbody td { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.rp-mix .now { color: var(--text); font-weight: 700; }
+.rp-mix .now.over { color: color-mix(in srgb, #ff8a00 78%, var(--text)); }
+.rp-mix .now.far { color: color-mix(in srgb, #f0202f 78%, var(--text)); }
+.rp-ex .icon-btn:disabled { opacity: 0.35; }

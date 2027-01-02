@@ -138,6 +138,7 @@ function undoExerciseSub(workoutId, entryKey) {
   if (countLoggedSets(sub) > 0) { showToast('Clear its logged sets to undo the sub'); return; }
   delete log.subs[entryKey];
   if (!Object.keys(log.subs).length) delete log.subs;
+  if (sub.block) log.noSwap = Object.assign({}, log.noSwap, { [entryKey]: true });   // or the RP block would put it straight back
   saveState(); render();
 }
 
@@ -164,8 +165,10 @@ function updateSubSet(workoutId, entryKey, idx, field, value) {
   } else {
     s.rir = value === '' ? '' : Number(value);
   }
+  const w = sub.block ? getWorkout(workoutId) : null, ex = w && getRpExercise(w, entryKey);
+  if (ex) stampVolX(w, ex, sub, log.date || todayStr());
   saveState();
-  if (justFilledReps && restTimerSettings().autoStart) startRestTimer();
+  if (justFilledReps && restTimerSettings().autoStart && (!ex || supersetRoundComplete(w, log, entryKey, idx))) startRestTimer(ex ? rpRestSeconds(w, log, ex) : undefined);
   render();
 }
 function addSubSet(workoutId, entryKey) {
@@ -231,6 +234,7 @@ function subLastSession(sub, thisLog) {
 }
 function subLastLoad(sub, log, idx) {
   if (sub.resType === 'bodyweight') return '';
+  if (sub.block && sub.lb) return sub.lb;   // the RP block's weight for today
   const last = subLastSession(sub, log);
   if (!last) return '';
   const pick = [last.sets[idx], last.sets[0]].find(x => x && x.weight !== '' && x.weight !== undefined && x.weight !== null);
@@ -281,13 +285,13 @@ function renderSubBlock(workout, cycle, log, entryKey) {
       <div class="tier-head done-keep" ${mColor ? `style="background:${hexToRgba(mColor, 0.14)};"` : ''}>
         ${exBlockHead(workout.id, entryKey, `
         <div>
-          <div class="tname">${escapeHtml(sub.name)} <span class="ex-sub-tag">SUB</span></div>
+          <div class="tname">${escapeHtml(sub.name)} <span class="ex-sub-tag">${sub.block ? 'SWAP' : 'SUB'}</span></div>
           <div class="tmove">for ${escapeHtml(sub.forName)}${sub.muscle ? ` <span style="background:${mColor}; color:#1a1a1a; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; margin-left:4px;">${escapeHtml(sub.muscle)}</span>` : ''}</div>
         </div>`, sub, sub.target, { sub: true })}
       </div>
       ${exBlockCollapsed(workout.id, entryKey) ? '' : `
       <div class="tier-body">
-        <div class="target-line">${subLastLine(sub, log)}</div>
+        ${sub.block ? rpSubLine(workout, cycle, log, entryKey) : ''}<div class="target-line">${subLastLine(sub, log)}</div>
         <label class="field ex-sub-res"><span class="lbl">Resistance</span>
           <select onchange="setSubResType('${workout.id}','${entryKey}',this.value)">
             ${Object.keys(RP_RES_TYPES).map(k => `<option value="${k}" ${k === res ? 'selected' : ''}>${RP_RES_TYPES[k]}</option>`).join('')}
@@ -309,9 +313,9 @@ function renderSubBlock(workout, cycle, log, entryKey) {
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 0;">
           <button class="btn btn-ghost btn-sm" onclick="addSubSet('${workout.id}','${entryKey}')">+ ADD SET</button>
           ${sub.sets.length > 1 ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad)" onclick="removeSubSet('${workout.id}','${entryKey}')">&minus; REMOVE LAST SET</button>` : ''}
-          ${logged ? '' : `<button class="btn btn-ghost btn-sm" onclick="undoExerciseSub('${workout.id}','${entryKey}')">UNDO SUB</button>`}
+          ${logged ? '' : `<button class="btn btn-ghost btn-sm" onclick="undoExerciseSub('${workout.id}','${entryKey}')">${sub.block ? 'USE THE USUAL ONE TODAY' : 'UNDO SUB'}</button>`}
         </div>
-        <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">${escapeHtml(sub.forName)} holds this session \u2014 back next time, picking up where it left off.</div>
+        <div style="font-size:11px; color:var(--text-faint); margin-top:6px;">${sub.block ? `Swapped for this block. ${escapeHtml(sub.forName)} is back when it ends.` : `${escapeHtml(sub.forName)} holds this session \u2014 back next time, picking up where it left off.`}</div>
       </div>`}
     </div>`;
 }
@@ -319,6 +323,7 @@ function renderSubBlock(workout, cycle, log, entryKey) {
 // The one hook each block renderer calls first: the picker if it's open for this exercise, the sub
 // if there is one, else null (render the original as usual).
 function exSubIntercept(workout, cycle, log, entryKey) {
+  rpPlaceSwap(workout, cycle, log, entryKey);
   if (VIEW.subPick === subPickId(workout.id, entryKey)) return renderSubPicker(workout, entryKey, cycle);
   if (exSubOf(log, entryKey)) return renderSubBlock(workout, cycle, log, entryKey);
   return null;

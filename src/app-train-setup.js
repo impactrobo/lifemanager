@@ -1286,7 +1286,7 @@ function renderRpExerciseCard(w, ex) {
         <div style="grid-column: span 2;">
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">TOTAL REPS</div>
           <input type="number" min="1" step="5" aria-label="Total reps" value="${giantGoal(ex)}" onchange="updateRpExField('${w.id}','${ex.id}','goalReps',this.value)">
-        </div>` : `
+        </div>` : rpIsLift(w) ? renderRpRepsPick(w, ex) : `
         <div>
           <div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">REP MIN</div>
           <input type="number" min="1" step="1" value="${ex.repMin}" onchange="updateRpExField('${w.id}','${ex.id}','repMin',this.value)">
@@ -1313,6 +1313,7 @@ function renderRpExerciseCard(w, ex) {
         </div>`}
       </div>
       ${renderSetTypeNote(ex)}
+      ${rpIsLift(w) ? `<label class="field" style="margin-top:6px;"><span class="lbl">Movement</span><select onchange="updateRpExField('${w.id}','${ex.id}','kind',this.value)"><option value="compound" ${isCompoundEx(ex) ? 'selected' : ''}>Compound</option><option value="isolation" ${isCompoundEx(ex) ? '' : 'selected'}>Isolation</option></select></label>` : ''}
       ${renderRirFollow(w, ex)}
       <div style="margin-top:8px;">${renderCuesRow('ex:' + w.id + ':' + ex.id)}</div>
     </div>`;
@@ -1337,7 +1338,7 @@ function updateRpWorkoutField(id, field, val) {
 function addRpEx(workoutId) {
   const w = getRpWorkout(workoutId);
   if (w.exercises.length >= maxRpExercises(w)) return;
-  w.exercises.push(blankRpExercise());
+  w.exercises.push(Object.assign(blankRpExercise(), rpIsLift(w) ? { repMin: 10, repMax: 20 } : {}));   // one of the three ranges RP programs count
   saveState(); render();
 }
 function removeRpEx(workoutId, exId) {

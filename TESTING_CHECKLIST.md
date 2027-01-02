@@ -1237,3 +1237,9 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 ## RP set types (2027-01-01)
 - [ ] Giant set and myoreps: log one of each at the gym. The next row is easy to reach, and the rest timer only starts after the last mini-set.
 - [ ] Myoreps: a set under 5 greys out the rest, and fixing the number opens them again.
+
+## RP blocks (2027-01-01)
+- [ ] RP program: in week 2 a lift shows "Up ... from last time" and a weight you can load.
+- [ ] End a block: DAILY offers the next one, and its suggested weights look right for the new reps.
+- [ ] Metabolite: the superset is easy to follow, and the rest timer runs 1 minute after the pair.
+- [ ] Swap a lift when starting Metabolite: it shows in the workout as SWAP, and the old one is back in the next block.
