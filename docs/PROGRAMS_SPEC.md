@@ -102,6 +102,8 @@ C25K, GZCL, and 5/3/1 BBB, Boring But Strong and SSL leading into FSL. Sets, rep
 - Jacked & Tan 2.0, The Rippler, UHF (5 and 9 weeks) and GZCLP. Their own style ('GZCL'), button and maxes (`STATE.gzMax`):
   nothing is listed under 5/3/1, and P-Zero is unchanged. T1 and T2 are filled in, T3 is the user's, all of it editable.
 - GZCLP is not P-Zero: 5x3+, 6x2+, 10x1+, then a 5-rep-max test. P-Zero always keeps 4 sets.
+- **P-Zero's numbers are the user's own, on purpose** (confirmed 2027-01-02): adapted towards bodybuilding, so T1 can be left
+  out and there's room for extra T3s. T1 starts at 80% and T2 has more reps than the general GZCL guidelines. Don't "correct" them.
 - Sources: the author's posts on swoleateveryheight.blogspot.com; Liftosaur's published versions for the weeks he gives
   no numbers for. Those are written as % of a 1-rep max, so most of The Rippler from week 5 and UHF's T2 and offsets are
   converted to his 2-rep max (/ 0.95, rounded). Where they disagree:
