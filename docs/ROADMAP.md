@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Hedge's seven gems (2027-01-02).** Every 24 seconds seven cut gems fly across the top of the backdrop together, tumbling and
+  glittering. Light is traced through each stone, so the facets are real (`aesthetics/hedge/fx.ts`).
+
 - **3D ring and sword (2027-01-02).** Hedge's gold ring and Runic's sword are real 3D meshes, lit live with WebGL (the ring sits low and centred) through a small shared
   stage (`aesthetics/shared/gl.ts`). The sword is longer than the screen, so neither end looks cut off, and scrolling slides it up. Runic's
   wall, panels and edging are baked slate, cracked shield wood and dirty riveted iron (`textures.gen.js`). Sakura stays flat, on request.

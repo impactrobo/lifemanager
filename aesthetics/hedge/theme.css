@@ -22,7 +22,8 @@
 
    ---- The scene layers ----
    body::after    (z -3)  the bokeh field, drifting                 translate
-   the fx canvas  (z 0)   the gold ring, in 3D — see fx.ts
+   the fx canvases (z 0)  the gold ring, and seven gems that fly across the top
+                          now and then, both in 3D — see fx.ts
    #app::before           a still of that ring, when it isn't running
    panel stripes          the horizontal fill inside the inset border
    Everything is `position: fixed` rather than background-attachment, which is
@@ -173,6 +174,11 @@
   background: url('ring.webp') center / contain no-repeat;
 }
 [data-aesthetic="hedge"][data-fx3d] #app::before { display: none; }
+
+/* Labels sit straight on the backdrop, where gems and the ring pass behind them. Anything with a
+   surface of its own switches the dark edge back off. */
+[data-aesthetic="hedge"] .screen { text-shadow: 0 0 2px var(--hg-ink), 0 0 4px var(--hg-ink), 0 1px 3px var(--hg-ink); }
+[data-aesthetic="hedge"] .screen :is(.panel, .btn, .entry-card, .note-card, .workout-cell, .log-chip, .chart-wrap, .cal-cell) { text-shadow: none; }
 
 /* ---------- Sticker panels ---------- */
 [data-aesthetic="hedge"] .panel,
