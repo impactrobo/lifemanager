@@ -22,8 +22,7 @@
    ---- The sigils ----
    One symbol per mana colour, glowing behind the cards: sun, water drop, skull,
    flame, tree. art.gen.js draws them; <html data-accent> picks the file.
-     body::after  (z -2)  small ones scattered, faint     static
-     body::before (z -1)  one large one, slowly breathing  opacity
+   Just the one, on body::before (z -1), slowly breathing (opacity only).
    There was a rainbow foil sweep on every fifth panel; removed 2027-01-02, on
    request.
 
@@ -103,17 +102,10 @@
 [data-aesthetic="cartomancer"][data-accent="death"] { --cm-sigil: url('sigil-skull.svg'); }
 [data-aesthetic="cartomancer"][data-accent="rapidity"] { --cm-sigil: url('sigil-flame.svg'); }
 [data-aesthetic="cartomancer"][data-accent="growth"] { --cm-sigil: url('sigil-tree.svg'); }
-[data-aesthetic="cartomancer"] body::after {
-  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: 0.17;
-  background-image: var(--cm-sigil), var(--cm-sigil);
-  background-size: 92px 92px; background-position: 20px 30px, 120px 130px;
-  background-repeat: space;
-}
 [data-aesthetic="cartomancer"] body::before {
   content: ''; position: fixed; left: 50%; bottom: 84px; width: 300px; height: 300px; margin-left: -150px;
   z-index: -1; pointer-events: none;
-  /* The pool of backdrop colour keeps the small ones from showing through the large one. */
-  background: var(--cm-sigil) center / contain no-repeat, radial-gradient(closest-side, var(--bg) 62%, transparent);
+  background: var(--cm-sigil) center / contain no-repeat;
   animation: cm-breathe 7s ease-in-out infinite alternate;
 }
 @keyframes cm-breathe { from { opacity: 0.55; } to { opacity: 1; } }
