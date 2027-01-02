@@ -1267,3 +1267,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Runic sword actually moves on iPhone (it looked stuck edge-on in build -44, probably the still standing in), including right after switching from Hedge
 - [ ] Hedge ring and Runic sword: they turn smoothly, scrolling stays smooth, and they come back after the app has been in the background a while
 - [ ] Hedge gems: a few seconds after choosing Hedge they cross the top smoothly, then again about every 24 seconds
+- [ ] Y2K Chrome: scrolling stays smooth (its metal fills the screen, so it's the heaviest theme), card reflections slide as you scroll, and text is readable over them

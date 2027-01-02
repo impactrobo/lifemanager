@@ -379,6 +379,10 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Y2K Chrome in liquid metal (2027-01-02).** Mercury drops drift, merge and split behind the app and get stirred by scrolling. The cards
+  are mirror chrome: their reflections and a glare streak slide across them as you scroll. No tilt, so no motion prompt.
+  A bar of light runs over metal and cards together every 12 seconds, and every 38 the drops pull into one mass and burst apart.
+
 - **Updates no longer show old files (2027-01-02).** GitHub Pages marks files fresh for ten minutes, so a phone could update and still run
   saved scripts from the last deploy (Hedge's ring stayed in its old spot). `sw.js` now re-checks the app's own files with the server,
   theme files carry the build stamp (`assetUrl()`), and the page reloads once when a new `sw.js` takes over.
