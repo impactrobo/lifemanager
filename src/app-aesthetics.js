@@ -343,7 +343,7 @@ const AESTHETICS = {
   // fx.js draws the turning mirrorball; the rest of the motion is CSS. ball.svg stands in without it.
   millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true, fx: true },
   // fx.js draws the sword in 3D (WebGL, via aesthetics/shared/gl.js); sword.webp stands in without it.
-  runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — oak panels, silver filigree, and a rune-lit blade in the dark.', external: true, fx: true },
+  runic:        { label: 'Runic',         desc: 'Elder Futhark carved into a slate wall and waking rune by rune — cracked shield-wood panels edged in riveted iron, and a rune-lit sword in the dark.', external: true, fx: true },
   // MAIN COLOR aesthetic (see FULL_PALETTE_AESTHETICS) — the CHARACTER picker swaps the whole
   // palette to whoever you picked. fx.js draws the gold ring in 3D
   // (WebGL, via aesthetics/shared/gl.js); ring.webp stands in without it.

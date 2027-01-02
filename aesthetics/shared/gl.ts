@@ -147,6 +147,7 @@ export function createStage(opts: StageOptions): AestheticFX {
   let reduceMotion: MediaQueryList | null = null;
   let rafId = 0;
   let retry = 0;
+  let refusals = 0;
   let last = 0;
   let clock = 0;
   let colorAge = Infinity;
@@ -184,7 +185,15 @@ export function createStage(opts: StageOptions): AestheticFX {
     const g = el.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
     main = g && program(g, VERT, FRAG_HEAD + opts.shade + FRAG_TAIL);
     spark = g && program(g, SPARK_VERT, SPARK_FRAG);
-    if (!g || !main || !spark) { el.style.display = 'none'; main = null; return; }
+    if (!g || !main || !spark) {
+      // A phone can refuse a context, or hand over one that is already lost, in the moment after
+      // another theme's was released. So ask again a few times before settling for the still.
+      el.style.display = 'none';
+      main = null;
+      if (++refusals <= 4) retry = window.setTimeout(rebuild, 700 * refusals);
+      return;
+    }
+    refusals = 0;
     gl = g;
     meshBuf = g.createBuffer();
     g.bindBuffer(g.ARRAY_BUFFER, meshBuf);
@@ -213,7 +222,13 @@ export function createStage(opts: StageOptions): AestheticFX {
   /** The still fallback shows straight away; the object comes back with a fresh context. */
   function onLost(): void {
     teardown();
-    retry = window.setTimeout(() => { retry = 0; build(); start(); }, 1000);
+    retry = window.setTimeout(rebuild, 1000);
+  }
+  function rebuild(): void {
+    retry = 0;
+    teardown();
+    build();
+    start();
   }
 
   function attribute(g: WebGLRenderingContext, p: WebGLProgram, name: string, size: number, stride: number, offset: number): void {
@@ -310,6 +325,7 @@ export function createStage(opts: StageOptions): AestheticFX {
       root = mount;
       reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       colorAge = Infinity;
+      refusals = 0;
       build();
       document.addEventListener('visibilitychange', onVisibility);
       window.addEventListener('resize', onResize);
