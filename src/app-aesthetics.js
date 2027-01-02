@@ -336,7 +336,7 @@ const AESTHETICS = {
   // that this is worth it. Cyberpunk stays inline: it's the default and the fallback. See applyAestheticStylesheet().
   // fx.js draws the whole backdrop (WebGL): scene.webp joined at a live waterline, plus 3D fish.
   // still.webp stands in without it.
-  frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — an island under the aurora, live water with fish in it, and glass bubbles that bend it all.', external: true, fx: true },
+  frutigeraero: { label: 'Frutiger Aero', desc: 'Mid-2000s optimism — open sea under the aurora, live water with fish in it, and glass bubbles that bend it all.', external: true, fx: true },
   // fx.js draws the liquid metal (WebGL, via aesthetics/shared/stage.js) and slides the cards'
   // reflections as you scroll; metal.webp stands in for the first without it.
   y2k:          { label: 'Y2K Chrome',    desc: 'Liquid metal drifting on near-black behind mirror-chrome cards — reflections slide across them as you scroll.', external: true, fx: true },

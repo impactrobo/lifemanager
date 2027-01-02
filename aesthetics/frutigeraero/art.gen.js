@@ -2,7 +2,7 @@
 // (needs playwright, only as a canvas.)
 //
 //   scene.webp  1024 x 2048, two pictures in one. fx.ts stitches them at a moving waterline:
-//     rows 0-1279      sky, sun, clouds, an island on the horizon, then sea
+//     rows 0-1279      sky, sun, clouds, then open sea
 //     rows 1280-2047   the same view from under the water
 //   dew.webp    drops of water for the corner of a panel
 // Both halves are at one scale, 1778 px to a screen height; the sky starts at the top of the screen
@@ -49,34 +49,13 @@ function paint() {
   for (let i = 0; i < 900; i++) { const t = Math.pow(rnd(), 1.5), y = HZ + 2 + t * (SPLIT - HZ), w = 8 + t * 70;
     g.fillStyle = rnd() < 0.55 ? `rgba(255,255,255,${0.12 + 0.3 * rnd()})` : 'rgba(4,92,150,0.16)'; g.beginPath(); g.ellipse(rnd() * W, y, w, 0.8 + t * 2.4, 0, 0, 7); g.fill(); }
 
-  // ---- Glass towers, far off ----
-  const tower = (x, w, h, lean) => {
-    const y = HZ + 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h + lean); g.quadraticCurveTo(x + w * 0.5, y - h - 14, x + w, y - h - lean); g.lineTo(x + w, y); g.closePath();
-    const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, '#d9f3ff'); q.addColorStop(0.35, '#8fcdec'); q.addColorStop(0.5, '#f6fdff'); q.addColorStop(1, '#6fb4da'); g.fillStyle = q; g.fill();
-    g.save(); g.clip(); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1; for (let k = 8; k < h; k += 8) { g.beginPath(); g.moveTo(x, y - k); g.lineTo(x + w, y - k); g.stroke(); } g.restore();
-  };
-  g.globalAlpha = 0.9; tower(232, 34, 150, 12); tower(276, 26, 214, 8); tower(308, 38, 118, -10); tower(352, 24, 176, 10); tower(196, 28, 92, 6); tower(384, 34, 88, -8); g.globalAlpha = 1;
-
-  // ---- Island ----
-  const IX = 560, base = HZ + 26;
-  g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(IX, base + 6, 400, 15, 0, 0, 7); g.fill();
-  g.fillStyle = lin(base - 40, base + 10, [0, '#fff6d8'], [1, '#e9cf95']); g.beginPath(); g.ellipse(IX, base, 375, 34, 0, Math.PI, 0); g.ellipse(IX, base, 375, 9, 0, 0, Math.PI); g.fill();
-  const hill = (x, w, h, a, b) => { g.fillStyle = lin(base - h - 20, base - 8, [0, a], [1, b]); g.beginPath(); g.moveTo(x - w, base - 14); g.bezierCurveTo(x - w * 0.5, base - h * 1.15, x + w * 0.35, base - h * 1.25, x + w, base - 14); g.closePath(); g.fill(); };
-  hill(470, 250, 92, '#b9e86a', '#4fa534'); hill(700, 190, 66, '#d3f27e', '#5cb13a');
-  for (let i = 0; i < 260; i++) { const x = 250 + rnd() * 620, r = 7 + rnd() * 15, y = base - 16 - rnd() * 18; ball(x - r * 0.3, y - r * 0.3, r * 1.2, [0, 'rgba(190,235,96,0.9)'], [0.55, 'rgba(70,160,52,0.85)'], [1, 'rgba(30,110,44,0)']); }
-  const palm = (x, y, h, lean, s) => {
-    const tx = x + lean, ty = y - h;
-    g.lineCap = 'round';
-    for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + lean * t * t, py = y - h * t; g.fillStyle = i % 2 ? '#8d6a42' : '#b98f5d'; g.beginPath(); g.ellipse(px, py, (9 - 4.5 * t) * s, h / 60, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,200,0.35)'; g.beginPath(); g.ellipse(px + 2.5 * s, py, 1.6 * s, h / 60, 0, 0, 7); g.fill(); }
-    for (let f = 0; f < 13; f++) {
-      const a = -Math.PI * 0.5 + (f - 6) * 0.37 + (rnd() - 0.5) * 0.15, L = (86 + rnd() * 26) * s, back = f % 2;
-      const ex = tx + Math.cos(a) * L, ey = ty + Math.sin(a) * L * 0.62 + L * 0.34, mx = tx + Math.cos(a) * L * 0.55, my = ty + Math.sin(a) * L * 0.75 - 10 * s;
-      for (let k = 2; k < 30; k++) { const t = k / 30, px = (1 - t) * (1 - t) * tx + 2 * t * (1 - t) * mx + t * t * ex, py = (1 - t) * (1 - t) * ty + 2 * t * (1 - t) * my + t * t * ey, l = 30 * s * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.12));
-        for (const side of [-1, 1]) { g.strokeStyle = back ? (k % 2 ? '#2f8a35' : '#3f9e3c') : (k % 2 ? '#63bd3d' : '#9ddb4e'); g.lineWidth = 2.6 * s; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + side * l * 0.35 + Math.cos(a) * l * 0.4, py + l * 0.15, px + side * l * 0.45 + Math.cos(a) * l * 0.5, py + l * 0.75); g.stroke(); } }
-    }
-    for (let k = 0; k < 4; k++) ball(tx - 8 * s + k * 5 * s, ty + 7 * s, 7 * s, [0, '#c98f52'], [0.7, '#7a4b22'], [1, 'rgba(90,50,20,0)']);
-  };
-  palm(700, base - 20, 205, 62, 1.0); palm(655, base - 22, 255, -46, 1.1); palm(430, base - 20, 170, -58, 0.85); palm(770, base - 16, 135, 48, 0.75);
+  // ---- Where they meet ----
+  // Haze on the horizon, and the sun's light broken up down the water. Nothing stands on it: a painted
+  // island looked like a cutout beside the 3D fish and bubbles.
+  const haze = g.createLinearGradient(0, HZ - 46, 0, HZ + 30); haze.addColorStop(0, 'rgba(240,251,255,0)'); haze.addColorStop(0.6, 'rgba(240,251,255,0.85)'); haze.addColorStop(1, 'rgba(240,251,255,0)');
+  g.fillStyle = haze; g.fillRect(0, HZ - 46, W, 76);
+  for (let i = 0; i < 420; i++) { const t = Math.pow(rnd(), 1.3), y = HZ + 3 + t * (SPLIT - HZ), x = 700 + (rnd() + rnd() + rnd() - 1.5) * (150 + 260 * t);
+    g.fillStyle = `rgba(255,255,250,${0.25 + 0.55 * rnd()})`; g.beginPath(); g.ellipse(x, y, 4 + t * 26 * rnd(), 0.8 + t * 2.2, 0, 0, 7); g.fill(); }
 
   // ---- Under the water ----
   const top = SPLIT, mid = SPLIT + 425;
