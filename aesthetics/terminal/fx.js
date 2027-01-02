@@ -80,16 +80,17 @@ let top = 50, bottom = 72, checked = -1;
 const terminalFX = createStage({
     key: 'terminal',
     canvasId: 'terminalCanvas',
-    css: 'left:0;top:0;width:100%;height:100%;',
+    // lvh: the height with the browser's own bars hidden, so it doesn't change as they come and go.
+    css: 'left:0;top:0;width:100%;height:100%;height:100lvh;',
     mesh: quad, shade: SHADE, eye: 1000, texture: dump, tile: true,
     pose(t, w, h) {
-        // The tube fills whatever the two bars leave. Checked now and then, as the bars come and go.
+        // The tube fills whatever the two bars leave. Their SIZES only, never where they are: a phone
+        // reports positions late or off during a scroll, and the picture jumped when it caught up.
         if (t < checked || t - checked > 0.5) {
             checked = t;
-            const bar = (sel) => { const el = document.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
-            const a = bar('.topbar'), b = bar('.tabbar');
-            top = a && a.height ? Math.max(0, a.bottom) : 0;
-            bottom = b && b.height ? Math.max(0, h - b.top) : 0;
+            const tall = (sel) => { const el = document.querySelector(sel); return el ? el.offsetHeight : 0; };
+            top = tall('.topbar');
+            bottom = tall('.tabbar');
         }
         return { spin: 0, pitch: 0, lean: 0, x: w / 2, y: h / 2, scale: 1, sparks: [], data: [(bottom - top) / 2, (h - top - bottom) / 2, w / 2, 0] };
     },

@@ -1,4 +1,4 @@
-// Draws comb.svg, drip.svg and cap.svg. Run: node aesthetics/honey/art.gen.js
+// Draws comb.svg, lip.webp and cap.webp. Run: node aesthetics/honey/art.gen.js
 const fs = require('fs'), path = require('path');
 let seed = 606;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -23,12 +23,38 @@ out('comb.svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${
 <linearGradient id="honey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3a91c"/><stop offset=".55" stop-color="#d97e08"/><stop offset="1" stop-color="#b65c04"/></linearGradient>
 <linearGradient id="wax" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d48a"/><stop offset="1" stop-color="#dca548"/></linearGradient>
 <radialGradient id="empty"><stop offset="0" stop-color="#7d4209"/><stop offset="1" stop-color="#a65d12"/></radialGradient></defs>${art}</svg>`);
-// Honey running over an edge: `w` must tile, so the first and last x share a height.
-function drip(w, lip, runs) {
-  let d = `M0 0H${w}V${lip}`, x = w;
-  for (const [gap, rw, len] of runs) { x -= gap; d += `Q${f(x + gap / 2)} ${lip - 1.5} ${f(x)} ${lip + 1}V${lip + len}a${rw / 2} ${rw / 2} 0 0 1-${rw} 0V${lip + 1}`; x -= rw; }
-  return d + `Q${f(x / 2)} ${lip - 1.5} 0 ${lip}Z`;
-}
-const body = (w, h, d, shine) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b42c"/><stop offset=".5" stop-color="#e88d0c"/><stop offset="1" stop-color="#c26605"/></linearGradient></defs><path d="${d}" fill="url(#h)" stroke="#9c5510" stroke-width="1"/><path d="${shine}" stroke="#fff" stroke-opacity=".65" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
-out('drip.svg', body(260, 40, drip(260, 7, [[18, 14, 18], [20, 10, 7], [26, 16, 25], [22, 9, 5], [30, 13, 14], [18, 10, 21]]), 'M6 2.5H254M213.5 9v11M170 10v15M52 8v12'));
-out('cap.svg', body(120, 22, drip(120, 4, [[14, 9, 7], [12, 11, 13], [20, 8, 4]]), 'M6 1.8H114M77 6v8'));
+
+// Honey over the header's edge (lip.webp, tiles every 390px) and over a card's (cap.webp), drawn by the
+// live scene's own shader so the three match. Needs fx.js built, and Playwright (NODE_PATH=$(npm root -g)).
+(async () => {
+  const http = require('http'), root = path.join(__dirname, '../..');
+  const srv = http.createServer((q, r) => {
+    const js = q.url.endsWith('.js');
+    r.writeHead(200, { 'content-type': js ? 'text/javascript' : 'text/html' });
+    r.end(js ? fs.readFileSync(path.join(root, q.url)) : '<!doctype html><html style="--accent:#d9900a"><body style="margin:0">');
+  });
+  await new Promise(r => srv.listen(0, r));
+  const browser = await require('playwright').chromium.launch();
+  const page = await browser.newPage({ deviceScaleFactor: 3, viewport: { width: 500, height: 200 } });
+  page.on('console', m => /shader/.test(m.text()) && console.log(m.text()));
+  await page.goto('http://127.0.0.1:' + srv.address().port + '/');
+  // strands are [x, tip y, bulb r, neck r]; beads are [x, y, r]
+  const bake = async (name, w, h, edge, shadow, strands, beads) => {
+    const url = await page.evaluate(async ([w, h, edge, shadow, strands, beads]) => {
+      const { createStage } = await import('/aesthetics/shared/stage.js'), { mesh, shader } = await import('/aesthetics/honey/fx.js');
+      const N = 12, pad = (a, n) => [...a, ...Array(N - a.length).fill(Array(4).fill(0))].map(v => [...v, 0, 0].slice(0, 4)).flat();
+      const s = createStage({ key: 'bake', canvasId: 'bake', css: `left:0;top:0;width:${w}px;height:${h}px;`, mesh, shade: shader(N), eye: 1000, maxDpr: 3,
+        pose: () => ({ spin: 0, pitch: 0, lean: 0, x: 0, y: 0, scale: 1, sparks: [], data: [edge, 9999, shadow, 0, ...pad(strands), ...pad(beads)] }) });
+      s.init(document.body);
+      await new Promise(r => setTimeout(r, 600));
+      const u = document.getElementById('bake').toDataURL('image/webp', 0.9);
+      s.destroy();
+      return u;
+    }, [w, h, edge, shadow, strands, beads]);
+    fs.writeFileSync(path.join(__dirname, name), Buffer.from(url.split(',')[1], 'base64'));
+  };
+  await bake('lip.webp', 390, 46, -1, 0.42, [[34, 17, 6, 5], [78, 10, 5, 4.5], [117, 14, 6, 5], [160, 9, 5, 4.5], [196, 18, 6.5, 5], [240, 9, 5, 4], [272, 20, 7, 5], [312, 11, 5.5, 4.5], [352, 16, 6, 5]], []);
+  await bake('cap.webp', 92, 26, -60, 0.14, [[22, 8, 4, 3.5], [45, 13, 5, 4], [68, 6, 3.6, 3.2]], [[10, -2, 6], [20, -2, 7], [31, -2, 7], [42, -2, 7.5], [53, -2, 7.5], [64, -2, 7], [74, -2, 6.5], [82, -2, 5]]);
+  await browser.close();
+  srv.close();
+})();

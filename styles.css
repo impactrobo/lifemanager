@@ -2134,7 +2134,7 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
 .aesthetic-preview-terminal { background: repeating-linear-gradient(0deg, rgba(0,0,0,0.45) 0 1px, transparent 1px 3px), linear-gradient(#39ff6a, #39ff6a) 7px 9px / 20px 4px no-repeat, linear-gradient(#39ff6a, #39ff6a) 7px 18px / 12px 4px no-repeat, radial-gradient(circle at 50% 45%, #1c6b34, #041006 78%); }
 .aesthetic-preview-cyberpunk { background: url('aesthetics/cyberpunk/skyline-near.svg') -232px 100% / 420px auto no-repeat, linear-gradient(180deg, #0d0221 0%, #6a1180 62%, #ff2bd6 100%); }
 .aesthetic-preview-sakura { background: url('aesthetics/sakura/crest.svg') 60% 40% / 34px no-repeat, linear-gradient(180deg, #f7c3d3 0%, #fff0ea 62%, #d97f9d 62.5%); }
-.aesthetic-preview-honey { background: url('aesthetics/honey/drip.svg') -40px 0 / 150px 23px no-repeat, url('aesthetics/honey/comb.svg') 0 0 / 130px 135px; }
+.aesthetic-preview-honey { background: url('aesthetics/honey/lip.webp') -20px 0 / 234px 28px no-repeat, url('aesthetics/honey/comb.svg') 0 0 / 130px 135px; }
 /* Picker swatches must live here, NOT in an external aesthetic's own theme.css — the picker
    renders while some *other* aesthetic is active, so a lazily-loaded theme file isn't there. */
 .aesthetic-preview-frutigeraero { background: linear-gradient(160deg, #2ea8e0 8%, #7fd0f0 34%, #d8f2fb 56%, #9fd47a 78%, #5aa844 96%); }
