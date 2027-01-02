@@ -4251,3 +4251,8 @@ textarea.tmpl-input { line-height: 1.5; }
 .rp-mix-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
 .rp-mix-bar i { display: block; height: 100%; background: var(--accent); }
 .rp-ex .icon-btn:disabled { opacity: 0.35; }
+.rp-mix-bar { position: relative; }
+.rp-mix-bar u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+.rp-over-flag { white-space: nowrap; font-weight: 700; color: var(--text); }
+.rp-over-flag i { display: inline-block; width: 15px; height: 15px; margin: 0 2px 0 4px; border-radius: 50%; background: #ff9d2e; color: #1a1a1a; font-style: normal; font-weight: 800; line-height: 15px; text-align: center; }
+.rp-over-flag.far i { background: #d3202f; color: #fff; }

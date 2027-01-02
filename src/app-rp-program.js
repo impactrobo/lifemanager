@@ -474,7 +474,7 @@ function renderRpRunFields(p, f) {
   return `<label class="field"><span class="lbl">Goal for this run</span><select onchange="setRunForm('goal',this.value)">${rpGoalOptions(f.goal)}</select></label>
     ${moved.length && !setup ? `<div class="phase-cal-note" style="margin-bottom:6px;">Built for a ${rpGoal(p.rp.goal).label}, so starting sets change for this run: ${moved.join(', ')}.</div>` : ''}
     <label class="run-check"><input type="checkbox" ${f.comeback ? 'checked' : ''} onchange="setRunForm('comeback',this.checked)"> Coming back or new: never closer than ${RP_COMEBACK_RIR} RIR</label>
-    ${setup ? renderRpSetup(p, f) : renderRpTips(p, f.goal, f.weeks || 8, start)}${renderRpMix(p, setup ? f : null)}`;
+    ${setup ? renderRpSetup(p, f) : renderRpTips(p, f.goal, f.weeks || 8, start) + renderRpMix(p, null)}`;
 }
 // In the workout editor, for a workout an RP program uses.
 function renderRirFollow(w, ex) {

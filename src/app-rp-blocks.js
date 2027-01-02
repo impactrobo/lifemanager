@@ -7,7 +7,7 @@
 //   program.rp  basics 1-3, meta true|false, recover 'resens'|'rest'|''    missing = 2, true, 'resens'
 //   run.rp      block: key below (missing = 'b1'), pairs: { workoutId: [first exId, second exId] }
 //               ex: { exId: { sets, reps: [lo, hi], swap: liftId, lb } } for metabolite and resensitization: what you
-//               settled on when you started the block. lb is a swapped-in lift's starting weight.
+//               settled on when you started the block (reps only if they differ from the workout's). lb is a swapped-in lift's starting weight.
 //
 // A swapped-in lift is logged as that day's SUB (app-ex-subs.js, with `block` set), so each lift keeps its own history and
 // the old one is back when the block ends. log.noSwap[exId] = you did the usual one that day.
@@ -20,9 +20,9 @@ const RP_BLOCKS = {
   basic:  { label: 'Hypertrophy', weeks: [RP_WEEKS_MIN, RP_WEEKS_MAX, 8], step: 0.02, rir: RP_RIR, add: 2,
     note: 'The main block. Sets, effort and weight build each week, then the last week is a deload.' },
   meta:   { label: 'Metabolite', weeks: [4, 6, 5], step: 0.025, rir: { 3: [3, 2, 1], 4: [3, 3, 2, 1], 5: [3, 3, 2, 2, 1] }, add: 1, rest: 60,
-    note: 'Lighter weight, more reps, about a minute of rest, and a superset in each workout. Move towards isolation and machine lifts at 20\u201330 reps. Your heaviest lifts can stay as they are.' },
+    note: 'Lighter weight, more reps, about a minute of rest, and a superset in each workout. A good time to move some sets to isolation and machine lifts at 20\u201330 reps.' },
   resens: { label: 'Resensitization', weeks: [3, 6, 4], step: 0.05, rir: { 2: [3, 3], 3: [3, 3, 2], 4: [3, 3, 2, 2], 5: [3, 3, 2, 2, 2] }, add: 0,
-    note: 'Just enough sets to keep your muscle, with heavier weight. Move towards compound lifts at 5\u201310 reps. Sets never go up, and come down if you\u2019re not recovering.' },
+    note: 'Just enough sets to keep your muscle, with heavier weight. A good time to move towards compound lifts at 5\u201310 reps. Sets never go up, and come down if you\u2019re not recovering.' },
   rest:   { label: 'Active rest', weeks: [1, 2, 1], step: 0, rir: {}, add: 0,
     note: 'Each muscle once a week: 2 easy sets at half the weight. Skipping the gym is fine too. Best when you feel worn out, like after a long diet. Your other lifting programs deload with it.' },
 };
@@ -65,15 +65,30 @@ function rpSwapTo(ex, liftId) {
 }
 function rpOwn(rp, exId) { return (rp && rp.ex && rp.ex[exId]) || null; }
 function rpEff(rp, ex) { return rpSwapTo(ex, (rpOwn(rp, ex.id) || {}).swap); }
-// Only a lift you load can trade weight for reps, and the other set types have their own rules.
-function rpDefaultReps(key, ex) {
-  const own = [ex.repMin, ex.repMax], band = rpBandOf(own);
-  if (key === 'rest') return ex.setType === 'hold' || ex.ladderId ? own : [5, 10];
-  if ((ex.resType || 'weight') !== 'weight' || (ex.setType && ex.setType !== 'straight') || ex.ladderId) return own;
-  if (key === 'meta') return rpLightKind(ex) ? (band === 'light' ? own : [20, 30]) : band === 'mid' && ex.repMax > 8 ? [10, 20] : own;
-  return key === 'resens' && band !== 'heavy' ? [5, 10] : own;
+// Your own reps, in every block, unless you pick others when you start it. Active rest is always 5-10 easy ones.
+function rpBlockReps(rp, ex) {
+  const o = rpOwn(rp, ex.id);
+  if (o && o.reps) return o.reps;
+  return rp && rp.block === 'rest' && ex.setType !== 'hold' && !ex.ladderId ? [5, 10] : [ex.repMin, ex.repMax];
 }
-function rpBlockReps(rp, ex) { const o = rpOwn(rp, ex.id); return (o && o.reps) || rpDefaultReps((rp && rp.block) || 'b1', rpEff(rp, ex)); }
+// The three ranges as a dropdown, plus whatever you have now if it's something else.
+function rpBandOptions(reps, other) {
+  const at = RP_BANDS.find(b => b.reps[0] === reps[0] && b.reps[1] === reps[1]);
+  return RP_BANDS.map(b => `<option value="${b.key}" ${b === at ? 'selected' : ''}>${b.label} reps</option>`).join('') + other(!at);
+}
+function renderRpRepsPick(w, ex) {
+  const custom = VIEW.customReps === ex.id || !RP_BANDS.some(b => b.reps[0] === ex.repMin && b.reps[1] === ex.repMax);
+  const box = (field, label) => `<div><div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">${label}</div><input type="number" min="1" step="1" value="${ex[field]}" onchange="updateRpExField('${w.id}','${ex.id}','${field}',this.value)"></div>`;
+  return `<div style="grid-column: span 2;"><div style="font-size:9px; color:var(--text-faint); margin-bottom:3px;">REPS</div>
+      <select aria-label="Reps" onchange="setRpRepBand('${w.id}','${ex.id}',this.value)">${rpBandOptions(custom ? [0, 0] : [ex.repMin, ex.repMax], on => `<option value="custom" ${on ? 'selected' : ''}>Custom</option>`)}</select></div>
+    ${custom ? `<div style="grid-column: span 4; display:grid; grid-template-columns:1fr 1fr; gap:6px;">${box('repMin', 'REP MIN')}${box('repMax', 'REP MAX')}</div>` : ''}`;
+}
+function setRpRepBand(workoutId, exId, key) {
+  const ex = getRpExercise(getRpWorkout(workoutId), exId), b = RP_BANDS.find(x => x.key === key);
+  VIEW.customReps = b ? null : exId;
+  if (b) [ex.repMin, ex.repMax] = b.reps;
+  saveState(); render();
+}
 function rpBlockSets(run, workout, ex, sets, date) {
   if (rpBlockKey(run) === 'rest') return rpRestKeeps(run, workout, ex, date) ? 2 : 0;
   const o = rpOwn(run.rp, ex.id);
@@ -293,9 +308,9 @@ function rpFreshBlock(p, f) {
 function setRpSetup(field, exId, value) {
   const f = VIEW.runForm, p = workoutProgramById(f.programId), o = f.ex[exId];
   if (field === 'sets') { o.sets = Math.max(0, Math.min(RP_MUSCLE_SESSION_MAX, o.sets + value)); f.touched = true; }
-  else if (field === 'reps') { const b = RP_BANDS.find(x => x.key === value); if (b) o.reps = b.reps; else { const ex = rpProgramExs(p).find(e => e.id === exId); o.reps = [ex.repMin, ex.repMax]; } }
+  else if (field === 'reps') { const b = RP_BANDS.find(x => x.key === value); if (b) o.reps = b.reps; else delete o.reps; }
   else {
-    o.swap = value || undefined; delete o.reps; delete f.weights['swap:' + exId];
+    o.swap = value || undefined; delete f.weights['swap:' + exId];
     wpWorkouts(p).filter(rpIsLift).forEach(w => { if (f.pairs[w.id] && !rpPairChoices(w, f).some(c => c.id === f.pairs[w.id])) f.pairs[w.id] = ''; });
     if (!f.touched) rpFillSets(p, f);
   }
@@ -321,11 +336,12 @@ function renderRpSetup(p, f) {
     return `<div class="rp-setup-ex"><div class="rp-ex"><span>${name}<small>${isCompoundEx(e) ? 'Compound' : 'Isolation'}${o.swap ? `, for ${escapeHtml(ex.name)}` : ''}</small></span>
         ${ex.setType === 'giant' ? `<b class="mono">${giantGoal(ex)} reps</b>` : `<button class="icon-btn" ${o.sets <= 0 ? 'disabled' : ''} onclick="setRpSetup('sets','${ex.id}',-1)" aria-label="One set fewer of ${name}">&minus;</button>
         <b class="mono">${o.sets}</b><button class="icon-btn" onclick="setRpSetup('sets','${ex.id}',1)" aria-label="One more set of ${name}">+</button>`}</div>
-      ${plain ? `<div class="grid-531"><select aria-label="Reps for ${name}" onchange="setRpSetup('reps','${ex.id}',this.value)">${RP_BANDS.some(b => same(b.reps, own)) ? '' : `<option value="own" ${same(reps, own) ? 'selected' : ''}>${own.join('\u2013')} reps (yours)</option>`}${RP_BANDS.map(b => `<option value="${b.key}" ${same(reps, b.reps) ? 'selected' : ''}>${b.label} reps</option>`).join('')}</select>
+      ${plain ? `<div class="grid-531"><select aria-label="Reps for ${name}" onchange="setRpSetup('reps','${ex.id}',this.value)">${rpBandOptions(reps, on => RP_BANDS.some(b => same(b.reps, own)) ? '' : `<option value="own" ${on ? 'selected' : ''}>${own.join('\u2013')} reps</option>`)}</select>
         <select aria-label="Swap ${escapeHtml(ex.name || 'exercise')}" onchange="setRpSetup('swap','${ex.id}',this.value)"><option value="">${o.swap ? 'Back to ' + escapeHtml(ex.name) : 'Swap it\u2026'}</option>${good.length ? `<optgroup label="\u2605 ${meta ? 'Isolation and machines' : 'Compounds'}">${opts(good)}</optgroup>` : ''}${rest.length ? `<optgroup label="Others">${opts(rest)}</optgroup>` : ''}</select></div>` : ''}</div>`;
   };
   return `<div class="subtle-label" style="margin:12px 0 2px;">ADJUST FOR THIS BLOCK</div>
-    <div class="phase-cal-note" style="margin-bottom:6px;">Your Hypertrophy workouts stay as they are. Changes here, swaps included, are only for this block.</div>
+    <div class="phase-cal-note" style="margin-bottom:6px;">Your Hypertrophy workouts stay as they are. Changes here, swaps included, are only for this block. Reps stay the same until you change them: use the guide to see where they should go.</div>
+    ${renderRpMix(p, f)}
     ${MUSCLE_GROUPS.filter(m => f.hyp[m] && STATE.muscleLandmarks[m]).map(m => {
       const mine = exs.filter(e => e.muscle === m), was = Math.round(f.hyp[m]), n = Math.round(now[m] || 0), open = !!f.open[m];
       const off = mine.filter(e => f.ex[e.id].sets > 0 && !suits(rpEff(f, e))), could = off.length * 2 > mine.length && allLifts().some(l => l.muscle === m && suits(l) && !inUse.has(l.id));
@@ -336,8 +352,10 @@ function renderRpSetup(p, f) {
 }
 
 // ---- Sets by rep range ----
-// RP's example shares for the first, second and third block of a cycle. Hypertrophy 1 and 2 are the same here, so it spans both.
-const RP_MIX = { basic: ['25\u201350%', '35\u201350%', '15\u201325%'], meta: ['15%', '35%', '50%'], resens: ['most', 'few', 'few'] };
+// A guide to each block's split, in % of the week's sets. Hypertrophy is the RP book's starting split and metabolite its third
+// block in a row. The book only says "mostly" 5-10 for resensitization; 75/25/0 is our number.
+const RP_MIX = { basic: [25, 50, 25], meta: [15, 35, 50], resens: [75, 25, 0] };
+const RP_MIX_RED = 10;   // points over the guide before the flag turns from orange to red
 function rpMix(p, rp) {
   const out = { heavy: 0, mid: 0, light: 0, compound: 0, total: 0 }, k = rpLoopFactor(p);
   p.days.forEach(day => expandStackPlanEntries(day).forEach(e => {
@@ -352,10 +370,15 @@ function rpMix(p, rp) {
   return out;
 }
 function renderRpMix(p, rp) {
-  const x = rpMix(p, rp), key = rpBlockDef((rp && rp.block) || 'b1'), aim = key === RP_BLOCKS.meta ? RP_MIX.meta : key === RP_BLOCKS.resens ? RP_MIX.resens : RP_MIX.basic;
+  const x = rpMix(p, rp), def = rpBlockDef((rp && rp.block) || 'b1'), aim = def === RP_BLOCKS.meta ? RP_MIX.meta : def === RP_BLOCKS.resens ? RP_MIX.resens : RP_MIX.basic;
   if (!x.total) return '';
   const pct = n => Math.round(n / x.total * 100), sets = n => { const r = Math.round(n); return `${r} set${r === 1 ? '' : 's'}`; };
-  return `<div class="rp-mix"><div class="subtle-label">SETS BY REP RANGE</div>${RP_BANDS.map((b, i) => `<div class="rp-mix-row"><span>${b.label} reps</span><div class="rp-mix-bar" aria-hidden="true"><i style="width:${pct(x[b.key])}%"></i></div><b class="mono">${pct(x[b.key])}%</b><small>${sets(x[b.key])} \u00b7 RP\u2019s example: ${aim[i]}</small></div>`).join('')}
+  const row = (b, i) => {
+    const now = pct(x[b.key]), over = now - aim[i];
+    return `<div class="rp-mix-row"><span>${b.label} reps</span><div class="rp-mix-bar" aria-hidden="true"><i style="width:${now}%"></i><u style="left:${aim[i]}%"></u></div><b class="mono">${now}%</b>
+      <small>${sets(x[b.key])} \u00b7 Guide: ${aim[i]}%${over > 0 ? ` <span class="rp-over-flag${over > RP_MIX_RED ? ' far' : ''}"><i aria-hidden="true">!</i> ${over}% over</span>` : ''}</small></div>`;
+  };
+  return `<div class="rp-mix"><div class="subtle-label">SETS BY REP RANGE \u00b7 ${def.label.toUpperCase()}</div>${RP_BANDS.map(row).join('')}
     <div class="phase-cal-note">Compound ${sets(x.compound)}, isolation ${sets(x.total - x.compound)} a week.</div></div>`;
 }
 

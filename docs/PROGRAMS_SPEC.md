@@ -50,21 +50,26 @@ Each block is one run; the next is filled in and any other can be picked.
 | | Weeks (with deload) | Reps | RIR | Weight a week | Sets | Rest |
 |---|---|---|---|---|---|---|
 | Hypertrophy | 4 to 10, usually 8 | as saved | the table above | +2% | check-in, up to +2 | yours |
-| Metabolite | 4 to 6, usually 5 | isolation and machines 20 to 30, compounds 10 to 20 | 3,3,2,1 | +2.5% | start +2 a muscle, then check-in, up to +1 | 60 s |
-| Resensitization | 3 to 6, usually 4 | 5 to 10 | 3,3,2 | +5% | down to MV; only ever lowered | yours |
+| Metabolite | 4 to 6, usually 5 | as saved, you choose | 3,3,2,1 | +2.5% | start +2 a muscle, then check-in, up to +1 | 60 s |
+| Resensitization | 3 to 6, usually 4 | as saved, you choose | 3,3,2 | +5% | down to MV; only ever lowered | yours |
 | Active rest | 1 or 2, no deload | 5 to 10 | easy | none, half weight | 2 per muscle, once a week | yours |
 
 - **ADJUST FOR THIS BLOCK**, on the start form for Metabolite and Resensitization: sets, reps and lift for each exercise,
   starting from Hypertrophy's sets, for that block only (`run.rp.ex`). Nothing edits the saved workout.
   - Metabolite: muscles at MEV or more start 2 sets a week higher, never past the limit. Others are left alone, and
-    muscles not in the program aren't mentioned. Heavy (midpoint under 10 reps) compounds keep their reps.
+    muscles not in the program aren't mentioned.
   - Resensitization: muscles above MV come down to it, keeping 1 set of each exercise; you can go to 0. After that sets
     never go up. The check-in takes 1 off a muscle that's still sore or couldn't match last week.
 - **Swaps** are logged as that day's SUB with `block` set, so both lifts keep their own history and the old one is back
   when the block ends.
 - **Compound or isolation** is guessed from the name; MOVEMENT in the workout editor overrides it (`ex.kind`).
 - **SETS BY REP RANGE** shows the week's sets at 5-10, 10-20 and 20-30 (by the midpoint of each rep range, so 8-12 is
-  10-20) beside RP's example shares. No warnings.
+  10-20) beside a guide.
+  Hypertrophy 25/50/25 (the book's starting split), Metabolite 15/35/50 (the book's third block in a row),
+  Resensitization 75/25/0 (ours; the book says "mostly" 5-10). Over the guide by up to 10 points is an orange !, more is red.
+- **Reps never change by themselves between blocks** (decided 2027-01-02). Each exercise has a dropdown of the three ranges,
+  in the workout editor (with Custom for anything else) and when starting a block. New RP exercises start at 10-20.
+  Active rest is the exception: always 5-10 easy reps.
 - **Metabolite supersets:** one a workout, isolation then compound, same muscle preferred. The second starts 20%
   lighter. A pre-exhaust pair counts as 1.5 sets, and the starting sets allow for it.
 - **Starting weight** comes from an estimated max (weight, reps, RIR of the better of your last two ordinary sessions)

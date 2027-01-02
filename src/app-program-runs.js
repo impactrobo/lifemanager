@@ -318,7 +318,7 @@ function startRun() {
     replacesPhase: f.replacesPhase, orders: [{ from: f.startDate, order: f.order }], endedOn: null, closed: false,
     rp: p.rp ? { goal: f.goal, comeback: f.comeback, pushes: 0, deloadFrom: null, start: rpStartShift(p, f.goal), block: f.block,
       pairs: Object.fromEntries(Object.entries(f.pairs).filter(x => x[1]).map(([w, v]) => [w, v.split('|')])),
-      ex: Object.fromEntries(Object.entries(f.ex).map(([id, o]) => [id, Object.assign({}, o, { reps: rpBlockReps(f, rpProgramExs(p).find(e => e.id === id)) })])) } : null,
+      ex: Object.fromEntries(Object.entries(f.ex).map(([id, o]) => [id, Object.assign({}, o)])) } : null,
   });
   VIEW.runForm = null;
   saveState(); render();
@@ -394,6 +394,6 @@ function renderRunBox(p) {
   const pos = r.startDate > today ? '' : r.rp ? rpRunText(r, today) : run531Text(r), from = r.startDate > today ? r.startDate : today;
   return `<div class="run-form"><b>${wpRunNote(p)}</b>${pos ? `<div class="phase-cal-note">${escapeHtml(pos)}</div>` : ''}
     ${runDayPickers(p, r.startDate, runOrderOn(r, p, from), k => `moveRunDay('${r.id}',${k},Number(this.value))`)}
-    ${r.rp && rpSetsUp(rpBlockKey(r)) ? renderRpMix(p, r.rp) : ''}${renderRpRunButtons(r, true)}
+    ${r.rp && rpBlockKey(r) !== 'rest' ? renderRpMix(p, r.rp) : ''}${renderRpRunButtons(r, true)}
     <div class="run-btns"><button class="btn btn-sm btn-danger" onclick="stopRun('${r.id}')">${r.startDate > today ? 'CANCEL RUN' : 'STOP NOW'}</button></div></div>`;
 }
