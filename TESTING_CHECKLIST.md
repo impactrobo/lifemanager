@@ -1270,3 +1270,4 @@ step was throwing on the saved data and taking the rest of boot (aesthetic, icon
 - [ ] Y2K Chrome: scrolling stays smooth (its metal fills the screen, so it's the heaviest theme), card reflections slide as you scroll, and text is readable over them
 - [ ] Y2K Chrome: cards no longer flicker while scrolling, slow or fast
 - [ ] Frutiger Aero: scrolling stays smooth with the water, bubbles and fish running, and the view pans gently with the page
+- [ ] Metalheart: cables and signals run smoothly while scrolling, and labels are readable over the cables

@@ -43,7 +43,7 @@ signal. Ambient types live in `types/app.d.ts`:
 Runtime effects CSS can't express (canvas, particles, parallax) go in `aesthetics/<key>/fx.ts`
 — a TypeScript module default-exporting an `AestheticFX` (`{ key, init(root), destroy() }`) —
 enabled by `fx: true` on the aesthetic's registry entry. `aesthetics/cartomancer/` is the
-reference for one that draws (drifting motes), `aesthetics/metalheart/` for one that doesn't.
+reference for one that draws (drifting motes), `aesthetics/shared/stage.ts` for anything in WebGL.
 
 **This is the only compiled code in the repo.** `npm run build:fx` uses `tsconfig.fx.json`
 (`strict: true`, stricter than `app.js`'s loose `checkJs`) and emits `fx.js` beside `fx.ts`.
