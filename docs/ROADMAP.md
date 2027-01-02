@@ -379,8 +379,15 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Updates no longer show old files (2027-01-02).** GitHub Pages marks files fresh for ten minutes, so a phone could update and still run
+  saved scripts from the last deploy (Hedge's ring stayed in its old spot). `sw.js` now re-checks the app's own files with the server,
+  theme files carry the build stamp (`assetUrl()`), and the page reloads once when a new `sw.js` takes over.
+
+- **Hedge's seven gems (2027-01-02).** Every 24 seconds seven cut gems fly across the top of the backdrop together, tumbling and
+  glittering. Light is traced through each stone, so the facets are real (`aesthetics/hedge/fx.ts`).
+
 - **3D ring and sword (2027-01-02).** Hedge's gold ring and Runic's sword are real 3D meshes, lit live with WebGL (the ring sits low and centred) through a small shared
-  stage (`aesthetics/shared/gl.ts`). The sword is longer than the screen, so neither end looks cut off, and scrolling slides it up. Runic's
+  stage (`aesthetics/shared/stage.ts`). The sword is longer than the screen, so neither end looks cut off, and scrolling slides it up. Runic's
   wall, panels and edging are baked slate, cracked shield wood and dirty riveted iron (`textures.gen.js`). Sakura stays flat, on request.
 - **Aesthetic tuning (2027-01-02).** Cyberpunk's scene is dimmed by half. Retro Terminal's boxes are near-black. Cartomancer loses the
   rainbow foil and gains a glowing symbol per mana colour (sun, drop, skull, flame, tree). Millennium Disco's ball is now drawn tile by

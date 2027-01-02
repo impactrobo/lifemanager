@@ -6,13 +6,15 @@
  * it gold. The studio stays put while the ring turns, so the highlights slide round the metal.
  *
  * It floats low and centred, the same spot as Cartomancer's symbol. Everything about
- * running the loop and cleaning up is in ../shared/gl.ts. ring.webp is a still of this same ring,
+ * running the loop and cleaning up is in ../shared/stage.ts. ring.webp is a still of this same ring,
  * shown by theme.css for reduced motion or when WebGL isn't available.
+ *
+ * Every so often seven cut gems also fly across the top of the backdrop together: see GEMS below.
  *
  * Compiled to fx.js via `npm run build:fx` — the .js is committed; see tsconfig.fx.json.
  */
-import { createStage, surface, rotate } from '../shared/gl.js';
-import type { Pose, Spark, Vec3 } from '../shared/gl.js';
+import { createStage, facet, surface, rotate } from '../shared/stage.js';
+import type { Pose, Spark, Vec3 } from '../shared/stage.js';
 
 const R = 70, TUBE = 20;   // ring radius and thickness, px
 const SCALE = 1.35;
@@ -64,7 +66,7 @@ function sparks(pose: Pose, t: number): Spark[] {
   return out;
 }
 
-export default createStage({
+const ring = createStage({
   key: 'hedge',
   canvasId: 'hedgeRingCanvas',
   css: 'left:50%;bottom:64px;width:340px;height:340px;margin-left:-170px;'
@@ -77,3 +79,120 @@ export default createStage({
     return pose;
   },
 });
+
+// ---- GEMS ----
+// Seven hexagonal brilliants in the seven classic colours, each tumbling on its own axis. Every
+// pixel is really traced: the eye's ray bends in through a facet, bounces off the inside of the
+// stone up to four times, loses the other colours to the glass as it goes, and picks up whatever
+// it points at on the way out. That's where the hard bright and dark facets come from.
+
+const GIRDLE = 30, TABLE = 17, CROWN = 15, DEPTH = 28;    // px, half-widths and heights
+const COLORS: Vec3[] = [[0.95, 0.10, 0.02], [1.0, 0.80, 0.06], [0.16, 0.74, 0.06], [0.08, 0.80, 0.95],
+  [0.04, 0.16, 1.0], [0.84, 0.05, 0.88], [0.80, 0.84, 0.88]];
+const FIRST_S = 2.5;       // after the theme comes on
+const EVERY_S = 24;
+const PASS_S = 7.5;
+const GAP = 52;            // spacing along the line
+
+const gemMesh: number[] = [];
+const hex = (i: number, r: number, y: number): Vec3 => [r * Math.cos(i * Math.PI / 3), y, r * Math.sin(i * Math.PI / 3)];
+const flat4: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+for (let i = 0; i < 6; i++) {
+  facet(gemMesh, 0, [hex(i, GIRDLE, 0), hex(i, TABLE, CROWN), hex(i + 1, TABLE, CROWN), hex(i + 1, GIRDLE, 0)], flat4);
+  facet(gemMesh, 0, [hex(i, GIRDLE, 0), hex(i + 1, GIRDLE, 0), [0, -DEPTH, 0], [0, -DEPTH, 0]], flat4);
+  facet(gemMesh, 0, [[0, CROWN, 0], hex(i + 1, TABLE, CROWN), hex(i, TABLE, CROWN), [0, CROWN, 0]], flat4);
+}
+// The same solid as planes (outward normal, distance) for the tracer: radial part, height part.
+const COS30 = Math.sqrt(3) / 2;
+const plane = (r: number, y: number, rise: number, run: number): string => {
+  const l = Math.hypot(rise, run);
+  return `vec3(${(rise / l).toFixed(5)}, ${(run / l).toFixed(5)}, ${((r * rise + y * run) / l).toFixed(5)})`;
+};
+const GEM_SHADE = `
+const vec3 UP = ${plane(GIRDLE * COS30, 0, CROWN, (GIRDLE - TABLE) * COS30)};
+const vec3 DOWN = ${plane(GIRDLE * COS30, 0, DEPTH, -GIRDLE * COS30)};
+vec3 lamps(vec3 r) {
+  vec3 c = vec3(0.015) + vec3(0.22) * smoothstep(0.0, 1.0, r.y);
+  c += vec3(2.9) * smoothstep(0.62, 0.74, dot(r, vec3(-0.50, 0.62, 0.60)));
+  c += vec3(2.2) * smoothstep(0.80, 0.88, dot(r, vec3(0.78, 0.25, 0.57)));
+  c += vec3(1.6) * smoothstep(0.55, 0.75, dot(r, vec3(0.20, -0.75, -0.63)));
+  float s = sin(r.x * 9.0 + 0.7) * sin(r.y * 8.0 + 1.9) * sin(r.z * 7.0 + 0.4);
+  return c + vec3(4.0) * smoothstep(0.42, 0.72, s);                          // a scatter of small lights
+}
+float best; vec3 bestN; float near1; float near2;
+void side(vec3 p, vec3 d, vec3 n, float dist) {
+  float gap = dist - dot(n, p), k = dot(n, d);
+  if (gap < near1) { near2 = near1; near1 = gap; } else if (gap < near2) near2 = gap;
+  if (k > 0.0001) { float t = max(gap, 0.0) / k; if (t < best && t > 0.01) { best = t; bestN = n; } }
+}
+void pair(vec3 p, vec3 d, vec2 a) {
+  side(p, d, vec3(a.x * UP.x, UP.y, a.y * UP.x), UP.z); side(p, d, vec3(-a.x * UP.x, UP.y, -a.y * UP.x), UP.z);
+  side(p, d, vec3(a.x * DOWN.x, DOWN.y, a.y * DOWN.x), DOWN.z); side(p, d, vec3(-a.x * DOWN.x, DOWN.y, -a.y * DOWN.x), DOWN.z);
+}
+void solid(vec3 p, vec3 d) {
+  best = 1e4; bestN = vec3(0.0, 1.0, 0.0); near1 = 1e4; near2 = 1e4;
+  side(p, d, vec3(0.0, 1.0, 0.0), ${CROWN}.0);
+  pair(p, d, vec2(0.0, 1.0)); pair(p, d, vec2(${COS30.toFixed(5)}, 0.5)); pair(p, d, vec2(${COS30.toFixed(5)}, -0.5));
+}
+vec3 shade(vec3 n, vec3 v) {
+  float facing = max(dot(n, v), 0.0);
+  float fres = 0.05 + 0.80 * pow(1.0 - facing, 5.0);
+  vec3 p = vObj, d = refract(-v * uRot, n * uRot, 0.60);                     // v * M is M's inverse here
+  vec3 soak = (1.0 - uTint) * 0.085, sum = vec3(0.0);
+  float left = 1.0, travelled = 0.0, edge = 0.0;
+  for (int i = 0; i < 4; i++) {
+    solid(p, d);
+    if (i == 0) edge = smoothstep(0.75, 0.1, near2);
+    p += d * best; travelled += best;
+    vec3 o = refract(d, -bestN, 1.66);
+    if (dot(o, o) > 0.01) { sum += left * 0.82 * lamps(uRot * o) * exp(-soak * travelled); left *= 0.18; }
+    d = reflect(d, bestN);
+  }
+  sum += left * lamps(uRot * d) * exp(-soak * travelled);
+  vec3 c = sum * 1.15 + uTint * uTint * 0.20;
+  c = mix(c, lamps(reflect(-v, n)), fres) + (uTint * 0.8 + 0.2) * edge * 0.45;
+  c = 1.0 - exp(-c * 1.5);
+  gAlpha = clamp(0.72 + 0.5 * max(c.r, max(c.g, c.b)), 0.0, 1.0);           // the dark facets let the scene through
+  return c;
+}`;
+
+const gems = createStage({
+  key: 'hedge',
+  canvasId: 'hedgeGemCanvas',
+  css: 'left:0;top:40px;width:100%;height:170px;',
+  mesh: gemMesh, shade: GEM_SHADE, eye: 420, noStill: true,
+  pose(t, w) {
+    const since = t - FIRST_S, pass = Math.floor(since / EVERY_S), k = (since - pass * EVERY_S) / PASS_S;
+    if (since < 0 || k > 1) return [];
+    const dir = pass % 2 ? -1 : 1;
+    const train = GAP * (COLORS.length - 1) + 120;
+    // Quick in, easing through the middle, quick out.
+    const along = k + 0.11 * Math.sin(k * Math.PI * 2);
+    const lead = -60 + along * (w + train + 60);
+    return COLORS.map((tint, i) => {
+      const back = i * GAP, a = t * 1.7 - i * 0.55;
+      const at = (b: number): [number, number] => {
+        const x = lead - b;
+        return [dir > 0 ? x : w - x, 64 + 24 * Math.sin(t * 1.7 - b * 0.0125) + 6 * Math.sin(t * 2.3 + b)];
+      };
+      const [x, y] = at(back);
+      const pose: Pose = { spin: dir * (t * 2.1 + i * 0.9), pitch: 0.30 + 0.22 * Math.sin(a), lean: dir * -0.16 + 0.2 * Math.sin(a * 0.8 + i),
+        x, y, scale: 0.9, tint, sparks: [] };
+      // A glint on the crown that comes and goes, and a short wake of glitter in the stone's colour.
+      const c = rotate([-TABLE * 0.7, CROWN, TABLE * 0.5], pose);
+      pose.sparks.push({ x: x + c[0] * 0.9, y: y - c[1] * 0.9, size: 46, alpha: Math.pow(0.5 + 0.5 * Math.sin(t * 4.3 + i * 2.1), 5), color: tint });
+      for (let j = 1; j <= 5; j++) {
+        const [tx, ty] = at(back + 14 + j * 11), tw = 0.5 + 0.5 * Math.sin(t * 9 + i * 3.1 + j * 1.7);
+        pose.sparks.push({ x: tx, y: ty + 13 * Math.sin(i * 5 + j * 2.4), size: 15 - j * 1.4, alpha: 0.75 * tw * (1 - j / 7), color: tint });
+      }
+      return pose;
+    });
+  },
+});
+
+const hedgeFX: AestheticFX = {
+  key: 'hedge',
+  init(root) { ring.init(root); gems.init(root); },
+  destroy() { gems.destroy(); ring.destroy(); },
+};
+export default hedgeFX;

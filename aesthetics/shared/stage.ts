@@ -13,7 +13,7 @@
  * still fallback picture. Under prefers-reduced-motion, or with no WebGL, nothing is drawn, the
  * attribute never appears, and the still stays.
  *
- * Compiled to gl.js by `npm run build:fx`; the .js is committed, as with every fx.js.
+ * Compiled to stage.js by `npm run build:fx`; the .js is committed, as with every fx.js.
  */
 
 const FPS = 30;
@@ -31,6 +31,8 @@ export interface Pose {
   x: number; y: number;
   scale: number;
   sparks: Spark[];
+  /** uTint in the shader, for a mesh drawn several times in different colours. */
+  tint?: Vec3;
 }
 export interface StageOptions {
   key: string;
@@ -38,12 +40,15 @@ export interface StageOptions {
   /** Inline CSS for the canvas: its box, and any glow painted behind the object. */
   css: string;
   mesh: number[];
-  /** Body of a fragment shader: `vec3 shade(vec3 n, vec3 v)` plus helpers. */
+  /** Body of a fragment shader: `vec3 shade(vec3 n, vec3 v)` plus helpers. It may lower `gAlpha`. */
   shade: string;
   /** Distance of the eye from the object, px. Smaller is a stronger perspective. */
   eye: number;
   texture?: () => HTMLCanvasElement;
-  pose(seconds: number, width: number, height: number): Pose;
+  /** One pose, or several to draw the mesh more than once. An empty list draws nothing. */
+  pose(seconds: number, width: number, height: number): Pose | Pose[];
+  /** Set when theme.css has no still for this object, so it leaves data-fx3d alone. */
+  noStill?: boolean;
 }
 
 /** Sweep fn(u, v), both 0..1, into triangles with smooth normals. */
@@ -93,6 +98,7 @@ function matrix(p: Pose): number[] {
 }
 
 const VERT = `
+precision highp float;
 attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aUv; attribute float aMat;
 uniform mat3 uRot; uniform vec2 uAt; uniform vec2 uView; uniform float uScale; uniform float uEye;
 varying vec3 vNor; varying vec3 vPos; varying vec2 vUv; varying float vMat; varying vec3 vObj;
@@ -105,6 +111,7 @@ void main() {
 }`;
 const FRAG_HEAD = `
 precision highp float;
+uniform mat3 uRot; uniform vec3 uTint; float gAlpha = 1.0;
 uniform float uTime; uniform float uEye; uniform vec3 uAccent; uniform vec3 uGood; uniform sampler2D uTex;
 varying vec3 vNor; varying vec3 vPos; varying vec2 vUv; varying float vMat; varying vec3 vObj;
 `;
@@ -113,7 +120,8 @@ void main() {
   vec3 v = normalize(vec3(0.0, 0.0, uEye) - vPos);
   vec3 n = normalize(vNor);
   if (dot(n, v) < 0.0) n = -n;
-  gl_FragColor = vec4(clamp(shade(n, v), 0.0, 1.0), 1.0);
+  vec3 c = clamp(shade(n, v), 0.0, 1.0);
+  gl_FragColor = vec4(c, gAlpha);
 }`;
 const SPARK_VERT = `
 attribute vec4 aSpark; attribute vec3 aCol; uniform vec2 uView; uniform float uDpr;
@@ -155,6 +163,7 @@ export function createStage(opts: StageOptions): AestheticFX {
   let good: Vec3 = [1, 1, 1];
   let width = 0, height = 0, dpr = 1;
   let resized = true;
+  let blank = false;
 
   function program(g: WebGLRenderingContext, vs: string, fs: string): WebGLProgram | null {
     const p = g.createProgram();
@@ -212,7 +221,7 @@ export function createStage(opts: StageOptions): AestheticFX {
 
   function teardown(): void {
     stop();
-    delete document.documentElement.dataset.fx3d;
+    if (!opts.noStill) delete document.documentElement.dataset.fx3d;
     if (canvas) { canvas.removeEventListener('webglcontextlost', onLost); canvas.remove(); }
     // Browsers allow only a handful of live contexts, so hand this one back now, not at GC.
     if (gl && !gl.isContextLost()) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
@@ -243,16 +252,21 @@ export function createStage(opts: StageOptions): AestheticFX {
     const g = gl;
     if (resized) {
       resized = false;
+      blank = false;
       width = canvas.clientWidth; height = canvas.clientHeight;
       dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
       g.viewport(0, 0, canvas.width, canvas.height);
     }
-    const pose = opts.pose(clock, width, height);
+    const posed = opts.pose(clock, width, height);
+    const poses = Array.isArray(posed) ? posed : [posed];
+    if (!poses.length && blank) return; // already clear, nothing to do until the next one
+    blank = !poses.length;
     g.clearColor(0, 0, 0, 0);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.enable(g.DEPTH_TEST);
-    g.disable(g.BLEND);
+    g.enable(g.BLEND);
+    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     g.useProgram(main);
     g.bindBuffer(g.ARRAY_BUFFER, meshBuf);
     attribute(g, main, 'aPos', 3, STRIDE, 0);
@@ -260,30 +274,34 @@ export function createStage(opts: StageOptions): AestheticFX {
     attribute(g, main, 'aUv', 2, STRIDE, 6);
     attribute(g, main, 'aMat', 1, STRIDE, 8);
     const at = (p: WebGLProgram, n: string): WebGLUniformLocation | null => g.getUniformLocation(p, n);
-    g.uniformMatrix3fv(at(main, 'uRot'), false, matrix(pose));
-    g.uniform2f(at(main, 'uAt'), pose.x, pose.y);
     g.uniform2f(at(main, 'uView'), width, height);
-    g.uniform1f(at(main, 'uScale'), pose.scale);
     g.uniform1f(at(main, 'uEye'), opts.eye);
     g.uniform1f(at(main, 'uTime'), clock);
     g.uniform3fv(at(main, 'uAccent'), accent);
     g.uniform3fv(at(main, 'uGood'), good);
-    g.drawArrays(g.TRIANGLES, 0, opts.mesh.length / STRIDE);
+    const uRot = at(main, 'uRot'), uAt = at(main, 'uAt'), uScale = at(main, 'uScale'), uTint = at(main, 'uTint');
+    const sparks: Spark[] = [];
+    for (const pose of poses) {
+      g.uniformMatrix3fv(uRot, false, matrix(pose));
+      g.uniform2f(uAt, pose.x, pose.y);
+      g.uniform1f(uScale, pose.scale);
+      g.uniform3fv(uTint, pose.tint || [1, 1, 1]);
+      g.drawArrays(g.TRIANGLES, 0, opts.mesh.length / STRIDE);
+      sparks.push(...pose.sparks);
+    }
 
-    if (!pose.sparks.length) return;
+    if (!sparks.length) return;
     g.disable(g.DEPTH_TEST);
-    g.enable(g.BLEND);
-    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     g.useProgram(spark);
     g.bindBuffer(g.ARRAY_BUFFER, sparkBuf);
     const data: number[] = [];
-    for (const s of pose.sparks) data.push(s.x, s.y, s.size, s.alpha, s.color[0], s.color[1], s.color[2]);
+    for (const s of sparks) data.push(s.x, s.y, s.size, s.alpha, s.color[0], s.color[1], s.color[2]);
     g.bufferData(g.ARRAY_BUFFER, new Float32Array(data), g.DYNAMIC_DRAW);
     attribute(g, spark, 'aSpark', 4, 7, 0);
     attribute(g, spark, 'aCol', 3, 7, 4);
     g.uniform2f(at(spark, 'uView'), width, height);
     g.uniform1f(at(spark, 'uDpr'), dpr);
-    g.drawArrays(g.POINTS, 0, pose.sparks.length);
+    g.drawArrays(g.POINTS, 0, sparks.length);
   }
 
   function step(now: number): void {
@@ -301,7 +319,7 @@ export function createStage(opts: StageOptions): AestheticFX {
       good = parseHex(cs.getPropertyValue('--good'), good);
     }
     draw();
-    document.documentElement.dataset.fx3d = opts.key;
+    if (!opts.noStill) document.documentElement.dataset.fx3d = opts.key;
   }
   function start(): void {
     if (rafId !== 0 || !gl || document.hidden) return;
@@ -326,6 +344,7 @@ export function createStage(opts: StageOptions): AestheticFX {
       reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       colorAge = Infinity;
       refusals = 0;
+      clock = 0;
       build();
       document.addEventListener('visibilitychange', onVisibility);
       window.addEventListener('resize', onResize);

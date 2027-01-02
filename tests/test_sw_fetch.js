@@ -55,7 +55,7 @@ function loadSw({ fetchImpl, cacheMatch, putImpl }) {
     addEventListener: (name, fn) => { handlers[name] = fn; },
     skipWaiting: () => {},
     clients: { claim: () => {}, matchAll: () => Promise.resolve([]) },
-    registration: { showNotification: () => Promise.resolve() },
+    registration: { scope: 'https://app.example/lifemanager/', showNotification: () => Promise.resolve() },
   };
   scope.globalThis = scope;
   vm.createContext(scope);
@@ -141,6 +141,26 @@ function makeEvent(method, url) {
   await new Promise((r) => setTimeout(r, 50));
   if (unhandled) throw new Error('the failed cache write became an unhandled rejection: ' + unhandled.message);
   console.log('4. a successful GET is cached, and a rejected cache write is swallowed cleanly');
+
+  // ---- 5. The app's own files are re-checked with the server, not taken from the HTTP cache ----
+  // GitHub Pages marks files fresh for ten minutes; a plain fetch() in that window returns the last
+  // deploy's copy, which left a theme's 3D ring in its old spot after an update.
+  const asked = [];
+  const own = loadSw({ fetchImpl: (req, init) => { asked.push(init && init.cache); return Promise.resolve(new Response('x')); } });
+  const fx = makeEvent('GET', 'https://app.example/lifemanager/aesthetics/hedge/fx.js?v=2');
+  own.handlers.fetch(fx); await fx.promise;
+  const nav = makeEvent('GET', 'https://app.example/lifemanager/'); nav.request.mode = 'navigate';
+  own.handlers.fetch(nav); await nav.promise;
+  const cdn = makeEvent('GET', 'https://cdn.example/chart.js');
+  own.handlers.fetch(cdn); await cdn.promise;
+  if (asked[0] !== 'no-cache') throw new Error('an app file was fetched without re-checking the server');
+  if (asked[1] !== undefined) throw new Error('a navigation was re-issued with options, which throws in a real worker');
+  if (asked[2] !== undefined) throw new Error("another site's file should be left to normal caching");
+  await new Promise((r) => setTimeout(r, 20));
+  if (own.puts[0] !== 'https://app.example/lifemanager/aesthetics/hedge/fx.js') {
+    throw new Error('the build stamp should be dropped from the offline key, got ' + JSON.stringify(own.puts[0]));
+  }
+  console.log('5. own files are revalidated, and keep one offline copy across builds');
 
   console.log('test_sw_fetch.js: PASS');
 })().catch(e => { console.error('test_sw_fetch.js: FAIL\n' + e.message); process.exit(1); });
