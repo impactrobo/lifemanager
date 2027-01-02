@@ -1,145 +1,73 @@
 /**
- * Hedge — floating ring parallax.
+ * Hedge — the gold ring, in 3D.
  *
- * AMBIENT module, the same shape as aesthetics/runic/fx.ts and metalheart/fx.ts: it renders
- * nothing and only writes two CSS custom properties, `--hg-px` / `--hg-py`, which theme.css
- * feeds into the ring layer's `translate`. The ring therefore still hangs there AND STILL
- * SPINS with this module absent — no JS, a `file://` page where ES modules can't be imported,
- * or before the lazy import lands — because the spin is a CSS animation and the parallax
- * falls back to `0px`. Never make either depend on this file.
+ * A torus lit by reflection: each pixel looks up what it would mirror in a small made-up studio
+ * (a bright overhead panel, a side strip in the character's accent colour, a dark floor) and tints
+ * it gold. The studio stays put while the ring turns, so the highlights slide round the metal.
  *
- * Why `translate` and not `transform`: the ring's spin animates the `rotate` property, and the
- * two individual transform properties compose without either clobbering the other. Writing a
- * `transform: translate3d(...)` here instead would be overwritten by the animation every frame
- * (or vice versa), which is exactly the bug this split avoids.
- *
- * Travel is deliberately smaller than Runic's sword (24px vs 34px): the ring is a smaller
- * object further into the scene, and it's also SPINNING, so a large drift on top of the
- * rotation reads as wobble rather than depth.
- *
- * Input is scroll first, pointer second, and deliberately NOT device orientation: iOS gates
- * `deviceorientation` behind a permission prompt that has to be triggered by a user gesture,
- * and putting a motion-access prompt in front of someone for a background decoration is a bad
- * trade. Scroll needs no permission and is the gesture a phone user is making anyway.
- *
- * Contract notes (see types/app.d.ts > AestheticFX):
- *  - `destroy()` releases the rAF handle and every listener, and clears both properties so the
- *    next theme can't inherit an offset.
- *  - The rAF loop is demand-driven: it runs only while the eased value is still travelling
- *    toward its target, then stops. Idle cost is zero.
- *  - Honours prefers-reduced-motion (never moves) and pauses on tab hide.
+ * It hangs top right, where the strip above the first card leaves it visible. Everything about
+ * running the loop and cleaning up is in ../shared/gl.ts. ring.webp is a still of this same ring,
+ * shown by theme.css for reduced motion or when WebGL isn't available.
  *
  * Compiled to fx.js via `npm run build:fx` — the .js is committed; see tsconfig.fx.json.
  */
-/** Furthest the ring travels from centre, px. */
-const MAX_SHIFT = 24;
-/** How much of the remaining distance to close each frame. */
-const EASE = 0.075;
-/** Below this, snap and stop the loop rather than chasing forever. */
-const EPSILON = 0.05;
-function clamp(v, lo, hi) {
-    return v < lo ? lo : v > hi ? hi : v;
+import { createStage, surface, rotate } from '../shared/gl.js';
+const R = 70, TUBE = 20; // ring radius and thickness, px
+const TURN_S = 6.5;
+/** Where the key light's highlight sits: halfway between the light and the eye. */
+const HALF = [-0.36, 0.5, 0.79];
+const mesh = [];
+surface(mesh, 0, 96, 36, (u, v) => {
+    const a = u * Math.PI * 2, b = v * Math.PI * 2, d = R + TUBE * Math.cos(b);
+    return [d * Math.cos(a), d * Math.sin(a), TUBE * Math.sin(b)];
+});
+const SHADE = `
+vec3 studio(vec3 r) {
+  float up = r.y * 0.5 + 0.5;
+  vec3 c = mix(vec3(0.10, 0.055, 0.02), vec3(0.62, 0.60, 0.58), smoothstep(0.30, 0.95, up));
+  c += vec3(0.55, 0.42, 0.26) * smoothstep(0.34, 0.0, up);                 // bounce off the floor
+  c *= 1.0 - 0.62 * exp(-pow((r.y + 0.06) * 6.0, 2.0));                    // dark horizon
+  float key = smoothstep(0.30, 0.16, abs(r.y - 0.72)) * smoothstep(0.62, 0.40, abs(r.x + 0.42));
+  c += vec3(2.1, 2.0, 1.85) * key;
+  float strip = smoothstep(0.17, 0.06, abs(r.x - 0.80)) * smoothstep(0.75, 0.45, abs(r.y - 0.05));
+  c += (uAccent * 1.1 + 0.35) * strip;
+  c += uAccent * 0.35 * smoothstep(0.35, 0.9, -r.x) * smoothstep(0.3, -0.5, r.y);
+  return c;
 }
-function createHedgeFX() {
-    let rafId = 0;
-    let targetX = 0;
-    let targetY = 0;
-    let curX = 0;
-    let curY = 0;
-    let pointerFine = false;
-    let reduceMotion = null;
-    let root = null;
-    function write() {
-        if (!root)
-            return;
-        root.style.setProperty('--hg-px', curX.toFixed(2) + 'px');
-        root.style.setProperty('--hg-py', curY.toFixed(2) + 'px');
+vec3 shade(vec3 n, vec3 v) {
+  vec3 r = reflect(-v, n);
+  float f = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  vec3 gold = mix(vec3(1.0, 0.70, 0.20), vec3(1.0, 0.93, 0.72), f);
+  vec3 c = studio(r) * gold * 1.15 + vec3(0.20, 0.105, 0.012);
+  return 1.0 - exp(-c * 1.5);
+}`;
+/** The two spots on a torus that face the key light: outer side, and across the hole. */
+function sparks(pose, t) {
+    // Undo the pose by projecting onto the rotated axes.
+    const axis = (a) => { const w = rotate(a, pose); return w[0] * HALF[0] + w[1] * HALF[1] + w[2] * HALF[2]; };
+    const h = [axis([1, 0, 0]), axis([0, 1, 0]), axis([0, 0, 1])];
+    const flat = Math.hypot(h[0], h[1]) || 1;
+    const out = [];
+    for (const side of [1, -1]) {
+        const k = side * R / flat;
+        const p = rotate([h[0] * k + h[0] * TUBE, h[1] * k + h[1] * TUBE, h[2] * TUBE], pose);
+        const twinkle = Math.pow(0.5 + 0.5 * Math.sin(t * (side > 0 ? 1.9 : 2.7) + side), 3);
+        if (side < 0 && Math.abs(h[2]) < 0.45)
+            continue; // hidden behind the near side
+        out.push({ x: pose.x + p[0], y: pose.y - p[1], size: side > 0 ? 62 : 38, alpha: 0.25 + 0.75 * twinkle, color: [1, 0.85, 0.45] });
     }
-    function tick() {
-        curX += (targetX - curX) * EASE;
-        curY += (targetY - curY) * EASE;
-        write();
-        if (Math.abs(targetX - curX) > EPSILON || Math.abs(targetY - curY) > EPSILON) {
-            rafId = requestAnimationFrame(tick);
-        }
-        else {
-            curX = targetX;
-            curY = targetY;
-            write();
-            rafId = 0; // arrived — stop burning frames until the target moves again
-        }
-    }
-    function start() {
-        if (rafId !== 0)
-            return;
-        if (reduceMotion && reduceMotion.matches)
-            return;
-        rafId = requestAnimationFrame(tick);
-    }
-    function stop() {
-        if (rafId !== 0) {
-            cancelAnimationFrame(rafId);
-            rafId = 0;
-        }
-    }
-    /** Scroll drives the vertical component: the ring lags the page, which reads as depth. */
-    function onScroll() {
-        const doc = document.documentElement;
-        const span = Math.max(doc.scrollHeight - window.innerHeight, 1);
-        const progress = clamp(window.scrollY / span, 0, 1);
-        targetY = -(progress - 0.5) * 2 * MAX_SHIFT;
-        start();
-    }
-    /** Pointer adds a horizontal lean, but only on a real pointer — on touch this fires just
-     *  during a drag, which would make the ring twitch mid-scroll. */
-    function onPointerMove(ev) {
-        if (!pointerFine)
-            return;
-        const nx = (ev.clientX / Math.max(window.innerWidth, 1)) - 0.5;
-        const ny = (ev.clientY / Math.max(window.innerHeight, 1)) - 0.5;
-        targetX = -nx * 2 * MAX_SHIFT;
-        targetY = clamp(targetY - ny * MAX_SHIFT * 0.35, -MAX_SHIFT, MAX_SHIFT);
-        start();
-    }
-    function onVisibility() {
-        if (document.hidden)
-            stop();
-        else
-            start();
-    }
-    function onResize() {
-        onScroll();
-    }
-    return {
-        key: 'hedge',
-        init(_root) {
-            if (root)
-                return; // idempotent
-            root = document.documentElement;
-            reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-            pointerFine = window.matchMedia('(pointer: fine)').matches;
-            window.addEventListener('scroll', onScroll, { passive: true });
-            window.addEventListener('resize', onResize);
-            document.addEventListener('pointermove', onPointerMove, { passive: true });
-            document.addEventListener('visibilitychange', onVisibility);
-            onScroll(); // settle to wherever the page already is
-        },
-        destroy() {
-            stop();
-            window.removeEventListener('scroll', onScroll);
-            window.removeEventListener('resize', onResize);
-            document.removeEventListener('pointermove', onPointerMove);
-            document.removeEventListener('visibilitychange', onVisibility);
-            // Clear the offsets — leaving them set would shift whatever theme comes next if it ever
-            // reused these names, and it leaves inline junk on <html>.
-            if (root) {
-                root.style.removeProperty('--hg-px');
-                root.style.removeProperty('--hg-py');
-            }
-            root = null;
-            reduceMotion = null;
-            curX = curY = targetX = targetY = 0;
-        },
-    };
+    return out;
 }
-export default createHedgeFX();
+export default createStage({
+    key: 'hedge',
+    canvasId: 'hedgeRingCanvas',
+    css: 'right:-14px;top:40px;width:250px;height:250px;'
+        + 'background:radial-gradient(closest-side, rgba(255,196,72,0.30), rgba(255,170,40,0.10) 55%, rgba(255,170,40,0) 100%);',
+    mesh, shade: SHADE, eye: 620,
+    pose(t) {
+        const pose = { spin: (t / TURN_S) * Math.PI * 2, pitch: 0.16, lean: -0.14 + 0.04 * Math.sin(t * 0.7),
+            x: 130, y: 116 + 4 * Math.sin(t * 1.1), scale: 1, sparks: [] };
+        pose.sparks = sparks(pose, t);
+        return pose;
+    },
+});
