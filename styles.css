@@ -4294,7 +4294,7 @@ button.day-total { min-height: 32px; cursor: pointer; }
 .week-day { padding: 0 12px; margin-bottom: 6px; }
 .week-day-top { display: flex; align-items: center; gap: 6px; }
 .week-day-head { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.week-day-head > b { flex: none; width: 46px; font-size: 13px; }
+.week-day-head > b { flex: none; min-width: 58px; font-size: 13px; white-space: nowrap; }
 .week-day-head > span { flex: 1; min-width: 0; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week-day-head > i, .week-day-head > em { flex: none; font-style: normal; font-size: 11px; }
 .week-day.past .week-day-head { opacity: 0.55; }
