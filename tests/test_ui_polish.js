@@ -212,13 +212,13 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
   // scroll offset — _subnavScrollMemory is keyed by the strip's own text, specifically to prevent
   // a totally unrelated sub-nav that happens to land in the same structural slot from restoring a
   // stale, likely out-of-range position on first render.
-  // BUILDER's strip, not PROGRESS's — PROGRESS is the one that was just scrolled in 5/5b, so using
+  // Calendar setup's strip, not PROGRESS's — PROGRESS is the one that was just scrolled in 5/5b, so using
   // it here would assert that a strip does not inherit its OWN remembered offset, which is the
   // opposite of the contract and would fail against correct code.
-  await page.evaluate(() => { switchTab('train'); setFitnessSubtab('builder'); });
+  await page.evaluate(() => { switchTab('schedule'); setScheduleSubtab('setup'); });
   await settle(page);
   const otherSubnav = await page.evaluate(() => document.querySelector('#app .subnav-wrap > .subnav').scrollLeft);
-  console.log("a different sub-nav (Builder) on first render:", otherSubnav);
+  console.log("a different sub-nav (Calendar setup) on first render:", otherSubnav);
   if (otherSubnav !== 0) throw new Error(`Expected an unrelated sub-nav to start at 0, not inherit PROGRESS's scroll offset — got ${otherSubnav}`);
 
   // A sub-nav that fits shows no affordances. Built from subNav() directly with two short buttons

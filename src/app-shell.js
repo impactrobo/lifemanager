@@ -157,6 +157,7 @@ function defaultTransientUi() {
     phaseOpen: null,
     blockOpen: null,
     retestEditing: false,           // the retest card's EDIT TESTS mode (app-retest.js)
+    builderNew: null,                      // Builder's + NEW sheet (app-builder.js)
     addWorkoutOn: null, mealSheet: null,   // the WEEK screen's + sheets (app-week.js)
     daySheet: null, daySheetForm: null, daySheetSwap: null,   // the Daily screen's day sheet (app-day-off.js)
     newPhaseOpen: false,            // the NEW PHASE sheet (app-phase-screen.js)                // the Phases-screen block editor (app-phase-screen.js)
@@ -217,7 +218,9 @@ let VIEW = {
   rpCheck: null,       // the CHECK-IN being filled in before an RP workout (app-rp-program.js)
   runForm: null,       // the START / RUN AGAIN form being filled in (app-program-runs.js)
   wpEditId: null,      // the Program open for editing in BUILDER > PROGRAMS (app-workout-programs.js)
-  wpFoldersOpen: new Set(),   // program folders open in BUILDER > ALL WORKOUTS
+  builderFilter: null, mealPlanFilter: null, mealListQuery: '',   // Builder's search and filters (app-builder.js, app-meal-plans.js)
+  exerciseId: null, exAll: false, exQuery: '',
+  mealPlanId: null,
   exPlanClipboard: null,
   // Which date the Planner is editing FOR. null = today. Lets a block that hasn't started yet
   // be filled in ahead of time without pretending today is inside it.
@@ -275,7 +278,7 @@ let VIEW = {
 const NAV_SNAPSHOT_KEYS = [
   'currentTab', 'fitnessSubtab', 'skillId', 'skillSubtab', 'setupPanel', 'setupSubtab', 'setupContext',
   'notesSubtab', 'scheduleSubtab', 'budgetSubtab', 'scheduleSetupSubtab', 'healthSetupSubtab',
-  'phasesSubtab',
+  'phasesSubtab', 'builderItem',
 ];
 // Which tab to boot into. Validated rather than read straight out of settings, because this runs
 // at NAV's declaration -- top-level, in source order -- which is BEFORE loadState()'s migrations
@@ -322,7 +325,8 @@ let NAV = {
   // PHASES' own subnav: 'goal' | 'workouts' | 'meals' -- the goal, and the two weekday plans that
   // belong to a phase.
   phasesSubtab: 'goal',
-  setupSubtab: 'tm',
+  setupSubtab: 'programs',
+  builderItem: null,
   setupContext: 'train',
   // BODY's own subnav. Same five values progressSubtab carried, with the two chart views renamed
   // for what they now are: each shows its entry list AND its chart, instead of the chart alone
@@ -344,7 +348,7 @@ let NAV = {
   scheduleSubtab: 'calendar',
   budgetSubtab: 'overview',
   scheduleSetupSubtab: 'anchors',
-  healthSetupSubtab: 'builder',
+  healthSetupSubtab: 'meals',
   calZoom: 'month',
   calSelectedDate: null,            // lazily set by ensureCalState()
   calMonth: null,
@@ -381,6 +385,7 @@ let MEAL_UNIT_SYSTEM = 'metric';
 let NAV_HISTORY = [];
 let NAV_FORWARD = []; // redo stack — goBack() pushes here, goForward() pops it (mirrors browser back/forward)
 function navSnapshot() {
+  NAV.builderItem = builderItemKey();   // which program, workout, exercise or meal plan is open in Builder
   const snap = {};
   NAV_SNAPSHOT_KEYS.forEach(k => { snap[k] = NAV[k]; });
   return snap;
@@ -388,6 +393,7 @@ function navSnapshot() {
 function applyNavSnapshot(prev) {
   resetTransientUi(); // Back/Forward is navigation too
   NAV_SNAPSHOT_KEYS.forEach(k => { if (prev[k] !== undefined) NAV[k] = prev[k]; });
+  if (NAV.fitnessSubtab === 'builder') restoreBuilderItem(NAV.builderItem);
   // Never restore into a stale open workout log -- those have their own in-context back button.
   if (NAV.currentTab === 'train') NAV.trainView = GRID_VIEW();
 }

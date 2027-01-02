@@ -433,6 +433,12 @@ STATE = {
 custom, `calories` ('maintenance'|'plan'|number) and `training` ('skip'|'keep').
 
 
+## STATE.mealPlans (BUILDER > Meal plans)
+`[{ id, name, tag, layout, week, split, createdAt }]`. `tag` is `'' | 'cut' | 'bulk' | 'maint'`, a label for searching only. `layout` is
+`'week'` (`week`: days 0–6 by weekday, Sunday 0) or `'training'` (`split`: 0 training day, 1 rest day); both are kept so switching loses
+nothing. Entries are `{ id, mealId }`, as in a block's own `mealPlan`. A nutrition block uses one through `mealPlanId` (a link, not a
+copy); without it the block's own `mealPlan` and `mealRotation` apply. A training day has lifting or cardio planned (`isTrainingDay()`).
+
 ## STATE.extraWorkouts (WEEK screen)
 `[{ id, date, kind: 'workout' | 'stack', refId }]` -- a workout added to one day with +. `plannedWorkoutsOn()` appends them,
 also on days off. No log exists until it is opened. Food log items ticked off a planned meal carry `pid`, the plan entry's id

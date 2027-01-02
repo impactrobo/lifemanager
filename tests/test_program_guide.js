@@ -28,7 +28,7 @@ const has = (t, want, why) => want.forEach(w => { if (!t.includes(w)) throw new 
   eq(await page.evaluate(() => Object.keys(ANCHORS_531).filter(k => !ANCHORS_531[k].note).concat(Object.keys(GZ).filter(k => !GUIDE_GZ[k]))), [], 'every anchor and GZCL program is described');
 
   // ---- Leader and Anchor descriptions in the template form ----
-  await programs(); await click('5/3/1 TEMPLATES');
+  await programs(); await click('+ NEW'); await click('5/3/1');
   const about = page.locator('.about-531');
   eq(await about.count(), 2, 'one for the leader, one for the anchor');
   has(await about.nth(0).innerText(), ['5s Pro', 'Boring But Big: 5 × 10 at 50% of your training max', '25–50 reps each of push and pull; up to 50 reps of single-leg or core'], 'BBB leader');
@@ -84,7 +84,7 @@ const has = (t, want, why) => want.forEach(w => { if (!t.includes(w)) throw new 
   eq(await page.evaluate(() => exerciseSearchMatches('curl', `ex:${WS[1].id}:${WS[1].exercises[0].id}`).length > 0), true, 'other fields still find everything');
 
   // ---- GZCL ----
-  await programs(); await click('GZCL PROGRAMS'); await click('CREATE'); await last();
+  await programs(); await click('+ NEW'); await click('GZCL'); await click('CREATE'); await last();
   eq(await guide.evaluateAll(l => l.map(d => d.open)), [false], 'closed');
   await guide.locator('summary').click();
   has(await guide.innerText(), ['12 weeks', 'At least 3 per workout', 'A lift you swap in uses its own max'], 'GZCL guide');
@@ -120,13 +120,13 @@ const has = (t, want, why) => want.forEach(w => { if (!t.includes(w)) throw new 
   await btn(del, 'T2').click(); await settle(page); await btn(del, 'T3').click(); await settle(page);
   eq(await tiers(), 'T1,T2A,T2B,T3,T3,T3', 'and back');
   eq(await page.evaluate(() => Object.keys(PROGRAMS_GZ).flatMap(k => PROGRAMS_GZ[k].days.filter(d => { const n = d[2].filter(l => l[1] === 'T3').length + d[3], c = GZ_COUNTS[k].T3; return n < c[0] || n > c[1]; }).map(d => k + d[0]))), [], 'every program starts within its range');
-  await programs(); await click('GZCL PROGRAMS'); await page.evaluate(() => setTemplateGz('rip')); await settle(page); await click('CREATE'); await last(); await edit(0);
+  await programs(); await click('+ NEW'); await click('GZCL'); await page.evaluate(() => setTemplateGz('rip')); await settle(page); await click('CREATE'); await last(); await edit(0);
   eq([await btn(add, 'T2').count(), await btn(del, 'T2').count()], [0, 0], 'The Rippler has one T2');
   await btn(add, 'T3').click(); await settle(page); eq(await btn(add, 'T3').count(), 0, 'three T3s at most');
   await btn(del, 'T3').click(); await settle(page); await btn(del, 'T3').click(); await settle(page);
   eq([await tiers(), await btn(del, 'T3').count()], ['T1,T2,T3', 0], 'one at least');
   // GZCLP: a swapped lift starts from scratch, and going back picks up where it was.
-  await programs(); await click('GZCL PROGRAMS'); await page.evaluate(() => setTemplateGz('lp')); await settle(page); await click('CREATE'); await last();
+  await programs(); await click('+ NEW'); await click('GZCL'); await page.evaluate(() => setTemplateGz('lp')); await settle(page); await click('CREATE'); await last();
   eq(await page.evaluate(() => { const w = WS[0], ex = w.exercises[0], l = getRpLog(1, w.id); l.date = '2026-06-08'; l.entries = { [ex.id]: { sets: [3, 3, 3, 3, 2].map(r => ({ weight: 200, reps: r })) } };
     const at = () => { const s = gzclpNext(w, ex, 2); return [s.lb, s.stage]; }, a = at(); onPickLift(`ex:${w.id}:${ex.id}`, 'bb-front-squat'); const b = at(); onPickLift(`ex:${w.id}:${ex.id}`, 'bb-back-squat'); return [a, b, at()]; }), [[200, 1], [null, 0], [200, 1]], 'the old weight never carries to a new lift');
   // Anything else has no guide.

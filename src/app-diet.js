@@ -13,31 +13,6 @@ function setHealthSetupSubtab(t) {
   UI.customFoodFormOpen = false; UI.customFoodEditId = null; // don't resume a stale add/edit form across subtab switches
   render();
 }
-// The MEALS half of BUILDER: MEAL (build/edit one meal from the FOOD_DB categories, with a running
-// Metric/Imperial-aware macro total), ALL MEALS (saved meals, editable), and MY FOODS (this person's
-// own added foods). Every one of them makes a REUSABLE THING -- a meal built once is available to
-// every phase that wants it, which is exactly why MEAL PLAN left for PHASES: assigning a meal to a
-// Tuesday is planning, not building, and the plan it writes into belongs to a phase.
-function renderHealthSetup() {
-  // 'plan' rides in on saved nav snapshots from when MEAL PLAN lived here. It lands on the builder
-  // rather than rendering nothing; PHASES is where that pane went.
-  const sub = NAV.healthSetupSubtab === 'plan' ? 'builder' : NAV.healthSetupSubtab;
-  // SUPPLEMENTS is a fourth tab here rather than a strip inside DIET. What it holds is a regimen you
-  // BUILD once -- items, doses, stacks, the slot each is taken in -- which is the same act as
-  // building a meal, and nothing like the daily tick, which stays on Home. It came here when DIET
-  // stopped being the place things were defined.
-  return `<div class="screen">
-    <div class="section-title">Builder</div>
-    ${subNav(`
-      <button class="${sub==='builder'||!sub?'active':''}" onclick="setHealthSetupSubtab('builder')">MEAL</button>
-      <button class="${sub==='meals'?'active':''}" onclick="setHealthSetupSubtab('meals')">ALL MEALS</button>
-      <button class="${sub==='myfoods'?'active':''}" onclick="setHealthSetupSubtab('myfoods')">MY FOODS</button>
-    `)}
-    ${sub === 'meals' ? renderAllMeals()
-      : sub === 'myfoods' ? renderMyFoodsTab()
-      : renderMealBuilderTab()}
-  </div>`;
-}
 function roundMacro(n) { return Math.round((n || 0) * 10) / 10; }
 // A sensible starting quantity per unit, so a freshly-added food shows a realistic amount
 // rather than defaulting to the same raw number (e.g. 100) regardless of how big that unit is.
@@ -45,15 +20,6 @@ function defaultQtyForUnit(unit) {
   if (unit === 'oz' || unit === 'floz') return 4;
   if (unit === 'cup' || unit === 'tbsp' || unit === 'tsp' || unit === 'item') return 1;
   return 100; // g, mL, lb
-}
-function renderMealBuilderTab() {
-  if (VIEW.mealBuilderDraft) return renderMealBuilderForm();
-  return `
-    <div style="margin:24px 0 4px; text-align:center;">
-      <button class="btn btn-primary" onclick="startNewMeal()">+ NEW MEAL</button>
-    </div>
-    <div style="font-size:11px; color:var(--text-dim); text-align:center; margin-top:10px;">Build a meal from the food categories below, then save it — saved meals show up in ALL MEALS and can be edited any time.</div>
-  `;
 }
 function startNewMeal() {
   VIEW.mealBuilderDraft = { id: null, name: 'New Meal', items: [], activeCategory: null, searchQuery: '' };
@@ -171,9 +137,6 @@ function renderMealBuilderForm() {
   const draft = VIEW.mealBuilderDraft;
   const totals = computeMealTotals(draft.items);
   return `
-    <div style="margin:18px 0 4px;">
-      <button class="btn btn-ghost btn-sm" onclick="cancelMealDraft()">&#8249; CANCEL</button>
-    </div>
     <label class="field" style="margin-top:10px;"><span class="lbl">Meal Name</span><input type="text" value="${escapeHtml(draft.name || '')}" onchange="updateMealName(this.value)"></label>
 
     <div class="subtle-label" style="margin:16px 0 6px;">UNITS</div>
@@ -743,7 +706,7 @@ function renderMyFoodsTab() {
     </div>
     ${UI.customFoodFormOpen ? renderCustomFoodForm() : ''}
     <div class="stack">
-      ${foods.length ? foods.map(renderCustomFoodCard).join('') : emptyState('No custom foods yet — add one above, or from Meal Builder while building a meal.')}
+      ${foods.length ? foods.map(renderCustomFoodCard).join('') : emptyState('No custom foods yet — add one above, or while building a meal.')}
     </div>
   `;
 }
@@ -888,18 +851,6 @@ function renderDietTotals(dateStr) {
       </div>`;
 }
 
-function renderAllMeals() {
-  const meals = STATE.diet.meals;
-  return `
-    <div class="row" style="margin:18px 0 8px;">
-      <div class="subtle-label" style="margin-bottom:0;">SAVED MEALS</div>
-      <button class="btn btn-sm btn-primary" onclick="startNewMeal()">+ NEW MEAL</button>
-    </div>
-    <div class="stack">
-      ${meals.length ? meals.map(renderMealCard).join('') : emptyState('No meals saved yet — build one in Meal Builder.')}
-    </div>
-  `;
-}
 function renderMealCard(meal) {
   const totals = computeMealTotals(meal.items);
   return `<div class="panel" ${entityAttr('meal', meal.id)} onclick="editMeal('${meal.id}')" style="cursor:pointer;">
@@ -921,7 +872,7 @@ function deleteMeal(id) {
     // forever. (This swept nothing at all before meal plans became phase-owned, which is how the
     // blank-row case existed unnoticed in the single global plan.)
     allMealPlans().forEach(plan => {
-      for (let d = 0; d <= 6; d++) plan[d] = (plan[d] || []).filter(e => e.mealId !== id);
+      Object.keys(plan).forEach(d => { plan[d] = (plan[d] || []).filter(e => e.mealId !== id); });
     });
     saveState(); render();
   });
@@ -932,7 +883,7 @@ function deleteMeal(id) {
 // phases and STATE.diet.mealPlan otherwise. Every read and write below goes through this one call
 // rather than reaching for STATE.diet.mealPlan, so the editor can never end up changing a different
 // week than the one it's showing you. mealPlanInEffect() in app-phases.js decides which.
-function mealPlannerPlan() { return mealPlanInEffect(mealPlannerDate()).plan; }
+function mealPlannerPlan() { const p = editingMealPlan(); return p ? mealPlanDays(p) : mealPlanInEffect(mealPlannerDate()).plan; }
 // Which date the Meal Plan is planning FOR. Today, unless you're looking at a future phase -- that's
 // what lets a phase that hasn't started yet be filled in ahead of time.
 function mealPlannerDate() { return VIEW.mealPlannerDate || todayStr(); }
@@ -963,8 +914,8 @@ function togglePlanMealExpanded(entryId) {
 }
 function copyDayPlan(day) {
   const entries = (mealPlannerPlan()[day] || []).map(e => ({ mealId: e.mealId }));
-  VIEW.mealPlanClipboard = { day, entries };
-  showToast(MEAL_PLAN_DAY_LABELS[day] + "'s meal plan copied");
+  VIEW.mealPlanClipboard = { day, entries, label: mealSlotLabel(day) };
+  showToast(mealSlotLabel(day) + ' copied');
   render();
 }
 function pasteDayPlan(day) {
@@ -972,33 +923,34 @@ function pasteDayPlan(day) {
   const doPaste = () => {
     mealPlannerPlan()[day] = VIEW.mealPlanClipboard.entries.map(e => mealPlanEntry(e.mealId));
     saveState();
-    showToast("Pasted into " + MEAL_PLAN_DAY_LABELS[day]);
+    showToast('Pasted into ' + mealSlotLabel(day));
     render();
   };
   if ((mealPlannerPlan()[day] || []).length) {
-    showConfirm(`Replace ${MEAL_PLAN_DAY_LABELS[day]}'s existing meal plan with the copied one?`, doPaste);
+    showConfirm(`Replace ${mealSlotLabel(day)}'s meals with the copied one?`, doPaste);
   } else {
     doPaste();
   }
 }
 // `opts.scope === false`: see renderExercisePlanTab() — COMPOSE owns the phase choice for both.
 function renderMealPlanTab(opts) {
-  const showScope = !(opts && opts.scope === false);
+  const showScope = !(opts && opts.scope === false), block = mealPlannerEntry() && mealPlannerEntry().phase, saved = block && mealPlanById(block.mealPlanId);
   const clipboardLabel = VIEW.mealPlanClipboard
-    ? `${MEAL_PLAN_DAY_LABELS[VIEW.mealPlanClipboard.day]} (${VIEW.mealPlanClipboard.entries.length} meal${VIEW.mealPlanClipboard.entries.length === 1 ? '' : 's'})`
+    ? `${VIEW.mealPlanClipboard.label} (${VIEW.mealPlanClipboard.entries.length} meal${VIEW.mealPlanClipboard.entries.length === 1 ? '' : 's'})`
     : null;
   return `
-    <div style="font-size:11px; color:var(--text-dim); margin:18px 0 14px;">Assign saved meals to each day. Copy a day's plan to reuse it elsewhere.</div>
+    <div style="font-size:11px; color:var(--text-dim); margin:18px 0 14px;">Use one of your meal plans, or assign meals to each day here.</div>
     ${showScope ? renderMealPlannerScope() : ''}
+    ${block ? renderBlockMealPlanPicker(block) : ''}
     ${renderMealPlanTargets()}
     ${renderShoppingListGenerator()}
-    ${clipboardLabel ? `<div class="panel" style="margin-bottom:14px; font-size:11px; color:var(--text-dim);">Clipboard: ${escapeHtml(clipboardLabel)}</div>` : ''}
+    ${saved ? '' : `${clipboardLabel ? `<div class="panel" style="margin-bottom:14px; font-size:11px; color:var(--text-dim);">Clipboard: ${escapeHtml(clipboardLabel)}</div>` : ''}
     ${renderRotationHeader(mealPlannerEntry(), 'meal')}
     ${mealPlannerEntry()
       ? `<div class="stack" style="margin-bottom:20px;">
           ${rotationSlotOrder(mealPlannerEntry(), 'meal').map(renderMealPlanDay).join('')}
         </div>`
-      : emptyState(`No Phase covers ${fmtGoalDate(mealPlannerDate())} — there is nothing to plan onto. Create a Phase and add a nutrition block to it.`) + `<div style="text-align:center; margin-top:8px;"><button class="btn btn-sm btn-primary" onclick="goToPhases(); openNewPhase();">+ NEW PHASE</button></div>`}
+      : emptyState(`No Phase covers ${fmtGoalDate(mealPlannerDate())} — there is nothing to plan onto. Create a Phase and add a nutrition block to it.`) + `<div style="text-align:center; margin-top:8px;"><button class="btn btn-sm btn-primary" onclick="goToPhases(); openNewPhase();">+ NEW PHASE</button></div>`}`}
   `;
 }
 // The phase whose meal rotation the editor is laying out. Null only before the first phase began.
@@ -1257,7 +1209,7 @@ function renderMealPlanDay(day) {
   const totals = computeMealTotals(assignedItems);
   return `<div class="panel">
     <div class="row" style="margin-bottom:${entries.length ? '10px' : '0'};">
-      <div style="font-size:15px; font-weight:700;">${rotationSlotLabel(mealPlannerEntry(), day, 'meal')}${mealRotationOf(mealPlannerEntry().phase) === 'workout'
+      <div style="font-size:15px; font-weight:700;">${mealSlotLabel(day)}${!editingMealPlan() && mealRotationOf(mealPlannerEntry().phase) === 'workout'
         ? `<span style="font-size:10px; color:var(--text-faint); font-weight:500; margin-left:6px;">next ${fmtGoalDate(rotationSlotNextDate(mealPlannerEntry(), day, 'meal'))}</span>`
         : ''}</div>
       <div style="display:flex; gap:6px;">

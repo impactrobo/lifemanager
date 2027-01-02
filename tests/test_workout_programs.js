@@ -36,7 +36,7 @@ const eq = (got, want, why) => {
   const add = async (d, v) => { await page.getByLabel(`Add to Day ${d}`, { exact: true }).selectOption(v); await settle(page); };
 
   // ---- 1 ----
-  await click('+ NEW PROGRAM');
+  await click('+ NEW'); await click('Blank program');
   eq((await names(0)).length, 7, 'starts as a week');
   await click('+ ADD DAY');
   await add(1, 'workout:' + id.leg); await add(1, 'workout:' + id.run); await add(3, 'stack:st'); await add(5, 'workout:' + id.leg);
@@ -47,7 +47,7 @@ const eq = (got, want, why) => {
   await click('Move Day 2 earlier');
   await page.getByLabel('Weeks', { exact: true }).fill('11'); await page.getByLabel('Weeks', { exact: true }).blur(); await settle(page);
   await page.getByLabel('Program name').fill('Base'); await page.getByLabel('Program name').blur(); await settle(page);
-  await click('DONE');
+  await click('‹ PROGRAMS');
   eq(await page.getByText('8-day loop, 3 training days · 11 weeks').count(), 1, 'summed up when closed');
 
   // ---- 2 ----
@@ -55,20 +55,18 @@ const eq = (got, want, why) => {
     const plan = exercisePlanInEffect(todayStr()).plan;
     plan[0] = [planEntry('workout', id.leg), planEntry('skill', 'sk')]; plan[2] = [planEntry('stack', 'st')]; render();
   }, id); await settle(page);
-  await click('SAVE MY CURRENT PLAN');
+  await click('+ NEW'); await click('Save my current plan');
   eq(await names(1), [['Leg A'], [], ['Push Day'], [], [], [], []], 'the plan, without practice');
   eq(await page.evaluate(() => STATE.workoutPrograms[1].days[0][0].id !== exercisePlanInEffect(todayStr()).plan[0][0].id), true, 'its own copy of the plan');
 
   // ---- 3 ----
   await page.evaluate((id) => editWorkout(id), id.leg); await settle(page);
   eq(await page.getByText('Used in 2 programs: Base, Program 2').count(), 1, 'shared, and says so');
-  await page.evaluate((id) => { const w = createWorkout('weights', 'P-Zero (GZCL)'); w.name = 'Loose'; setSetupSubtab('viewWorkouts'); }, id); await settle(page);
-  eq(await page.locator('.wp-folder-head').evaluateAll(l => l.map(x => x.innerText.replace(/\s+/g, ' ').replace(/ .$/, ''))), ['Base 4 workouts', 'Program 2 3 workouts', 'Other workouts 1 workout'], 'folders, closed');
-  eq(await page.getByText('Leg A', { exact: true }).count(), 0, 'so the list stays short');
-  await page.locator('.wp-folder-head').first().click(); await settle(page);
-  eq(await page.getByText('Leg A', { exact: true }).count(), 1, 'open one to see its workouts');
-  await page.evaluate((id) => editWorkout(id), id.leg); await settle(page);
-  eq(await page.locator('select[onchange^="setBuilderSelected"]').evaluate(s => [[...s.querySelectorAll('optgroup')].map(g => g.label), s.options.length, s.selectedOptions[0].text]), [['Base', 'Other workouts'], 3, '1 — Leg A'], 'picker: grouped, each once');
+  await page.evaluate(() => { const w = createWorkout('weights', 'P-Zero (GZCL)'); w.name = 'Loose'; openBuilderSection('programs'); }); await settle(page);
+  eq(await page.locator('#trainingResults .builder-row b').allInnerTexts(), ['Loose'], 'workouts in a program stay inside it');
+  await page.getByLabel('Search programs and workouts').fill('leg a');
+  eq(await page.locator('#trainingResults .builder-row').allInnerTexts().then(l => l.map(x => x.replace(/\s+/g, ' '))), ['Leg A Base, Program 2'], 'search still finds them');
+  await page.getByLabel('Search programs and workouts').fill('');
 
   // ---- 4 ----
   const dup = await page.evaluate((id) => {

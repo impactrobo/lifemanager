@@ -817,6 +817,7 @@ interface AppState {
   programs: Program[];
   /** One-off workout swaps: on `date`, planned workout `fromId` is replaced by `toId`. */
   workoutSwaps: { id: string; date: string; fromId: string; toId: string }[];
+  mealPlans: { id: string; name: string; tag: string; layout: string; week: any; split: any; createdAt: number }[];
   extraWorkouts: { id: string; date: string; kind: 'workout' | 'stack'; refId: string }[];
   /** The retest checklist; null = shipped defaults (DEFAULT_RETEST_TESTS). */
   retestTests: { id: string; group: string; name: string; kind: 'reps' | 'sec' | 'len' | 'deg'; lower?: boolean; hint?: string }[] | null;

@@ -806,7 +806,7 @@ function renderNutritionBlockBody(e, past) {
   const mode = mealRotationOf(b);
   return `
     ${past ? '' : renderWeightPhaseBody(e)}
-    <div class="phase-controls" style="margin-top:10px;">
+    ${mealPlanById(b.mealPlanId) ? `<div class="phase-cal-note" style="margin-top:10px;">Meal plan: <b>${escapeHtml(mealPlanById(b.mealPlanId).name)}</b></div>` : `<div class="phase-controls" style="margin-top:10px;">
       <label class="field"><span class="lbl">Meals follow</span>
         <select ${past ? 'disabled' : ''} onchange="setBlockMealRotation('${b.id}', this.value)">
           <option value="week"${mode === 'week' ? ' selected' : ''}>The week</option>
@@ -815,7 +815,7 @@ function renderNutritionBlockBody(e, past) {
       ${mode === 'workout' ? `<label class="field"><span class="lbl">Rotation (days)</span>
         <input type="number" min="${ROTATION_DAYS_MIN}" max="${ROTATION_DAYS_MAX}" step="1" value="${mealSlotsOf(b)}" ${past ? 'disabled' : ''}
           onchange="setBlockMealRotationDays('${b.id}', this.value)"></label>` : ''}
-    </div>`;
+    </div>`}`;
 }
 function renderTrainingBlockBody(e, past) {
   const b = e.block;

@@ -379,6 +379,12 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **BUILDER overhaul and meal plans (2027-01-02).** One row: TRAINING (Programs, Exercises) and DIET (Meals, Meal plans), each a
+  list with one + NEW; an opened item has the page to itself (`src/app-builder.js`). Programs, one-off workouts and stacks share a list
+  with search and type / format filters. Workouts in a program show only inside it, or in a search. "New workout…" on a program's day
+  makes one there. Every exercise has a page: best sets, recent days, maxes, nickname, cues, where it's used. Your own can be renamed
+  or deleted. Meal plans (`src/app-meal-plans.js`) stand alone: by day or training / rest, tagged CUT / BULK / MAINT for searching,
+  and a phase points at one. My foods and Supplements open from Meals.
 - **WEEK, and HOBBIES retired (2027-01-02).** The DAILY tab is now WEEK (`src/app-week.js`): TODAY on top, then the week's
   days as headers that open, past ones greyed. Each day has two columns of thin buttons, Exercise and Meals, with a + under
   each. Ticking a planned meal logs it, so its calories count. + workout picks from Builder for that day only

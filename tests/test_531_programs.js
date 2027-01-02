@@ -23,7 +23,7 @@ const eq = (got, want, why) => { if (JSON.stringify(got) !== JSON.stringify(want
   const click = async n => { await page.getByRole('button', { name: n, exact: true }).first().click(); await settle(page); };
   const make = async (key, set = {}) => {
     await page.evaluate(() => openWorkoutProgram(null)); await settle(page);
-    await click('5/3/1 TEMPLATES');
+    await click('+ NEW'); await click('5/3/1');
     await page.locator('.run-form .field select').first().selectOption(key); await settle(page);
     for (const [f, v] of Object.entries(set)) { await field(f).selectOption(v); await settle(page); }
     await shot('p-' + key);

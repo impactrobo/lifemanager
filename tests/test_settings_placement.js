@@ -46,16 +46,15 @@ const labels = page => page.evaluate(() => [...document.querySelectorAll('.subtl
   const switched = await page.evaluate(() => { setUnits('kg'); const u = STATE.units; setUnits('lb'); return u; });
   if (switched !== 'kg') throw new Error(`setUnits from Settings did not take: got ${switched}`);
 
-  // ---- 2. Rounding leads MAXES ----
+  // ---- 2. Rounding sits with the exercises ----
   await page.evaluate(() => { switchTab('train'); setFitnessSubtab('builder'); setSetupPanel('workouts'); setSetupSubtab('tm'); });
   await settle(page);
   const maxesLabels = await labels(page);
   console.log('2. MAXES sections:', maxesLabels.join(' / '));
-  if (maxesLabels[0] !== 'ROUNDING') {
-    throw new Error(`ROUNDING must LEAD the MAXES pane, got "${maxesLabels[0]}" first`);
+  if (!maxesLabels.includes('ROUNDING')) {
+    throw new Error('ROUNDING belongs on BUILDER > EXERCISES');
   }
-  // 'BY CATEGORY' no longer: the pane lists LIFTS you've tested, not six fixed buckets.
-  if (maxesLabels.indexOf('TRAINING MAXES') < 0) throw new Error('The EXERCISES pane lost its training-max section');
+  if (maxesLabels.indexOf('EXERCISES') < 0) throw new Error('The EXERCISES list is missing');
   // And the control is real, not just a heading.
   const rounding = await page.evaluate(() => {
     const before = STATE.rounding;
@@ -98,7 +97,7 @@ const labels = page => page.evaluate(() => [...document.querySelectorAll('.subtl
   if (noGeneral.inNav.indexOf('GENERAL') >= 0) throw new Error('GENERAL should no longer be a tab');
   if (!noGeneral.cyclesGone) throw new Error('STATE.program.cycles should be retired with it');
   if (generalLabels.indexOf('PROGRAM STRUCTURE') >= 0) throw new Error('PROGRAM STRUCTURE governed nothing and should be gone');
-  if (generalLabels.indexOf('TRAINING MAXES') < 0) throw new Error('A retired subtab must land on a real pane, not render nothing');
+  if (generalLabels.indexOf('EXERCISES') < 0) throw new Error('A retired subtab must land on a real pane, not render nothing');
 
   // ---- 4. Rest behaviour lives in the rest picker ----
   await page.evaluate(() => openRestPicker());

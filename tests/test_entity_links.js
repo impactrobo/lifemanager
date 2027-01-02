@@ -166,7 +166,7 @@ const APP_PATH = 'file://' + path.resolve(__dirname, '..', 'index.html');
     const html = {
       note: renderEntryCard(STATE.entries[0]),
       reminder: renderReminderCard(STATE.reminders[0]),
-      workout: renderWorkoutCard(STATE.workouts.find(w => w.id === 'w1')),
+      workout: (VIEW.builderType = getWorkout('w1').type, VIEW.builderSelected[VIEW.builderType] = 'w1', renderWorkoutBuilder()),
       meal: renderMealCard({ id: 'm2', name: 'Test', items: [], createdAt: 1, updatedAt: 1 }),
       habit: renderHabitSetupRow(STATE.life.habits[0]),
       charge: renderRecurringRow(STATE.budget.recurring[0]),

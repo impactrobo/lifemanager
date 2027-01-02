@@ -338,6 +338,8 @@ function workoutSlotFor(entry, dateStr) {
   return ((daysBetween(entry.startDate, dateStr) % n) + n) % n;
 }
 function mealSlotFor(entry, dateStr) {
+  const saved = mealPlanById(entry.phase.mealPlanId);
+  if (saved) return mealPlanSlotOn(saved, dateStr);
   if (mealRotationOf(entry.phase) === 'workout') {
     const n = mealSlotsOf(entry.phase);
     return ((daysBetween(entry.startDate, dateStr) % n) + n) % n;
@@ -573,6 +575,7 @@ function copyMealPlan(plan, n, offset) {
 function allMealPlans() {
   const out = [];
   (STATE.programs || []).forEach(p => ((p.nutrition && p.nutrition.blocks) || []).forEach(b => { if (b.mealPlan) out.push(b.mealPlan); }));
+  allSavedMealPlans().forEach(p => out.push(p.week, p.split));
   return out;
 }
 // The same, for workouts -- deleteWorkout() has to reach every phase for exactly the same reason.

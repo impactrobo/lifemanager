@@ -132,46 +132,35 @@ function stackWorkoutOptions() {
     return `<optgroup label="${WORKOUT_TYPE_LABELS[type]}">${list.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join('')}</optgroup>`;
   }).join('');
 }
-function renderStacksBuilder() {
-  const list = allStacks();
-  const cards = list.map(s => {
-    const members = (s.workoutIds || []).map(id => getWorkout(id));
-    const open = VIEW.stackEditId === s.id;
-    const summary = members.filter(Boolean).map(w => escapeHtml(w.name)).join(' \u2192 ') || 'No workouts yet';
-    if (!open) {
-      return `<button class="panel stack-card" onclick="toggleStackEdit('${s.id}')">
-        <div class="row"><span style="font-weight:700;">${stackMark()} ${escapeHtml(s.name)}</span>
-          <span class="subtle-label" style="margin:0;">${members.filter(Boolean).length} WORKOUT${members.filter(Boolean).length === 1 ? '' : 'S'}</span></div>
-        <div class="phase-cal-note" style="margin-top:4px;">${summary}</div>
-      </button>`;
-    }
-    const rows = members.map((w, i) => w ? `
-      <div class="stack-member-row">
-        <span class="stack-member-n">${i + 1}</span>
-        <span class="stack-member-name">${escapeHtml(w.name)} <i>${escapeHtml(WORKOUT_TYPE_LABELS[w.type] || '')}</i></span>
-        <button class="icon-btn" ${i === 0 ? 'disabled' : ''} onclick="moveStackMember('${s.id}',${i},-1)" aria-label="Move ${escapeHtml(w.name)} up">${icon('up')}</button>
-        <button class="icon-btn" ${i === members.length - 1 ? 'disabled' : ''} onclick="moveStackMember('${s.id}',${i},1)" aria-label="Move ${escapeHtml(w.name)} down">${icon('down')}</button>
-        <button class="icon-btn" style="color:var(--bad);" onclick="removeStackMember('${s.id}',${i})" aria-label="Remove ${escapeHtml(w.name)}">${icon('close')}</button>
-      </div>` : '').join('');
-    return `<div class="panel stack-card stack-card-open">
-      <label class="field"><span class="lbl">Stack name</span>
-        <input type="text" value="${escapeHtml(s.name)}" onchange="renameStack('${s.id}', this.value)"></label>
-      <div class="subtle-label" style="margin:10px 0 6px;">IN ORDER</div>
-      <div class="stack">${rows || `<div class="phase-cal-note">Add the workouts you do together, in the order you do them.</div>`}</div>
-      <label class="field" style="margin-top:10px;"><span class="lbl">Add a workout</span>
-        <select aria-label="Add a workout to ${escapeHtml(s.name)}" onchange="addStackMember('${s.id}', this.value)">
-          <option value="">Choose\u2026</option>${stackWorkoutOptions()}
-        </select></label>
-      <div style="display:flex; gap:6px; margin-top:10px;">
-        <button class="btn btn-sm" onclick="toggleStackEdit('${s.id}')">DONE</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteStack('${s.id}')">DELETE STACK</button>
-      </div>
-    </div>`;
-  }).join('');
-  return `<div style="margin-top:14px;">
-    <div class="phase-cal-note" style="margin-bottom:10px;">A stack is workouts you do back to back \u2014 warm-up, mobility, lifting, cardio \u2014 opened together on one screen. Put it on a rotation day like any workout.</div>
-    <div class="stack">${cards}</div>
-    <button class="btn btn-primary" style="margin-top:12px;" onclick="createStack()">+ NEW STACK</button>
+function renderStackCard(s) {
+  const members = stackMembers(s);
+  return `<button class="panel stack-card" onclick="toggleStackEdit('${s.id}')">
+      <div class="builder-card-top"><b>${stackMark()} ${escapeHtml(s.name)}</b><span>${members.length} workout${members.length === 1 ? '' : 's'}</span></div>
+      <div class="phase-cal-note" style="margin-top:4px;">${members.map(w => escapeHtml(w.name)).join(' \u2192 ') || 'No workouts yet'}</div>
+    </button>`;
+}
+function renderStackPage(s) {
+  const members = (s.workoutIds || []).map(id => getWorkout(id));
+  const rows = members.map((w, i) => w ? `
+    <div class="stack-member-row">
+      <span class="stack-member-n">${i + 1}</span>
+      <span class="stack-member-name">${escapeHtml(w.name)} <i>${escapeHtml(WORKOUT_TYPE_LABELS[w.type] || '')}</i></span>
+      <button class="icon-btn" ${i === 0 ? 'disabled' : ''} onclick="moveStackMember('${s.id}',${i},-1)" aria-label="Move ${escapeHtml(w.name)} up">${icon('up')}</button>
+      <button class="icon-btn" ${i === members.length - 1 ? 'disabled' : ''} onclick="moveStackMember('${s.id}',${i},1)" aria-label="Move ${escapeHtml(w.name)} down">${icon('down')}</button>
+      <button class="icon-btn" style="color:var(--bad);" onclick="removeStackMember('${s.id}',${i})" aria-label="Remove ${escapeHtml(w.name)}">${icon('close')}</button>
+    </div>` : '').join('');
+  return `<div class="panel stack-card stack-card-open">
+    <label class="field"><span class="lbl">Stack name</span>
+      <input type="text" value="${escapeHtml(s.name)}" onchange="renameStack('${s.id}', this.value)"></label>
+    <div class="subtle-label" style="margin:10px 0 6px;">IN ORDER</div>
+    <div class="stack">${rows || `<div class="phase-cal-note">Add the workouts you do together, in the order you do them.</div>`}</div>
+    <label class="field" style="margin-top:10px;"><span class="lbl">Add a workout</span>
+      <select aria-label="Add a workout to ${escapeHtml(s.name)}" onchange="addStackMember('${s.id}', this.value)">
+        <option value="">Choose\u2026</option>${stackWorkoutOptions()}
+      </select></label>
+    <div style="display:flex; gap:6px; margin-top:10px;">
+      <button class="btn btn-sm btn-danger" onclick="deleteStack('${s.id}')">DELETE STACK</button>
+    </div>
   </div>`;
 }
 
@@ -257,7 +246,7 @@ function renderStackLog() {
       </div>
       <div class="section-title" style="margin-top:6px;">${stackMark()} ${escapeHtml(s.name)}</div>
       <div class="subtle-label">STACK \u00b7 ${escapeHtml(tv.date)} \u00b7 ${done} of ${members.length} done</div>
-      <div class="stack" style="margin-top:12px;">${blocks || `<div class="empty-state">This stack has no workouts yet. Add some under Builder &rarr; Stacks.</div>`}</div>
+      <div class="stack" style="margin-top:12px;">${blocks || `<div class="empty-state">This stack has no workouts yet. Add some under Builder &rarr; Programs.</div>`}</div>
     </div>`;
 }
 // Inside the combined screen a member's own screen drops its BACK button and big title.

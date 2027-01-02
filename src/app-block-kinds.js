@@ -213,7 +213,7 @@ function addNutritionKindBlock(kind, programId) {
   const weeks = kind === 'dietBreak' ? DIET_BREAK_DEFAULT_WEEKS
     : kind === 'reverse' ? reverseDefaultWeeks(last ? blockCaloriesAtEnd(last) : null) : PHASE_DEFAULT_WEEKS;
   const nb = newNutritionBlock({ kind, label, weeks, weightGoal: newWeightGoal({ direction: 'maintain', ratePctPerWeek: 0 }) });
-  if (last) { nb.mealPlan = deepCopy(last.block.mealPlan); nb.mealRotation = last.block.mealRotation; nb.mealRotationDays = last.block.mealRotationDays; }
+  if (last) { nb.mealPlan = deepCopy(last.block.mealPlan); nb.mealRotation = last.block.mealRotation; nb.mealPlanId = last.block.mealPlanId; nb.mealRotationDays = last.block.mealRotationDays; }
   blocks.push(nb);
   UI.blockOpen = nb.id;
   saveState(); render();
