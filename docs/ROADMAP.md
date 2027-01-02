@@ -379,6 +379,9 @@ before starting any of these.
 
 ## Recently shipped (changelog)
 
+- **Aesthetic tuning (2027-01-02).** Cyberpunk's scene is dimmed by half. Retro Terminal's boxes are near-black. Cartomancer loses the
+  rainbow foil and gains a glowing symbol per mana colour (sun, drop, skull, flame, tree). Millennium Disco's ball is now drawn tile by
+  tile, so each mirror catches the light as it turns.
 - **Aesthetic groups removed (2027-01-02).** Settings lists all eleven in one plain list; only the chosen one shows its full description.
 - **The four lighter aesthetics rebuilt as full scenes (2027-01-02).** Cyberpunk Neon: a rainy skyline with hologram signs and cut-corner
   plates. Retro Terminal: a CRT with a memory dump crawling up the tube, in whichever phosphor is picked. Sakura: a blossom branch over

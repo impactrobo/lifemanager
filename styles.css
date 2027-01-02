@@ -2202,24 +2202,25 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
   --cp-edge: color-mix(in srgb, var(--accent) 62%, var(--border));
   --cp-fill: #150833;
 }
-:root[data-aesthetic="cyberpunk"][style*="#00e5ff"] { --cp-2: #ff2bd6; }
+:root[data-aesthetic="cyberpunk"][data-accent="cyan"] { --cp-2: #ff2bd6; }
 [data-aesthetic="cyberpunk"] body { background-color: var(--bg); }
 [data-aesthetic="cyberpunk"] body::after {
   content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background-image:
+    linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)),    /* asked for: half-black over the whole scene, so the app is easy to read */
     linear-gradient(180deg, rgba(13,2,33,0.72) 0%, rgba(13,2,33,0.25) 45%, rgba(13,2,33,0) 100%),
     url('aesthetics/cyberpunk/skyline-near.svg'),
     linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--accent) 26%, transparent) 100%),
     url('aesthetics/cyberpunk/skyline-far.svg'),
     radial-gradient(90% 50% at 50% 78%, color-mix(in srgb, var(--accent) 45%, transparent) 0%, transparent 75%),
     linear-gradient(180deg, #0d0221 0%, #1a0640 60%, #3b0d5c 100%);
-  background-repeat: no-repeat, repeat-x, no-repeat, repeat-x, no-repeat, no-repeat;
-  background-position: 0 0, -150px 100%, 0 0, -130px 100%, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat-x, no-repeat, repeat-x, no-repeat, no-repeat;
+  background-position: 0 0, 0 0, -150px 100%, 0 0, -130px 100%, 0 0, 0 0;
 }
 /* One tile taller and wider than the screen, moved by exactly one tile, so the loop has no seam. */
 [data-aesthetic="cyberpunk"] body::before {
   content: ''; position: fixed; inset: -400px -60px 0 0; z-index: -1; pointer-events: none;
-  background: url('aesthetics/cyberpunk/rain.svg'); opacity: 0.55;
+  background: url('aesthetics/cyberpunk/rain.svg'); opacity: 0.28;  /* rain and street glow sit above the dimming, so they're halved here */
   animation: cp-rain 1.1s linear infinite; will-change: transform;
 }
 @keyframes cp-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-60px, 400px, 0); } }
@@ -2229,7 +2230,7 @@ body.break-shake { animation: break-shake 0.52s cubic-bezier(.36,.07,.19,.97); }
   background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
   animation: cp-street 6s ease-in-out infinite alternate;
 }
-@keyframes cp-street { from { opacity: 0.35; } to { opacity: 0.9; } }
+@keyframes cp-street { from { opacity: 0.18; } to { opacity: 0.45; } }
 
 /* Plates with two corners cut off. Painted with gradients instead of clip-path, because clipping a
    panel would also clip any dropdown or popover that opens out of it. Four edges, two diagonals, and

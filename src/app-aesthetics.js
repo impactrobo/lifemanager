@@ -340,11 +340,8 @@ const AESTHETICS = {
   // the cable field's parallax. The field renders static without it, so this stays a pure
   // enhancement — see aesthetics/metalheart/fx.ts.
   metalheart:   { label: 'Metalheart',    desc: 'Chrome tendrils in a black room — gunmetal glass, cerulean and viridian rim light, survey marks over grime.', external: true, fx: true },
-  // No `fx: true` here on purpose: everything that moves (the ball, its light spots, the floor
-  // sweep, the chase bulbs) is a CSS animation. A mirror ball never stops, and an always-on rAF
-  // loop would break the demand-driven rule every FX module is held to — CSS is the right tool
-  // for permanent ambient motion, and it pauses itself when the tab is hidden.
-  millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true },
+  // fx.js draws the turning mirrorball; the rest of the motion is CSS. ball.svg stands in without it.
+  millennium:   { label: 'Millennium Disco', desc: 'Mirrorball light on a lit checkerboard floor — stepped neon frames, running bulbs, and a vibe you pick below.', external: true, fx: true },
   // Second ambient FX module (after Metalheart): fx.js draws nothing, it only writes
   // --rn-px/--rn-py so theme.css can parallax the sword. The sword still hangs there without
   // it — see aesthetics/runic/fx.ts.
@@ -359,7 +356,7 @@ const AESTHETICS = {
   // card-frame palette. Its fx module is a PARTICLE module (drifting mana motes) but continuous
   // — see aesthetics/cartomancer/fx.ts and
   // checkContinuousParticleModule() in test_aesthetic_fx.js, which needed a third FX shape for it.
-  cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and the occasional panel catching a foil shimmer like you just pulled a rare. Pick your color below.', external: true, fx: true },
+  cartomancer:  { label: 'Cartomancer',   desc: 'Every panel a card in its own frame — thick colored border, a rules-text box, drifting mana motes, and a glowing symbol for your color behind the table. Pick your color below.', external: true, fx: true },
 };
 function currentAesthetic() {
   const key = STATE.settings && STATE.settings.aesthetic;
@@ -496,6 +493,7 @@ function applyAccentColor() {
   const aesthetic = currentAesthetic();
   const pal = AESTHETIC_ACCENTS[aesthetic];
   const c = pal[currentAccentKey()];
+  document.documentElement.dataset.accent = currentAccentKey(); // for themes that swap artwork, not just colour
   const root = document.documentElement.style;
   if (FULL_PALETTE_AESTHETICS.has(aesthetic)) {
     root.setProperty('--bg', c.bg);

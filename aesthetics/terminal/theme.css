@@ -57,7 +57,13 @@
 }
 @keyframes tt-dump { to { transform: translate3d(0, -720px, 0); } }
 /* The palettes' own faint step is close to invisible behind scanlines, so lift it off --text-dim. */
-[data-aesthetic="terminal"] body { --text-faint: color-mix(in srgb, var(--text-dim) 84%, var(--bg)); }
+[data-aesthetic="terminal"] body {
+  --text-faint: color-mix(in srgb, var(--text-dim) 84%, var(--bg));
+  /* Boxes are near-black rather than the palette's tinted step, for contrast with the text in them. */
+  --surface: color-mix(in srgb, var(--bg) 45%, #000);
+  --surface2: color-mix(in srgb, var(--accent) 6%, #000);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, #000);
+}
 [data-aesthetic="terminal"] #app { position: relative; z-index: 1; }
 [data-aesthetic="terminal"] body::after {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
@@ -115,11 +121,11 @@
     var(--tt-b) 100% 0 / var(--tt-l) 2px, var(--tt-b) 100% 0 / 2px var(--tt-l),
     var(--tt-b) 0 100% / var(--tt-l) 2px, var(--tt-b) 0 100% / 2px var(--tt-l),
     var(--tt-b) 100% 100% / var(--tt-l) 2px, var(--tt-b) 100% 100% / 2px var(--tt-l),
-    radial-gradient(110% 90% at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
+    var(--surface);
   background-repeat: no-repeat; background-origin: border-box;
 }
 [data-aesthetic="terminal"] .panel,
-[data-aesthetic="terminal"] .modal-box { box-shadow: 0 0 22px -6px var(--accent), inset 0 0 26px -12px var(--accent); }
+[data-aesthetic="terminal"] .modal-box { box-shadow: 0 0 18px -7px var(--accent); }
 [data-aesthetic="terminal"] .log-chip, [data-aesthetic="terminal"] .entry-card { --tt-l: 7px; }
 [data-aesthetic="terminal"] .panel-done,
 [data-aesthetic="terminal"] .workout-cell.done { border-color: var(--good); }

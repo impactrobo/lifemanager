@@ -29,26 +29,24 @@
    trade is padding — the rings eat 9px, so any surface using the full ramp has
    to pad past it or text will sit on the frame.
 
-   ---- What moves, and why none of it is JavaScript ----
+   ---- What moves, and what draws it ----
    body::after   (z -2)  base wash + checkerboard floor + vignette   static
-   body::before  (z -1)  the mirrorball                              facets turn
+   body::before  (z -1)  the mirrorball's glow, and a still of it    static
    #app::before  (z -1)  its light spots                             rotate
    #app::after   (z -1)  the floor lighting up, colour by colour     opacity
    plus chasing bulbs on the two bars. All four layers are spoken for — adding
    another effect means finding a fifth host, not adding to one of these, since
    an element gets one transform and one opacity.
 
-   A mirrorball never stops, and an always-on requestAnimationFrame loop would
-   break the demand-driven rule every AestheticFX module is held to, so this
-   theme ships no fx.ts at all. The spots animate transform and the floor pulse
-   animates opacity — both compositor-only, both stopped by the browser when the
-   tab is hidden.
+   The mirrorball is the exception: fx.ts draws it, because tiles that each catch
+   the light at their own moment can't be done in CSS. It is one small canvas,
+   capped at 30 frames a second, and it stops with the tab hidden. Everything
+   else animates transform or opacity only.
 
    Anything moving by background-position repaints, so those use steps() rather
    than a linear slide. That is what a bulb chaser looks like anyway (sockets
    firing one at a time, not a strip sliding), and it drops the repaint from 60
-   frames a second to two or three. The ball is the one exception, and it is a
-   single 170px element.
+   frames a second to two or three.
 
    Nothing except the floor pulse depends on an animation to be visible: stop
    them all and every frame, bulb and light spot is still painted by the static
@@ -147,68 +145,20 @@
   background-position: center, center, center bottom, center;
 }
 
-/* The mirrorball.
-   Facets are a GRID of small squares, not conic wedges. A repeating-conic-gradient
-   was the first attempt and it's the wrong primitive: conic wedges all converge on
-   the centre, so the ball rendered as a grey pinwheel — a sunburst, not a sphere.
-   Two crossed repeating-linear-gradients give square mirror tiles instead, and the
-   radial underneath supplies the volume.
-
-   The element never rotates. Only the vertical facet COLUMNS travel (a shift of
-   background-position on that one layer), which leaves the specular highlight
-   parked at upper-left where the light source is, and correctly leaves the
-   horizontal rows still — those are latitude lines, and they don't move on a ball
-   spinning about a vertical axis. Rotating the whole element instead swings the
-   highlight around the sphere, which reads as a tumbling planet.
-
-   The inset shadow deepens the lower-right away from the highlight; without it the
-   flat tile grid still reads as a disc. */
+/* The mirrorball. fx.ts draws the turning, glittering one on a canvas exactly over this; what's here
+   is its glow plus ball.svg, a still of the same ball, for reduced motion or if the module can't load.
+   Move or resize one and you have to move the other (CX / CY / R in fx.ts).
+   It hangs upper RIGHT, whole, clear of the topbar and of the left-aligned headings: cropped it stops
+   reading as a ball, and centred it sat behind the section title. */
 [data-aesthetic="millennium"] body::before {
   content: '';
   position: fixed; z-index: -1; pointer-events: none;
-  /* Hangs in the upper RIGHT, clear of the topbar and clear of the left-aligned
-     headings. Two positioning mistakes to not repeat: parked at a negative `top`
-     the sticky topbar (z-index 20) covered everything above 52px, so the only part
-     still on screen was the ball's unlit underside — a dark blob; and centred, its
-     bright side sat directly behind the section heading and the date line.
-     It also has to sit ENTIRELY on screen: bled off the right edge and clipped by
-     the topbar it reads as a pale rounded patch, not a sphere. A whole circle is
-     what makes it legible as a ball, even with its lower half behind the tiles. */
   top: 58px; right: 10px; width: 170px; height: 170px;
   border-radius: 50%;
-  /* The facet layers are kept LOW contrast on purpose. At the alphas this started
-     with (0.22 black over 0.17 black) the two grids together flattened the radial
-     underneath and the ball rendered as a grey tiled disc — the tiles have to read
-     as a texture ON a sphere, not replace its shading.
-     The sphere is also tinted toward the vibe rather than left neutral silver: a
-     mirrorball takes the colour of the room it hangs in, and a grey blob in a hot
-     pink room looks like a hole in the backdrop. It also means the ball repaints
-     with the vibe picker, which a MAIN COLOR aesthetic should. */
-  background-image:
-    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 22%),
-    repeating-linear-gradient(90deg,
-      rgba(255, 255, 255, 0.12) 0 6px, rgba(0, 0, 0, 0.12) 6px 13px),
-    repeating-linear-gradient(0deg,
-      rgba(255, 255, 255, 0.09) 0 6px, rgba(0, 0, 0, 0.09) 6px 13px),
-    radial-gradient(circle at 38% 30%,
-      #ffffff 0%,
-      color-mix(in srgb, var(--md-bulb) 45%, #ffffff) 18%,
-      color-mix(in srgb, var(--accent) 30%, #b3c4d2) 42%,
-      color-mix(in srgb, var(--bg) 30%, #5d6e7d) 76%,
-      color-mix(in srgb, var(--bg) 72%, #000000) 100%);
-  background-size: auto, 13px 13px, 13px 13px, auto;
+  background: url('ball.svg') center / contain no-repeat;
   box-shadow:
-    inset -12px -14px 32px rgba(0, 0, 0, 0.45),
-    0 0 60px 12px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 50px 8px color-mix(in srgb, var(--accent) 45%, transparent),
     0 0 150px 46px color-mix(in srgb, var(--good) 26%, transparent);
-  opacity: 0.8;
-  animation: md-ball-spin 6s linear infinite;
-}
-/* Every layer's position has to be restated — naming background-position at all
-   resets the whole list — so only the second (the facet columns) actually moves. */
-@keyframes md-ball-spin {
-  from { background-position: 0 0, 0 0,    0 0, 0 0; }
-  to   { background-position: 0 0, 13px 0, 0 0, 0 0; }
 }
 
 [data-aesthetic="millennium"] #app { position: relative; z-index: 1; }
@@ -236,7 +186,7 @@
     radial-gradient(circle 9px at 47% 87%, var(--md-bulb-alt) 0%, transparent 100%),
     radial-gradient(circle 5px at 71% 72%, var(--md-bulb) 0%, transparent 100%),
     radial-gradient(circle 7px at 86% 91%, var(--md-bulb-alt) 0%, transparent 100%);
-  opacity: 0.5;
+  opacity: 0.75;
   animation: md-spots 30s linear infinite;
 }
 @keyframes md-spots { to { transform: rotate(360deg); } }
@@ -546,7 +496,6 @@
    Every frame, bulb and light spot is painted by a static layer underneath its
    animation, so stopping them all costs the theme nothing but the motion. */
 @media (prefers-reduced-motion: reduce) {
-  [data-aesthetic="millennium"] body::before,
   [data-aesthetic="millennium"] #app::before,
   [data-aesthetic="millennium"] #app::after,
   [data-aesthetic="millennium"] .topbar::after,
